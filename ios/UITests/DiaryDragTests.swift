@@ -231,7 +231,8 @@ final class DiaryDragTests: XCTestCase {
             }
             let k1 = kcal()
             note("meal: Yogurt bowl \(k0) kcal → 2 bananas \(k1) kcal (should go up by about 105)")
-            XCTAssertTrue(k1 > k0 + 90, "changing a food's amount in a meal updates its total")
+            // 1 → 2 medium bananas: about 105 more (the unit stays "medium"; it once jumped to "cup, mashed")
+            XCTAssertTrue((k0 + 95...k0 + 115).contains(k1), "changing a food's amount in a meal updates its total by that food's calories")
             let add = el(ml, "meal-add-food")
             for _ in 0..<2 where !(add.exists && add.isHittable) { ml.swipeUp(velocity: .slow); settle(1) }
             if add.exists && add.isHittable {

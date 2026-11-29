@@ -507,8 +507,19 @@ struct PartAmountSheet: View {
             .task {
                 guard let ref = part["ref"]?.string, let info = await store.engineRef.food(ref, meal: "lunch") else { return }
                 units = info.units
-                unit = part["unit"]?.string ?? info.def.unit
-                qtyText = (part["qty"]?.number ?? info.def.qty).formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(Locale(identifier: "en_US_POSIX")))
+                let fmt = { (v: Double) in v.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(Locale(identifier: "en_US_POSIX"))) }
+                let saved = part["unit"]?.string ?? info.def.unit, q = part["qty"]?.number ?? info.def.qty, g = part["g"]?.number ?? 0
+                if info.units.contains(where: { $0.label == saved }) {
+                    unit = saved; qtyText = fmt(q)
+                } else if g > 0, q > 0, let same = info.units.first(where: { $0.label.hasPrefix(saved) && abs($0.g * q - g) <= g * 0.02 }) {
+                    // the food's list names it more fully ("medium" → "medium (7" to 7-7/8" long)"), same weight
+                    unit = same.label; qtyText = fmt(q)
+                } else if g > 0, info.units.contains(where: { $0.label == "g" }) {
+                    // a unit this food doesn't have (any more): the same weight in grams, so the calories don't jump
+                    unit = "g"; qtyText = UnitList.text(g.rounded())
+                } else {
+                    unit = info.def.unit; qtyText = fmt(info.def.qty)
+                }
             }
             .task(id: "\(qtyText)|\(unit)") {
                 guard let ref = part["ref"]?.string, let q = qty, !unit.isEmpty else { return }
