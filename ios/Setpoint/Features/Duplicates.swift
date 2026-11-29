@@ -51,7 +51,6 @@ struct DuplicatesView: View {
         .brandList()
         .navigationTitle("Possible duplicates")
         .navigationBarTitleDisplayMode(.inline)
-        .hidesTabBar()
         .overlay(alignment: .bottom) { if merged { UndoBanner().animation(.snappy, value: store.undoLabel) } }
         .task(id: "\(store.version)|\(store.foodsReady)") {
             let gs = await store.engineRef.dupGroups()

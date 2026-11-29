@@ -149,7 +149,6 @@ struct FoodLists: View {
                     }
                 }
             }
-            .hidesTabBar()
             .task(id: "\(store.version)|\(store.foodsReady)") {
                 if kind == .mine { dupGroups = await store.engineRef.dupGroups().count }
                 if kind == .favorites { favorites = await store.engineRef.list("favorites", meal: "snacks") }

@@ -394,6 +394,5 @@ struct SavedDaysView: View {
         }
         .brandList()
         .navigationTitle("Saved days")
-        .hidesTabBar()
     }
 }

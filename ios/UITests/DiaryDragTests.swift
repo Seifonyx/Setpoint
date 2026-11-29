@@ -203,6 +203,77 @@ final class DiaryDragTests: XCTestCase {
         } else { note("someone else: no numbers for the demo's saved person"); shot(gp, "guest-missing"); XCTFail("Plan › Someone else shows the saved person's numbers") }
         gp.terminate()
 
+        // a logged meal in the Diary (yesterday's Yogurt bowl): changing a food's amount always updates the total (1 → 2
+        // bananas once kept the old total, because the edit didn't change the text's length), and Add a food puts
+        // another food in
+        let ml = XCUIApplication()
+        ml.launchArguments = ["-demo", "YES", "-tab", "diary"]
+        ml.launch()
+        func kcal() -> Int { Int((label(el(ml, "detail-kcal")) ?? "").filter(\.isNumber)) ?? -1 }
+        let back = ml.buttons["Previous day"].firstMatch
+        if back.waitForExistence(timeout: 10) { back.tap(); settle(1) }
+        let bowl = el(ml, "food-m1")
+        for _ in 0..<3 where !(bowl.exists && bowl.isHittable) { ml.swipeUp(velocity: .slow); sleep(1) }
+        if bowl.exists && bowl.isHittable {
+            bowl.tap()
+            let total = el(ml, "detail-kcal")
+            _ = total.waitForExistence(timeout: 5); settle(1)
+            let k0 = kcal()
+            let banana = el(ml, "meal-part-Banana")
+            if banana.waitForExistence(timeout: 5) {
+                banana.tap()
+                let amount = el(ml, "part-amount")
+                if amount.waitForExistence(timeout: 5) {
+                    settle(1); amount.tap()
+                    amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "2")
+                    settle(1); ml.buttons["Done"].firstMatch.tap(); settle(2)
+                }
+            }
+            let k1 = kcal()
+            note("meal: Yogurt bowl \(k0) kcal → 2 bananas \(k1) kcal (should go up by about 105)")
+            XCTAssertTrue(k1 > k0 + 90, "changing a food's amount in a meal updates its total")
+            let add = el(ml, "meal-add-food")
+            for _ in 0..<2 where !(add.exists && add.isHittable) { ml.swipeUp(velocity: .slow); settle(1) }
+            if add.exists && add.isHittable {
+                add.tap()
+                let search = ml.searchFields.firstMatch
+                if search.waitForExistence(timeout: 5) { search.tap(); search.typeText("apple") }
+                let pick = el(ml, "pick-food")
+                if pick.waitForExistence(timeout: 8) {
+                    pick.tap()
+                    let amount = el(ml, "part-amount")
+                    if amount.waitForExistence(timeout: 5) { settle(1); ml.buttons["Done"].firstMatch.tap(); settle(2) }
+                }
+            }
+            let k2 = kcal()
+            let added = el(ml, "meal-part-Banana").exists && ml.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'meal-part-'")).count >= 3
+            note("meal: Add a food → \(added ? "3 foods" : "not added") · total \(k2) kcal")
+            XCTAssertTrue(added && k2 > k1, "Add a food puts another food in a logged meal and its calories in the total")
+            shot(ml, "meal-adjust")
+            ml.buttons["Save"].firstMatch.tap(); settle(2)
+            let row = label(el(ml, "food-m1")) ?? ""
+            let shown = ml.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", String(k2))).firstMatch.exists
+            note("meal: saved, Diary row says: \(row) · new total \(k2) on screen = \(shown) · app running = \(ml.state == .runningForeground)")
+            XCTAssertTrue(shown, "the Diary shows the meal's new total after saving")
+            shot(ml, "meal-saved")
+        } else { note("meal: no Yogurt bowl yesterday"); shot(ml, "meal-missing"); XCTFail("yesterday's logged meal in the Diary") }
+        ml.terminate()
+
+        // the tab bar stays on screen in My foods and right after going back (it used to vanish for a second)
+        let tb = XCUIApplication()
+        tb.launchArguments = ["-demo", "YES", "-tab", "foods"]
+        tb.launch()
+        let mine = tb.buttons.containing(NSPredicate(format: "label BEGINSWITH 'My foods'")).firstMatch
+        if mine.waitForExistence(timeout: 10) {
+            mine.tap(); settle(1.5)
+            let inside = tb.tabBars.buttons["Diary"].firstMatch.isHittable
+            tb.navigationBars.buttons.element(boundBy: 0).tap(); settle(0.3)
+            let after = tb.tabBars.buttons["Diary"].firstMatch.isHittable
+            note("tab bar: in My foods = \(inside) · just after going back = \(after)")
+            XCTAssertTrue(inside && after, "the tab bar stays on screen in My foods and when going back")
+        } else { note("tab bar: no My foods card"); shot(tb, "tabbar-missing") }
+        tb.terminate()
+
         // the microphone: allow the permission prompts and see that the app keeps going
         let m = XCUIApplication()
         m.launchArguments = ["-demo", "YES", "-tab", "diary", "-sheet", "add"]

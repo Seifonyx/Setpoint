@@ -16,13 +16,19 @@ struct FoodDetailSheet: View {
     @State private var unit = ""
     @State private var factor = 1.0            // for quick adds and meals: how many of the logged amount
     @State private var live: Totals?
-    @State private var parts: [[String: JSONValue]] = []   // a meal's foods, as edited
+    @State private var parts: [MealPart] = []   // a meal's foods, as edited
+    struct MealPart: Identifiable, Equatable { let id = UUID(); var raw: [String: JSONValue] }
+    @State private var addingPart = false
+    @State private var picked: [String: JSONValue]?   // a food chosen to go into the meal, added once the picker has closed
     @State private var partsEdited = false
     @State private var recipe: [String: JSONValue]?         // a recipe's ingredients for this day
     @State private var recipeEdited = false
     @State private var resetRecipe = false
     @State private var editingPart: PartJob?
     struct PartJob: Identifiable { let id = UUID(); let index: Int; let part: [String: JSONValue]; let inRecipe: Bool }
+    /// Everything the totals depend on: any change to it works them out again (all of it, not a summary of it,
+    /// so changing a food from 100 g to 150 g in a meal always updates the total).
+    private struct Inputs: Equatable { let qtyText: String; let unit: String; let factor: Double; let parts: [MealPart]; let recipe: [String: JSONValue]?; let reset: Bool }
     @State private var meal = ""
     @State private var hasTime = false
     @State private var time = Date()
@@ -72,7 +78,9 @@ struct FoodDetailSheet: View {
                         Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
                     } label: { Image(systemName: "ellipsis") }
                 }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).buttonStyle(.glassProminent).tint(Brand.green) }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save).disabled(isMeal && parts.isEmpty).buttonStyle(.glassProminent).tint(Brand.green)
+                }
             }
             .sheet(item: $editingPart) { job in
                 PartAmountSheet(part: job.part) { updated in
@@ -81,9 +89,12 @@ struct FoodDetailSheet: View {
                         if job.index < items.count { items[job.index] = .object(updated) }
                         recipe?["items"] = .array(items); recipeEdited = true
                     } else if job.index < parts.count {
-                        parts[job.index] = updated; partsEdited = true
+                        parts[job.index].raw = updated; partsEdited = true
                     }
                 }
+            }
+            .sheet(isPresented: $addingPart, onDismiss: addPicked) {
+                RepeatPicker(title: "Add to meal") { raw in picked = raw; addingPart = false }
             }
             .sheet(isPresented: $repeating) { RepeatSheet(item: repeatRec?["item"]?.object ?? food.raw, existing: repeatRec) }
             .confirmationDialog("Delete \(food.displayName)?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -94,7 +105,7 @@ struct FoodDetailSheet: View {
                 guard ready else { return }
                 Task { await loadInfo(); if isRecipe && !recipeEdited { await loadRecipe(saved: false) } } // calories need the food list
             }
-            .task(id: "\(qtyText)|\(unit)|\(factor)|\(parts.count)|\(partsEdited)|\(parts.description.count)|\(recipe?.description.count ?? 0)") { await recalc() }
+            .task(id: Inputs(qtyText: qtyText, unit: unit, factor: factor, parts: parts, recipe: recipe, reset: resetRecipe)) { await recalc() }
         }
         .presentationDetents([.large])
         .sensoryFeedback(.selection, trigger: qtyText)
@@ -143,6 +154,7 @@ struct FoodDetailSheet: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Calories").font(.brand(.caption, .semibold)).foregroundStyle(Brand.ink2)
                     Text(Fmt.kcal(shown.kcal)).font(Brand.num(22, .semibold)).monospacedDigit().contentTransition(.numericText())
+                        .accessibilityIdentifier("detail-kcal")
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -175,17 +187,35 @@ struct FoodDetailSheet: View {
 
     private var mealFoods: some View {
         Section {
-            ForEach(parts.indices, id: \.self) { i in
-                let it = parts[i]
-                Button { if it["ref"]?.string != nil { editingPart = PartJob(index: i, part: it, inRecipe: false) } } label: {
+            ForEach(parts) { p in
+                let it = p.raw
+                Button { if it["ref"]?.string != nil, let i = parts.firstIndex(of: p) { editingPart = PartJob(index: i, part: it, inRecipe: false) } } label: {
                 IngredientRow(name: it["name"]?.string ?? String(localized: "Quick add"), amount: it["qty"]?.number.flatMap { q in it["unit"]?.string.map { Fmt.amount(q * factor, $0) } },
                               kcal: (it["kcal"]?.number ?? 0) * factor, kind: it["ref"]?.string == nil ? "quick" : "food", ref: it["ref"]?.string)
                 }
                 .buttonStyle(.plain)
-                .swipeActions { Button("Remove", systemImage: "minus.circle", role: .destructive) { withAnimation { _ = parts.remove(at: i); partsEdited = true } }.tint(Brand.danger) }
+                .accessibilityIdentifier("meal-part-\(it["name"]?.string ?? "")")
+                .swipeActions {
+                    Button("Remove", systemImage: "minus.circle", role: .destructive) {
+                        withAnimation { parts.removeAll { $0.id == p.id }; partsEdited = true }
+                    }.tint(Brand.danger)
+                }
             }
             .onMove { parts.move(fromOffsets: $0, toOffset: $1); partsEdited = true }
-        } header: { Text("In this meal") } footer: { Text("Tap a food to change it, swipe to remove. For this day only.") }
+            Button { addingPart = true } label: {
+                Label("Add a food", systemImage: "plus.circle.fill").foregroundStyle(Brand.green).fontWeight(.semibold)
+            }
+            .accessibilityIdentifier("meal-add-food")
+        } header: { Text("In this meal") } footer: { Text("Tap a food to change it, swipe to remove, or add another. For this day only.") }
+    }
+
+    /// The food chosen in the picker goes into the meal, then its amount opens so you can set how much.
+    private func addPicked() {
+        guard var x = picked else { return }
+        picked = nil
+        for k in ["id", "meal", "t", "plan", "u"] { x.removeValue(forKey: k) }
+        withAnimation { parts.append(MealPart(raw: x)); partsEdited = true }
+        if x["ref"]?.string != nil { editingPart = PartJob(index: parts.count - 1, part: x, inRecipe: false) }
     }
 
     private var recipeFoods: some View {
@@ -329,7 +359,7 @@ struct FoodDetailSheet: View {
             let p = t.split(separator: ":").compactMap { Int($0) }
             if p.count == 2, let d = Calendar.current.date(bySettingHour: p[0], minute: p[1], second: 0, of: Date()) { time = d; hasTime = true }
         }
-        parts = (food.raw["mi"]?.array ?? []).compactMap { $0.object }
+        parts = (food.raw["mi"]?.array ?? []).compactMap { $0.object }.map { MealPart(raw: $0) }
         if isRecipe { await loadRecipe(saved: false) }
         await loadInfo()
     }
@@ -370,11 +400,24 @@ struct FoodDetailSheet: View {
         } else if byFood, let q = qty, let m = await store.engineRef.macros(food.ref!, qty: q, unit: unit) {
             live = Totals(kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat)
         } else if isMeal {
-            let t = parts.reduce(into: Totals()) { t, x in t.kcal += x["kcal"]?.number ?? 0; t.protein += x["protein"]?.number ?? 0; t.carbs += x["carbs"]?.number ?? 0; t.fat += x["fat"]?.number ?? 0 }
-            live = Totals(kcal: t.kcal * factor, protein: t.protein * factor, carbs: t.carbs * factor, fat: t.fat * factor)
+            live = Self.sum(scaledParts)
         } else if !byFood {
             live = Totals(kcal: food.kcal * factor, protein: food.protein * factor, carbs: food.carbs * factor, fat: food.fat * factor)
         }
+    }
+
+    /// A meal's foods at the amount being saved (rounded the way they're stored).
+    private var scaledParts: [[String: JSONValue]] {
+        parts.map { p in
+            var x = p.raw
+            for k in ["kcal", "protein", "carbs", "fat", "g", "qty"] {
+                if let v = x[k]?.number { x[k] = .number(k == "qty" || k == "g" ? (v * factor * 1000).rounded() / 1000 : (v * factor).rounded()) }
+            }
+            return x
+        }
+    }
+    private static func sum(_ items: [[String: JSONValue]]) -> Totals {
+        items.reduce(into: Totals()) { t, x in t.kcal += x["kcal"]?.number ?? 0; t.protein += x["protein"]?.number ?? 0; t.carbs += x["carbs"]?.number ?? 0; t.fat += x["fat"]?.number ?? 0 }
     }
 
     private func save() {
@@ -382,13 +425,10 @@ struct FoodDetailSheet: View {
             var raw = await edited()
             if isMeal || !byFood {
                 if factor != 1 || partsEdited {
-                    func scale(_ o: [String: JSONValue]) -> [String: JSONValue] {
-                        var x = o
-                        for k in ["kcal", "protein", "carbs", "fat", "g", "qty"] { if let v = x[k]?.number { x[k] = .number(k == "qty" || k == "g" ? (v * factor * 1000).rounded() / 1000 : (v * factor).rounded()) } }
-                        return x
-                    }
-                    if isMeal { raw["mi"] = .array(parts.map { .object(scale($0)) }); raw["adj"] = .bool(true) } // adjusted for this day, like the web app
-                    let s = shown
+                    // a meal's total is always the sum of its foods as saved, so the two can't disagree
+                    let s: Totals
+                    if isMeal { let mi = scaledParts; raw["mi"] = .array(mi.map { .object($0) }); raw["adj"] = .bool(true); s = Self.sum(mi) } // adjusted for this day, like the web app
+                    else { s = Totals(kcal: food.kcal * factor, protein: food.protein * factor, carbs: food.carbs * factor, fat: food.fat * factor) }
                     raw["kcal"] = .number(min(10000, s.kcal.rounded())); raw["protein"] = .number(s.protein.rounded())
                     raw["carbs"] = .number(s.carbs.rounded()); raw["fat"] = .number(s.fat.rounded())
                 }
@@ -399,7 +439,7 @@ struct FoodDetailSheet: View {
     }
     /// A meal logged as one entry becomes its foods, each on its own.
     private func split() {
-        let items: [[String: JSONValue]] = parts.map { var x = $0; x["meal"] = .string(store.mealKey(of: food)); x.removeValue(forKey: "id"); if let t = food.time { x["t"] = .string(t) }; return x }
+        let items: [[String: JSONValue]] = parts.map { var x = $0.raw; x["meal"] = .string(store.mealKey(of: food)); x.removeValue(forKey: "id"); if let t = food.time { x["t"] = .string(t) }; return x }
         store.delete(food, on: day)
         store.add(items, to: day, label: String(localized: "Split into \(items.count) foods"))
         dismiss()
@@ -448,6 +488,7 @@ struct PartAmountSheet: View {
                     HStack(spacing: 12) {
                         TextField("Amount", text: $qtyText).keyboardType(.decimalPad).font(Brand.num(28, .semibold)).monospacedDigit().frame(maxWidth: 120)
                             .focused($amountFocused)
+                            .accessibilityIdentifier("part-amount")
                         Spacer(minLength: 0)
                         UnitButton(units: units, unit: $unit, qtyText: $qtyText)
                     }

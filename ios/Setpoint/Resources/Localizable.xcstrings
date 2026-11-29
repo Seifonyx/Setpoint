@@ -9017,12 +9017,12 @@
         }
       }
     },
-    "Tap a food to change it, swipe to remove. For this day only.": {
+    "Tap a food to change it, swipe to remove, or add another. For this day only.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اضغط على طعام لتغييره، واسحب لإزالته. لهذا اليوم فقط."
+            "value": "اضغط على طعام لتغييره، واسحب لإزالته، أو أضف غيره. لهذا اليوم فقط."
           }
         }
       }
