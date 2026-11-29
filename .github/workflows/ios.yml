@@ -348,12 +348,25 @@ jobs:
         run: |
           gh release delete ios-latest -y --cleanup-tag || true
           gh release create ios-latest ios/out/*.ipa $(ls ios/out/*.png 2>/dev/null) --prerelease --title "Setpoint for iPhone (latest build)" \
-            --notes "Build ${{ github.run_number }} · ${{ github.sha }}. On your iPhone: download Setpoint.ipa, then open it in SideStore."
+            --notes "Build ${{ github.run_number }} · ${{ github.sha }}. On your iPhone: download Setpoint.ipa, then open it in AltStore."
       - name: Update the SideStore source (sidestore.json)
         run: |
           python3 - <<'PY'
-          import json, os, datetime
+          import json, os, datetime, plistlib, zipfile, re
           run = os.environ["GITHUB_RUN_NUMBER"]
+          # AltStore installs only if the source lists every permission the app (and its widgets) has: the
+          # entitlements they're signed with and every NS…UsageDescription in their Info.plist, read from the real .ipa.
+          ents = set()
+          for f in ("ios/Setpoint/Setpoint-health.entitlements", "ios/Widgets/Widgets.entitlements"):
+            ents |= set(plistlib.load(open(f, "rb")).keys())
+          ents -= {"application-identifier", "com.apple.developer.team-identifier"}
+          privacy = {}
+          with zipfile.ZipFile("ios/out/Setpoint.ipa") as z:
+            for n in z.namelist():
+              if re.fullmatch(r"Payload/[^/]+\.app/(PlugIns/[^/]+\.appex/)?Info\.plist", n):
+                for k, v in plistlib.loads(z.read(n)).items():
+                  if k.endswith("UsageDescription") and isinstance(v, str): privacy.setdefault(k, v)
+          print("permissions:", sorted(ents), sorted(privacy))
           raw = "https://raw.githubusercontent.com/Seifonyx/Setpoint/main/"
           rel = "https://github.com/Seifonyx/Setpoint/releases/download/ios-latest/"
           src = {
@@ -372,7 +385,7 @@ jobs:
                 "localizedDescription": "Build " + run + ".", "downloadURL": rel + "Setpoint.ipa",
                 "size": os.path.getsize("ios/out/Setpoint.ipa"), "minOSVersion": "26.0"
               }],
-              "appPermissions": {"entitlements": [], "privacy": {}}
+              "appPermissions": {"entitlements": sorted(ents), "privacy": privacy}
             }],
             "news": []
           }
