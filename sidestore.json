@@ -22,18 +22,29 @@
       ],
       "versions": [
         {
-          "version": "0.1.202",
-          "buildVersion": "202",
-          "date": "2026-11-29T15:42:19Z",
-          "localizedDescription": "Build 202.",
+          "version": "0.1.203",
+          "buildVersion": "203",
+          "date": "2026-11-29T16:43:50Z",
+          "localizedDescription": "Build 203.",
           "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/ios-latest/Setpoint.ipa",
-          "size": 11727341,
+          "size": 11727333,
           "minOSVersion": "26.0"
         }
       ],
       "appPermissions": {
-        "entitlements": [],
-        "privacy": {}
+        "entitlements": [
+          "com.apple.developer.healthkit",
+          "com.apple.developer.healthkit.access",
+          "com.apple.security.application-groups"
+        ],
+        "privacy": {
+          "NSCameraUsageDescription": "Setpoint uses the camera to scan barcodes and nutrition labels, and to recognise the food on your plate.",
+          "NSFaceIDUsageDescription": "Setpoint uses Face ID to unlock the app when you turn on the lock.",
+          "NSHealthShareUsageDescription": "Setpoint reads your weight and steps from Apple Health to keep your log and expenditure up to date.",
+          "NSHealthUpdateUsageDescription": "Setpoint can save your weigh-ins to Apple Health.",
+          "NSMicrophoneUsageDescription": "Setpoint listens only while you tap the microphone, so you can say what you ate.",
+          "NSSpeechRecognitionUsageDescription": "Setpoint turns what you say into text to find the foods you ate."
+        }
       }
     }
   ],
