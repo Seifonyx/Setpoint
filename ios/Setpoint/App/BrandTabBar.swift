@@ -21,8 +21,27 @@ struct TabBarShrinker: UIViewRepresentable {
         private var want = false        // what the bar should be
         private var shown: Bool?        // what it is now
         private var tries = 0
-        override func didMoveToWindow() { super.didMoveToWindow(); shown = nil; tries = 0; settle() }
-        func apply(_ compact: Bool) { want = compact; tries = 0; settle() }
+        override func didMoveToWindow() { super.didMoveToWindow(); shown = nil; tries = 0; settle(); styleAdd() }
+        func apply(_ compact: Bool) { want = compact; tries = 0; settle(); styleAdd() }
+
+        /// The + in the middle: Setpoint's green Add button (a green circle, white +) rather than a grey tab icon. It's
+        /// the tab's own image, drawn as is (not tinted), so it sits in the glass and shrinks with the bar like the rest.
+        /// Set again on every update, in case SwiftUI puts the plain icon back.
+        private var addTries = 0
+        private func styleAdd() {
+            guard let i = AppTab.allCases.firstIndex(of: .add) else { return }
+            guard let items = tabBar()?.items, items.count == AppTab.allCases.count else {
+                if addTries < 20 { addTries += 1; DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.styleAdd() } }
+                return
+            }
+            addTries = 0
+            let item = items[i], image = Self.addImage
+            if item.image !== image { item.image = image; item.selectedImage = image }
+        }
+        private static let addImage: UIImage? = UIImage(systemName: "plus.circle.fill", withConfiguration:
+            UIImage.SymbolConfiguration(pointSize: 30, weight: .semibold)
+                .applying(UIImage.SymbolConfiguration(paletteColors: [.white, UIColor(Brand.green)])))?
+            .withRenderingMode(.alwaysOriginal)
         /// Bring the bar to the wanted size; if the system hasn't made the bar yet (at launch), try again shortly.
         private func settle() {
             guard want != shown else { return }
