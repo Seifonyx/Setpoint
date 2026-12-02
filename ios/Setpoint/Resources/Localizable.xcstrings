@@ -3181,6 +3181,16 @@
         }
       }
     },
+    "Deselect all": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلغاء اختيار الكل"
+          }
+        }
+      }
+    },
     "Details": {
       "localizations": {
         "ar": {
@@ -3217,6 +3227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "مسجلتش أكل اليوم ده؟ اكتب الإجمالي، وحرقك هيفضل يتعلّم منه."
+          }
+        }
+      }
+    },
+    "Diet break": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استراحة من الدايت"
           }
         }
       }
@@ -3287,6 +3307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "سهل"
+          }
+        }
+      }
+    },
+    "Eat at maintenance, the extra as carbs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كُل على سعرات الثبات، والزيادة كربوهيدرات"
           }
         }
       }
@@ -5771,6 +5801,16 @@
         }
       }
     },
+    "More carbs on training days": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كربوهيدرات أكتر في أيام التمرين"
+          }
+        }
+      }
+    },
     "More nutrients": {
       "localizations": {
         "ar": {
@@ -5897,6 +5937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اتنقلت %@"
+          }
+        }
+      }
+    },
+    "Moved %lld foods": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتنقل %lld أكلات"
           }
         }
       }
@@ -7637,6 +7687,16 @@
         }
       }
     },
+    "Refeed day": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يوم ريفيد"
+          }
+        }
+      }
+    },
     "Reminders": {
       "localizations": {
         "ar": {
@@ -7703,6 +7763,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اتشال %@"
+          }
+        }
+      }
+    },
+    "Removed %lld foods": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتشال %lld أكلات"
           }
         }
       }
@@ -8213,6 +8283,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "اختيار"
+          }
+        }
+      }
+    },
+    "Select all": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختيار الكل"
+          }
+        }
+      }
+    },
+    "Select foods": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختار أكلات"
           }
         }
       }
@@ -9643,6 +9733,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "التمرين"
+          }
+        }
+      }
+    },
+    "Training day": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يوم تمرين"
           }
         }
       }

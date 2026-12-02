@@ -39,7 +39,8 @@ final class Store {
     /// The Plan screens' numbers.
     private(set) var overview: Overview?
 
-    enum AppRequest: Equatable { case addFood, scan, logWeight }
+    /// addFoodHere: the tab bar's + on the Diary, for the day it shows (the others are always for today).
+    enum AppRequest: Equatable { case addFood, addFoodHere, scan, logWeight }
 
     private struct Snapshot { var food: [String: [FoodItem]]; var entries: [WeighIn]; var water: [String: Double] }
 
@@ -643,6 +644,46 @@ final class Store {
         remember(String(localized: "Meal cleared"), .remove)
         food[day]?.removeAll { mealKey(of: $0) == meal && !$0.isDailyTotal }
         save()
+    }
+    /// Several foods chosen in the Diary (Select), removed at once (one undo).
+    func delete(ids: Set<String>, on day: String) {
+        guard !ids.isEmpty else { return }
+        remember(String(localized: "Removed \(ids.count) foods"), .remove)
+        food[day]?.removeAll { ids.contains($0.id) }
+        save()
+    }
+    /// Several foods moved to one meal at once (one undo), in the order they were in.
+    func move(ids: Set<String>, to meal: String, on day: String) {
+        guard !ids.isEmpty, var list = food[day] else { return }
+        remember(String(localized: "Moved \(ids.count) foods"))
+        var moving: [FoodItem] = []
+        list.removeAll { f in
+            guard ids.contains(f.id) else { return false }
+            var g = f; g.meal = meal; stamp(&g); moving.append(g); return true
+        }
+        if let last = list.lastIndex(where: { mealKey(of: $0) == meal }) { list.insert(contentsOf: moving, at: last + 1) }
+        else { list.append(contentsOf: moving) }
+        food[day] = list
+        save()
+    }
+
+    /// A refeed ('f') or diet break ('b') day: eat at maintenance that day (the engine's dayPlan works out how).
+    func dayMode(_ day: String) -> String? { root["dayMode"]?.object?[day]?.string }
+    /// Turns a day's refeed (or diet break) on or off. The time it changed goes in "del" ("dm+:" on, "dm:" off), so
+    /// syncing with another phone keeps the newest choice instead of bringing a removed one back.
+    func setDayMode(_ mode: String?, on day: String) {
+        var modes = root["dayMode"]?.object ?? [:], del = root["del"]?.object ?? [:]
+        modes[day] = mode.map { .string($0) }
+        del[(mode == nil ? "dm:" : "dm+:") + day] = .number(Self.nowMs)
+        root["dayMode"] = .object(modes); root["del"] = .object(del)
+        save(); flushSave()
+    }
+    /// Training or rest, just for this day (your weekly training days set the rest).
+    func setTraining(_ on: Bool, on day: String) {
+        var types = root["dayType"]?.object ?? [:]
+        types[day] = .string(on ? "t" : "r")
+        root["dayType"] = .object(types)
+        save(); flushSave()
     }
 
     /// Time, meal and note from the food's details (amounts change in Phase 2, with the food list).

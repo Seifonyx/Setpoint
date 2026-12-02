@@ -17,6 +17,9 @@ struct DiaryView: View {
     @State private var score: DayScore?
     @State private var kinds: [String: String] = [:]
     @State private var showScore = false
+    /// Select (⋯ › Select): tick several foods, then move, copy, mark eaten or delete them together.
+    @State private var selecting = false
+    @State private var selected: Set<String> = []
     @State private var nutrientRoute: NutrientRoute? = ["nutrient", "highin"].contains(UserDefaults.standard.string(forKey: "open") ?? "") ? .one("fe") : nil // build-server screenshots
     @Environment(\.layoutDirection) private var direction
     @Binding var importing: Bool
@@ -73,7 +76,8 @@ struct DiaryView: View {
                     }
                 }
                 Section {
-                    MealRows(day: day, copying: $copying, kinds: kinds, open: $openFood, actions: mealActions) { adding = AddJob(meal: $0) }
+                    MealRows(day: day, copying: $copying, kinds: kinds, open: $openFood, actions: mealActions,
+                             selecting: selecting, selected: $selected) { adding = AddJob(meal: $0) }
                 }
             }
             .tabRoot(.diary) // tapping Diary again comes back here (and to today)
@@ -87,36 +91,40 @@ struct DiaryView: View {
             .shrinksTabBar()
             // pull down: bring in what you logged on another device (and save anything waiting here)
             .refreshable { await account.syncNow() }
-            .navigationTitle(title)
+            .navigationTitle(selecting ? selectTitle : title)
             .navigationSubtitle(subtitle)
             .toolbar {
-                ToolbarItemGroup(placement: .topBarLeading) {
-                    Button("Previous day", systemImage: "chevron.backward") { step(-1) }
-                    Button("Next day", systemImage: "chevron.forward") { step(1) }
-                        .disabled(day >= Day.add(Day.today, 14))
-                }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    ShareLink(item: shareText) { Label("Share day", systemImage: "square.and.arrow.up") }
-                    // the calendar: go to a day, or plan ahead from this one
-                    Menu {
+                if selecting {
+                    ToolbarItem(placement: .topBarLeading) {
+                        // the foods you can see (a folded meal's stay out, so nothing hidden gets deleted)
+                        let closed = Set((UserDefaults.standard.string(forKey: "closedMeals") ?? "").split(separator: ",").map(String.init))
+                        let all = Set(dayFoods.filter { !closed.contains(store.mealKey(of: $0)) }.map(\.id))
+                        Button {
+                            withAnimation(.snappy) { selected = selected == all ? [] : all }
+                        } label: { Text(selected == all && !all.isEmpty ? LocalizedStringKey("Deselect all") : LocalizedStringKey("Select all")) }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Done") { endSelecting() }.buttonStyle(.glassProminent).tint(Brand.green)
+                    }
+                } else {
+                    ToolbarItemGroup(placement: .topBarLeading) {
+                        Button("Previous day", systemImage: "chevron.backward") { step(-1) }
+                        Button("Next day", systemImage: "chevron.forward") { step(1) }
+                            .disabled(day >= Day.add(Day.today, 14))
+                    }
+                    ToolbarItemGroup(placement: .topBarTrailing) {
                         Button("Choose day", systemImage: "calendar") { pickDay = true }
-                        let all = store.items(day).filter { !$0.isDailyTotal }
-                        if !all.isEmpty {
-                            if day == Day.today {
-                                Button("Plan tomorrow like today", systemImage: "calendar.badge.plus") {
-                                    store.copy(all, to: [Day.add(day, 1)])
-                                }
-                            }
-                            Button("Copy this day to…", systemImage: "calendar.badge.clock") { copying = all }
-                        }
-                    } label: { Label("Choose day", systemImage: "calendar") }
-                    Button("Add food", systemImage: "plus") { adding = AddJob(meal: mealNow) }
-                        .buttonStyle(.glassProminent).tint(Brand.green)
+                        dayMenu
+                    }
                 }
             }
             // floats over the list instead of pushing it up: the list never resizes when it comes and goes, so a
             // swipe or a drag under way isn't jolted (or cancelled) by it
-            .overlay(alignment: .bottom) { UndoBanner().animation(.snappy, value: store.undoLabel) }
+            .overlay(alignment: .bottom) {
+                if selecting { selectionBar.transition(.move(edge: .bottom).combined(with: .opacity)) }
+                else { UndoBanner().animation(.snappy, value: store.undoLabel) }
+            }
+            .onChange(of: day) { if selecting { endSelecting() } }
             .contentMargins(.bottom, 64, for: .scrollContent) // room to scroll the last food clear of it
             .sheet(isPresented: $weightSheet) { WeightSheet(day: day) }
             .sheet(isPresented: $waterSheet) { WaterSheet(day: day) }
@@ -154,13 +162,98 @@ struct DiaryView: View {
         }
     }
 
+    // MARK: ⋯ and Select
+
+    /// The day's foods (not a total saved with a weigh-in).
+    private var dayFoods: [FoodItem] { store.items(day).filter { !$0.isDailyTotal } }
+    private var picked: [FoodItem] { dayFoods.filter { selected.contains($0.id) } }
+    private var selectTitle: String { selected.isEmpty ? String(localized: "Select foods") : String(localized: "\(selected.count) selected") }
+    /// Losing weight: only then does a refeed change anything (at maintenance or gaining you already eat that much).
+    private var cutting: Bool { (store.overview?.plan?.pace.kg ?? 0) < 0 }
+
+    /// ⋯ at the top right: everything you can do with the day.
+    private var dayMenu: some View {
+        Menu {
+            let all = dayFoods, mode = store.dayMode(day), plan = store.plans[day] ?? store.plan(day)
+            if !all.isEmpty {
+                Button("Select", systemImage: "checkmark.circle") { withAnimation(.snappy) { selected = []; selecting = true } }
+            }
+            Section {
+                // Refeed: eat at maintenance this day, the extra as carbs. A diet break set on the web stays switchable.
+                if mode == "b" {
+                    Toggle(isOn: Binding(get: { true }, set: { _ in store.setDayMode(nil, on: day) })) { Label("Diet break", systemImage: "pause.circle") }
+                } else if cutting || mode == "f" {
+                    Toggle(isOn: Binding(get: { mode == "f" }, set: { store.setDayMode($0 ? "f" : nil, on: day) })) {
+                        Label("Refeed day", systemImage: "fork.knife.circle")
+                        Text("Eat at maintenance, the extra as carbs")
+                    }
+                }
+                // your weekly training days set this; switch just this day
+                if let train = plan?.training {
+                    Toggle(isOn: Binding(get: { train }, set: { store.setTraining($0, on: day) })) {
+                        Label("Training day", systemImage: "dumbbell")
+                        Text("More carbs on training days")
+                    }
+                }
+            }
+            if !all.isEmpty {
+                Section {
+                    if day == Day.today {
+                        Button("Plan tomorrow like today", systemImage: "calendar.badge.plus") { store.copy(all, to: [Day.add(day, 1)]) }
+                    }
+                    Button("Copy this day to…", systemImage: "calendar.badge.clock") { copying = all }
+                    ShareLink(item: shareText) { Label("Share day", systemImage: "square.and.arrow.up") }
+                }
+            }
+        } label: { Label("More", systemImage: "ellipsis") }
+        .accessibilityIdentifier("diary-more")
+    }
+
+    /// While selecting: what to do with the ticked foods, floating above the tab bar.
+    private var selectionBar: some View {
+        let list = picked, none = list.isEmpty
+        return HStack(spacing: 6) {
+            Menu {
+                ForEach(store.meals) { m in
+                    Button(m.name) { withAnimation(.snappy) { store.move(ids: selected, to: m.key, on: day) }; endSelecting() }
+                }
+            } label: { barLabel("Move", "arrow.right.circle") }
+            .disabled(none)
+            Button { copying = list; endSelecting() } label: { barLabel("Copy", "calendar.badge.plus") }
+                .disabled(none)
+            if day <= Day.today && list.contains(where: \.isPlanned) {
+                Button {
+                    withAnimation(.snappy) { store.markEaten(ids: Set(list.filter(\.isPlanned).map(\.id)), on: day) }; endSelecting()
+                } label: { barLabel("Eaten", "checkmark.circle") }
+            }
+            Button(role: .destructive) {
+                withAnimation(.snappy) { store.delete(ids: selected, on: day) }; endSelecting()
+            } label: { barLabel("Delete", "trash").foregroundStyle(none ? Brand.ink2 : Brand.danger) }
+            .disabled(none)
+            .accessibilityIdentifier("select-delete")
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, 16).padding(.bottom, 8)
+    }
+    private func barLabel(_ l: LocalizedStringKey, _ icon: String) -> some View {
+        VStack(spacing: 3) {
+            Image(systemName: icon).font(.system(size: 19, weight: .semibold))
+            Text(l).font(.brand(.caption2, .semibold))
+        }
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .contentShape(.rect)
+    }
+    private func endSelecting() { withAnimation(.snappy) { selecting = false; selected = [] } }
+
     /// Siri, a widget or a control asked for something: always on today.
     private func handle(_ r: Store.AppRequest?) {
         guard let r else { return }
         store.request = nil
-        day = Day.today
+        if r != .addFoodHere { day = Day.today }
         switch r {
-        case .addFood: adding = AddJob(meal: mealNow)
+        case .addFood, .addFoodHere: adding = AddJob(meal: mealNow)
         case .scan: adding = AddJob(meal: mealNow, scan: true)
         case .logWeight: weightSheet = true
         }
@@ -213,7 +306,13 @@ struct DiaryView: View {
     }
     private var subtitle: String {
         if ProcessInfo.processInfo.arguments.contains("-movelog") { return MoveLog.shared.text } // build-server drag test
-        return Day.date(day).formatted(.dateTime.day().month(.wide).year())
+        let date = Day.date(day).formatted(.dateTime.day().month(.wide).year())
+        // a refeed or diet break changes the day's target, so it says so under the date
+        switch store.dayMode(day) {
+        case "f": return date + " · " + String(localized: "Refeed day")
+        case "b": return date + " · " + String(localized: "Diet break")
+        default: return date
+        }
     }
 }
 

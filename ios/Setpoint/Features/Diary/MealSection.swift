@@ -77,6 +77,9 @@ struct MealRows: View {
     /// The food being edited: the Diary shows its editor (a sheet up there doesn't get dropped when this list redraws).
     @Binding var open: FoodItem?
     let actions: MealActions
+    /// Select (the Diary's ⋯): tapping a food ticks it instead of opening it; nothing is dragged or swiped meanwhile.
+    var selecting = false
+    @Binding var selected: Set<String>
     let addFood: (String) -> Void
     @AppStorage("closedMeals") private var closedMeals = ""
 
@@ -133,7 +136,11 @@ struct MealRows: View {
                     // not .moveDisabled: List won't drop a food where a fixed row sits, so a meal's name has to take drops
                     // (just above it ends the meal before, just below starts this one). Picking a name up moves nothing.
             case .food(let food, let m):
-                MealFoodRow(food: food, meal: m, day: day, kind: kinds[food.id], copying: $copying, open: $open, actions: actions)
+                MealFoodRow(food: food, meal: m, day: day, kind: kinds[food.id], copying: $copying, open: $open, actions: actions,
+                            selecting: selecting, isSelected: selected.contains(food.id)) {
+                    if selected.contains(food.id) { selected.remove(food.id) } else { selected.insert(food.id) }
+                }
+                    .moveDisabled(selecting)
                     .listRowBackground(MealCard(top: false, bottom: false, tint: store.justAdded.contains(food.id) ? Brand.greenSoft : Brand.card))
                     .listRowSeparator(last ? .hidden : .visible, edges: .bottom)
             case .end:
@@ -273,12 +280,30 @@ struct MealFoodRow: View {
     @Binding var copying: [FoodItem]?
     @Binding var open: FoodItem?
     let actions: MealActions
+    var selecting = false
+    var isSelected = false
+    var toggle: () -> Void = {}
 
     @State private var ticked = false
     private var tickable: Bool { food.isPlanned && day <= Day.today }
 
     var body: some View {
         HStack(spacing: 10) {
+            if selecting {
+                // Select: the whole row ticks it
+                Button(action: toggle) {
+                    HStack(spacing: 10) {
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 24, weight: .regular)).foregroundStyle(isSelected ? Brand.green : Brand.ink2)
+                            .contentTransition(.symbolEffect(.replace)).frame(width: 30, height: 44)
+                        FoodRow(food: food, day: day, kind: kind)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .sensoryFeedback(.selection, trigger: isSelected)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            } else {
             // planned: a circle to tick when you eat it (then it counts, at the time you ticked it)
             if tickable {
                 Button {
@@ -296,17 +321,20 @@ struct MealFoodRow: View {
             }
             Button { open = food } label: { FoodRow(food: food, day: day, kind: kind) }
                 .buttonStyle(.plain)
+            }
         }
             .accessibilityIdentifier("food-\(food.id)")
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { actions.frames["food-" + food.id] = $0 }
             .swipeActions(edge: .trailing) {
+                if !selecting {
                 Button(role: .destructive) { store.delete(food, on: day) } label: { Label("Delete", systemImage: "trash") }
                     .labelStyle(.iconOnly).tint(Brand.danger)
+                }
             }
             .swipeActions(edge: .leading) {
                 // swipe right: ⋯ with everything you can do to it
-                Button { actions.open(row: "food-" + food.id, count: actions.foodOptions(food).count) { actions.more = food } } label: { Label("More", systemImage: "ellipsis") }
-                    .labelStyle(.iconOnly).tint(Brand.blue)
+                if !selecting { Button { actions.open(row: "food-" + food.id, count: actions.foodOptions(food).count) { actions.more = food } } label: { Label("More", systemImage: "ellipsis") }
+                    .labelStyle(.iconOnly).tint(Brand.blue) }
             }
     }
 }

@@ -2,9 +2,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
 
-/// The four main sections, in Setpoint's own Liquid Glass tab bar (App/BrandTabBar.swift).
+/// The four main sections, in Setpoint's own Liquid Glass tab bar (App/BrandTabBar.swift), with + in the middle
+/// (not a section: it opens Add food, like the middle + in MyFitnessPal and Lose It!).
 enum AppTab: String, Hashable, CaseIterable {
-    case diary, progress, foods, you
+    case diary, progress, add, foods, you
 }
 
 struct RootView: View {
@@ -73,6 +74,9 @@ struct RootView: View {
 
     private var selection: Binding<AppTab> {
         Binding(get: { tab }, set: { t in
+            // + never becomes the open tab: it opens Add food over the Diary (on the day it shows, or today from
+            // another tab)
+            if t == .add { store.request = tab == .diary ? .addFoodHere : .addFood; return }
             if t == tab { tabs.reselected(t) }
             tab = t
         })
@@ -92,6 +96,9 @@ struct RootView: View {
             // the system's own Liquid Glass tab bar; while you scroll down a page it shrinks in place (TabBarShrinker)
             Tab(value: AppTab.diary) { DiaryView(importing: $importing).id(tabs.id(.diary)) } label: { tabLabel("Diary", "book.pages", .diary) }
             Tab(value: AppTab.progress) { ProgressScreen().id(tabs.id(.progress)) } label: { tabLabel("Progress", "chart.bar", .progress) }
+            Tab(value: AppTab.add) { Color.clear } label: {
+                Label { Text("Add") } icon: { Image(systemName: "plus.circle.fill") }.accessibilityLabel(Text("Add food"))
+            }
             Tab(value: AppTab.foods) { FoodsView().id(tabs.id(.foods)) } label: { tabLabel("Foods", "fork.knife.circle", .foods) }
             Tab(value: AppTab.you) { YouView(importing: $importing).id(tabs.id(.you)) } label: { tabLabel("You", "person.crop.circle", .you) }
                 .badge(weekReady ? 1 : 0) // your weekly check-in is waiting

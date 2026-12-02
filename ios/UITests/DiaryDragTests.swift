@@ -329,7 +329,47 @@ final class DiaryDragTests: XCTestCase {
             shot(app, "tab-retap-you")
             XCTAssertTrue(back, "tapping the You tab again goes back to its main screen")
         } else { note("tabs: no Settings row in You"); shot(app, "tab-retap-missing") }
+
+        // + in the middle of the tab bar: from Progress it opens Add food over the Diary
+        app.tabBars.buttons["Progress"].firstMatch.tap(); settle(1)
+        let plus = app.tabBars.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Add food'")).firstMatch
+        if plus.waitForExistence(timeout: 5) {
+            let mid = abs(plus.frame.midX - app.frame.midX) < 40
+            plus.tap()
+            let sheet = el(app, "add-voice").waitForExistence(timeout: 5)
+            note("tab bar +: in the middle = \(mid) · opens Add food = \(sheet) · Diary open = \(app.tabBars.buttons["Diary"].firstMatch.isSelected)")
+            shot(app, "tab-plus")
+            XCTAssertTrue(mid && sheet, "the tab bar's middle + opens Add food")
+            app.buttons["Cancel"].firstMatch.tap(); settle(1)
+        } else { note("tab bar +: not found"); shot(app, "tab-plus-missing"); XCTFail("+ in the tab bar") }
         app.terminate()
+
+        // ⋯ › Select: tick two foods, delete them together; then the refeed switch (when the demo plan is losing)
+        let s = XCUIApplication()
+        s.launchArguments = ["-demo", "YES", "-tab", "diary"]
+        s.launch()
+        let more = el(s, "diary-more")
+        if more.waitForExistence(timeout: 10) {
+            more.tap(); settle(1)
+            s.buttons["Select"].firstMatch.tap(); settle(1)
+            el(s, "food-b0").tap(); el(s, "food-d0").tap(); settle(1)
+            let two = s.staticTexts["2 selected"].firstMatch.exists || s.navigationBars["2 selected"].firstMatch.exists
+            shot(s, "select-diary")
+            el(s, "select-delete").tap(); settle(1.5)
+            let gone = !el(s, "food-b0").exists && !el(s, "food-d0").exists && el(s, "food-a0").exists
+            note("select: 2 selected shown = \(two) · banana and rice deleted, oats kept = \(gone)")
+            XCTAssertTrue(gone, "Select › Delete removes just the ticked foods")
+            more.tap(); settle(1)
+            let refeed = s.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Refeed day'")).firstMatch
+            if refeed.exists {
+                refeed.tap(); settle(1.5)
+                let says = s.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Refeed day'")).firstMatch.exists
+                note("refeed: switched on, the date line says Refeed day = \(says)")
+                shot(s, "refeed-day")
+                XCTAssertTrue(says, "a refeed day says so under the date")
+            } else { note("refeed: not offered (the demo plan isn't losing weight)"); shot(s, "diary-menu"); s.tap() }
+        } else { note("select: no ⋯ in the Diary"); shot(s, "select-missing"); XCTFail("⋯ in the Diary") }
+        s.terminate()
 
         // amounts: tapping the middle of the amount's line (not the number box) brings up the keypad
         let f = XCUIApplication()
