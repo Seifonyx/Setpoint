@@ -41,7 +41,7 @@ the idea and the layout, never its colours or style.
 - Sign-in and sync: `Model/Account.swift` (Firebase REST, project `setpoint-tracker`), merged with the engine's
   `syncMerge`. Barcodes and online search use Open Food Facts.
 - The tab bar has + in the middle (`AppTab.add`): it never opens as a tab, it asks the Diary for Add food. It's drawn as
-  a big green circle with a white + and no name (`AddButton` in `App/BrandTabBar.swift`), laid on the bar outside the
+  a big green circle with a black + and no name (`AddButton` in `App/BrandTabBar.swift`), laid on the bar outside the
   glass because the glass recolours anything inside it white or black. The Diary's ⋯
   has Select, Refeed day, Training day and copy/share; refeed days are `dayMode`, kept through sync by `dm:`/`dm+:` in `del`.
 - Feature list and what's left: `ios/FEATURES.md`.

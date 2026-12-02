@@ -92,7 +92,7 @@ struct TabBarShrinker: UIViewRepresentable {
                 probe.tick()
             }
         }
-        /// The green circle and its white +, drawn by hand so the glass can't recolour them.
+        /// The green circle and its black +, drawn by hand so the glass can't recolour them.
         final class AddButton: UIView {
             private let plus = UIImageView(image: UIImage(systemName: "plus", withConfiguration:
                 UIImage.SymbolConfiguration(weight: .bold))?.withRenderingMode(.alwaysTemplate))
@@ -101,7 +101,7 @@ struct TabBarShrinker: UIViewRepresentable {
                 backgroundColor = UIColor(Brand.green)
                 isUserInteractionEnabled = false
                 isAccessibilityElement = false
-                plus.tintColor = .white
+                plus.tintColor = .black
                 plus.contentMode = .scaleAspectFit
                 addSubview(plus)
                 layer.borderWidth = 0.5
