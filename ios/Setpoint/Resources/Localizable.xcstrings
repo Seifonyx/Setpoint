@@ -3311,16 +3311,6 @@
         }
       }
     },
-    "Eat at maintenance, the extra as carbs": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كُل على سعرات الثبات، والزيادة كربوهيدرات"
-          }
-        }
-      }
-    },
     "Eat to your target. Watch your weight trend settle where you want it.": {
       "localizations": {
         "ar": {
@@ -5797,16 +5787,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "المزيد"
-          }
-        }
-      }
-    },
-    "More carbs on training days": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كربوهيدرات أكتر في أيام التمرين"
           }
         }
       }

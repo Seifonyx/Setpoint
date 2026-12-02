@@ -96,9 +96,7 @@ struct RootView: View {
             // the system's own Liquid Glass tab bar; while you scroll down a page it shrinks in place (TabBarShrinker)
             Tab(value: AppTab.diary) { DiaryView(importing: $importing).id(tabs.id(.diary)) } label: { tabLabel("Diary", "book.pages", .diary) }
             Tab(value: AppTab.progress) { ProgressScreen().id(tabs.id(.progress)) } label: { tabLabel("Progress", "chart.bar", .progress) }
-            Tab(value: AppTab.add) { Color.clear } label: {
-                Label { Text("Add") } icon: { Image(systemName: "plus.circle.fill") }.accessibilityLabel(Text("Add food"))
-            }
+            Tab(value: AppTab.add) { Color.clear } label: { tabLabel("Add", "plus.circle.fill", .add) }
             Tab(value: AppTab.foods) { FoodsView().id(tabs.id(.foods)) } label: { tabLabel("Foods", "fork.knife.circle", .foods) }
             Tab(value: AppTab.you) { YouView(importing: $importing).id(tabs.id(.you)) } label: { tabLabel("You", "person.crop.circle", .you) }
                 .badge(weekReady ? 1 : 0) // your weekly check-in is waiting

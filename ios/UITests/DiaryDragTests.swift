@@ -362,7 +362,7 @@ final class DiaryDragTests: XCTestCase {
             note("select: 2 selected shown = \(two) · oats and banana deleted (Removed 2 foods) = \(gone)")
             XCTAssertTrue(gone, "Select › Delete removes just the ticked foods")
             dayMore.tap(); settle(1)
-            let refeed = s.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Refeed day'")).firstMatch
+            let refeed = s.buttons["refeed-day"].firstMatch
             if refeed.exists {
                 refeed.tap(); settle(1.5)
                 let says = s.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Refeed day'")).firstMatch.exists

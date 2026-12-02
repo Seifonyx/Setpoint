@@ -181,19 +181,20 @@ struct DiaryView: View {
             Section {
                 // Refeed: eat at maintenance this day, the extra as carbs. A diet break set on the web stays switchable.
                 if mode == "b" {
-                    Toggle(isOn: Binding(get: { true }, set: { _ in store.setDayMode(nil, on: day) })) { Label("Diet break", systemImage: "pause.circle") }
+                    Button("Diet break", systemImage: "checkmark.circle.fill") { store.setDayMode(nil, on: day) }
+                        .accessibilityValue(Text("On"))
                 } else if cutting || mode == "f" {
-                    Toggle(isOn: Binding(get: { mode == "f" }, set: { store.setDayMode($0 ? "f" : nil, on: day) })) {
-                        Label("Refeed day", systemImage: "fork.knife.circle")
-                        Text("Eat at maintenance, the extra as carbs")
+                    // a plain button with a tick when it's on (a switch in a menu didn't take the tap)
+                    Button("Refeed day", systemImage: mode == "f" ? "checkmark.circle.fill" : "fork.knife.circle") {
+                        withAnimation(.snappy) { store.setDayMode(mode == "f" ? nil : "f", on: day) }
                     }
+                    .accessibilityValue(Text(mode == "f" ? "On" : "Off"))
+                    .accessibilityIdentifier("refeed-day")
                 }
                 // your weekly training days set this; switch just this day
                 if let train = plan?.training {
-                    Toggle(isOn: Binding(get: { train }, set: { store.setTraining($0, on: day) })) {
-                        Label("Training day", systemImage: "dumbbell")
-                        Text("More carbs on training days")
-                    }
+                    Button("Training day", systemImage: train ? "checkmark.circle.fill" : "dumbbell") { store.setTraining(!train, on: day) }
+                        .accessibilityValue(Text(train ? "On" : "Off"))
                 }
             }
             if !all.isEmpty {
