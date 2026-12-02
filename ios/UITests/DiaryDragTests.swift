@@ -356,10 +356,13 @@ final class DiaryDragTests: XCTestCase {
             el(s, "food-a0").tap(); el(s, "food-b0").tap(); settle(1)
             let two = s.staticTexts["2 selected"].firstMatch.exists || s.navigationBars["2 selected"].firstMatch.exists
             shot(s, "select-diary")
-            el(s, "select-delete").tap(); settle(1.5)
-            let gone = !el(s, "food-a0").exists && !el(s, "food-b0").exists
-                && s.staticTexts["Removed 2 foods"].firstMatch.waitForExistence(timeout: 3)
-            note("select: 2 selected shown = \(two) · oats and banana deleted (Removed 2 foods) = \(gone)")
+            el(s, "select-delete").tap()
+            // the undo message shows for 5 seconds: look for it first, then for the rows
+            let said = s.staticTexts["Removed 2 foods"].firstMatch.waitForExistence(timeout: 4)
+            shot(s, "select-deleted")
+            let rows = !el(s, "food-a0").exists && !el(s, "food-b0").exists
+            let gone = said && rows
+            note("select: 2 selected shown = \(two) · Removed 2 foods shown = \(said) · oats and banana gone = \(rows)")
             XCTAssertTrue(gone, "Select › Delete removes just the ticked foods")
             dayMore.tap(); settle(1)
             let refeed = s.buttons["refeed-day"].firstMatch
