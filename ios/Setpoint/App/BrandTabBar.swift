@@ -27,7 +27,7 @@ struct TabBarShrinker: UIViewRepresentable {
         }
         func apply(_ compact: Bool) { want = compact; tries = 0; settle(); followAdd(fast: true) }
 
-        /// The + in the middle: Setpoint's big green Add button, a green circle with a white + nearly as tall as the bar,
+        /// The + in the middle: Setpoint's big green Add button, a green circle with a black + nearly as tall as the bar,
         /// with no name under it. The glass redraws everything inside it in one colour (white or black), so the button
         /// sits on the bar just outside the glass, over the middle tab, and follows it every frame: it moves and shrinks
         /// with the bar when it collapses, and taps go through to the tab underneath.
