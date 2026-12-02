@@ -24,23 +24,40 @@ struct TabBarShrinker: UIViewRepresentable {
         override func didMoveToWindow() { super.didMoveToWindow(); shown = nil; tries = 0; settle(); styleAdd() }
         func apply(_ compact: Bool) { want = compact; tries = 0; settle(); styleAdd() }
 
-        /// The + in the middle: Setpoint's green Add button (a green circle, white +) rather than a grey tab icon. It's
-        /// the tab's own image, drawn as is (not tinted), so it sits in the glass and shrinks with the bar like the rest.
-        /// Set again on every update, in case SwiftUI puts the plain icon back.
+        /// The + in the middle: Setpoint's green Add button (a green circle, white +) instead of a plain tab icon. The
+        /// bar puts its own icon back whenever it redraws, so the green one is laid on top of it, inside the bar: it
+        /// moves and shrinks with the bar when it collapses, and taps go through to the tab underneath. Checked again on
+        /// every update, in case the bar made a new icon.
         private var addTries = 0
         private func styleAdd() {
-            guard let i = AppTab.allCases.firstIndex(of: .add) else { return }
-            guard let items = tabBar()?.items, items.count == AppTab.allCases.count else {
-                if addTries < 20 { addTries += 1; DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.styleAdd() } }
-                return
+            let retry = { [weak self] in
+                guard let self, self.addTries < 20 else { return }
+                self.addTries += 1
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.styleAdd() }
             }
+            guard let bar = tabBar() else { retry(); return }
+            func icons(_ v: UIView) -> [UIImageView] {
+                var out: [UIImageView] = []
+                if let iv = v as? UIImageView, iv.tag != Self.addTag, String(describing: iv.image).contains("plus.circle.fill") { out.append(iv) }
+                for c in v.subviews { out += icons(c) }
+                return out
+            }
+            let found = icons(bar)
+            if found.isEmpty { retry(); return } // the bar hasn't drawn its icons yet (at launch)
             addTries = 0
-            let item = items[i], image = Self.addImage
-            if item.image !== image { item.image = image; item.selectedImage = image }
+            for icon in found where !icon.subviews.contains(where: { $0.tag == Self.addTag }) {
+                let green = UIImageView(image: Self.addImage)
+                green.tag = Self.addTag
+                green.contentMode = .scaleAspectFit
+                green.isUserInteractionEnabled = false
+                green.frame = icon.bounds
+                green.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                icon.addSubview(green)
+            }
         }
+        private static let addTag = 7_701
         private static let addImage: UIImage? = UIImage(systemName: "plus.circle.fill", withConfiguration:
-            UIImage.SymbolConfiguration(pointSize: 30, weight: .semibold)
-                .applying(UIImage.SymbolConfiguration(paletteColors: [.white, UIColor(Brand.green)])))?
+            UIImage.SymbolConfiguration(paletteColors: [.white, UIColor(Brand.green)]))?
             .withRenderingMode(.alwaysOriginal)
         /// Bring the bar to the wanted size; if the system hasn't made the bar yet (at launch), try again shortly.
         private func settle() {
