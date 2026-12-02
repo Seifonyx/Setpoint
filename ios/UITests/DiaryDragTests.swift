@@ -352,7 +352,8 @@ final class DiaryDragTests: XCTestCase {
         if dayMore.waitForExistence(timeout: 10) {
             dayMore.tap(); settle(1)
             s.buttons["Select"].firstMatch.tap(); settle(1)
-            el(s, "food-a0").tap(); el(s, "food-b0").tap(); settle(1) // oats and banana: both at the top, on screen
+            s.swipeUp(velocity: .slow); settle(1) // breakfast clear of the Select bar
+            el(s, "food-a0").tap(); el(s, "food-b0").tap(); settle(1)
             let two = s.staticTexts["2 selected"].firstMatch.exists || s.navigationBars["2 selected"].firstMatch.exists
             shot(s, "select-diary")
             el(s, "select-delete").tap(); settle(1.5)

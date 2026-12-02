@@ -125,7 +125,7 @@ struct DiaryView: View {
                 else { UndoBanner().animation(.snappy, value: store.undoLabel) }
             }
             .onChange(of: day) { if selecting { endSelecting() } }
-            .contentMargins(.bottom, 64, for: .scrollContent) // room to scroll the last food clear of it
+            .contentMargins(.bottom, selecting ? 130 : 64, for: .scrollContent) // room to scroll the last food clear of it (or of the Select bar)
             .sheet(isPresented: $weightSheet) { WeightSheet(day: day) }
             .sheet(isPresented: $waterSheet) { WaterSheet(day: day) }
             .sheet(isPresented: $pickDay) { DayPickerSheet(day: $day) }
