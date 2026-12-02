@@ -352,12 +352,13 @@ final class DiaryDragTests: XCTestCase {
         if dayMore.waitForExistence(timeout: 10) {
             dayMore.tap(); settle(1)
             s.buttons["Select"].firstMatch.tap(); settle(1)
-            el(s, "food-b0").tap(); el(s, "food-d0").tap(); settle(1)
+            el(s, "food-a0").tap(); el(s, "food-b0").tap(); settle(1) // oats and banana: both at the top, on screen
             let two = s.staticTexts["2 selected"].firstMatch.exists || s.navigationBars["2 selected"].firstMatch.exists
             shot(s, "select-diary")
             el(s, "select-delete").tap(); settle(1.5)
-            let gone = !el(s, "food-b0").exists && !el(s, "food-d0").exists && el(s, "food-a0").exists
-            note("select: 2 selected shown = \(two) · banana and rice deleted, oats kept = \(gone)")
+            let gone = !el(s, "food-a0").exists && !el(s, "food-b0").exists
+                && s.staticTexts["Removed 2 foods"].firstMatch.waitForExistence(timeout: 3)
+            note("select: 2 selected shown = \(two) · oats and banana deleted (Removed 2 foods) = \(gone)")
             XCTAssertTrue(gone, "Select › Delete removes just the ticked foods")
             dayMore.tap(); settle(1)
             let refeed = s.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Refeed day'")).firstMatch
