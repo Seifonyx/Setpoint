@@ -461,6 +461,16 @@
         }
       }
     },
+    "%lld foods on repeat": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld أكلات بتتكرر"
+          }
+        }
+      }
+    },
     "%lld h": {
       "localizations": {
         "ar": {
@@ -941,12 +951,12 @@
         }
       }
     },
-    "A balanced day for your targets, built from what you eat": {
+    "A balanced day for your targets": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يوم متوازن يناسب أهدافك، من الأطعمة التي تأكلها"
+            "value": "يوم متوازن على قد أهدافك"
           }
         }
       }
@@ -3271,6 +3281,16 @@
         }
       }
     },
+    "Done for you": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بيتعمل لك"
+          }
+        }
+      }
+    },
     "Done selecting": {
       "localizations": {
         "ar": {
@@ -4067,16 +4087,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "أكلات غنية بـ %@"
-          }
-        }
-      }
-    },
-    "Foods logged for you on a schedule, like a daily supplement": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أكل بيتسجل لوحده في مواعيده، زي مكمل يومي"
           }
         }
       }
@@ -5291,6 +5301,16 @@
         }
       }
     },
+    "Logged for you on the days you pick": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بتتسجل لك في الأيام اللي تختارها"
+          }
+        }
+      }
+    },
     "Logged once": {
       "localizations": {
         "ar": {
@@ -6271,6 +6291,16 @@
         }
       }
     },
+    "No saved days yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لسه مفيش أيام محفوظة"
+          }
+        }
+      }
+    },
     "No target": {
       "localizations": {
         "ar": {
@@ -7217,12 +7247,22 @@
         }
       }
     },
-    "Plan a day, then tap the bookmark to keep it here.": {
+    "Plan a day": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "خطّط يومًا، ثم اضغط على الإشارة المرجعية لحفظه هنا."
+            "value": "خطّط ليوم"
+          }
+        }
+      }
+    },
+    "Plan a day, then tap the bookmark to keep it here, ready to add to any day.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خطّط ليوم، وبعدين دوس على علامة الحفظ عشان يفضل هنا، جاهز تضيفه لأي يوم."
           }
         }
       }
@@ -8063,6 +8103,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اتحفظ %@ %@ للنهارده."
+          }
+        }
+      }
+    },
+    "Saved %@ · %lld foods": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتحفظ %1$@ · %2$lld أكلات"
           }
         }
       }
@@ -10527,12 +10577,12 @@
         }
       }
     },
-    "Whole days you kept, to log again in one go": {
+    "Whole days you planned and kept, to log again in one go.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أيام كاملة حفظتها، تسجلها تاني مرة واحدة"
+            "value": "أيام كاملة خطّطتها وحفظتها، تسجلها تاني مرة واحدة."
           }
         }
       }

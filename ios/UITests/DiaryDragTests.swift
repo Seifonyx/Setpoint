@@ -124,6 +124,28 @@ final class DiaryDragTests: XCTestCase {
     @MainActor func testDragFoods() {
         resultsFile = "drag-results.txt"
         run("drag", [])
+        foodsTab()
+    }
+
+    /// The Foods tab: the Saved days card and the two tiles (Repeating, Plan my day), and Plan my day opening.
+    @MainActor private func foodsTab() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "YES", "-tab", "foods"]
+        app.launch()
+        let saved = app.staticTexts["Saved days"].firstMatch.waitForExistence(timeout: 10)
+        app.swipeUp(velocity: .slow); settle(1)
+        let tiles = el(app, "tile-repeating").exists && el(app, "tile-planner").exists
+        shot(app, "foods-cards")
+        note("foods: Saved days card = \(saved) · Repeating and Plan my day tiles = \(tiles)")
+        XCTAssertTrue(saved && tiles, "Foods shows the Saved days card and the two tiles")
+        guard tiles else { app.terminate(); return }
+        el(app, "tile-planner").tap()
+        let planner = app.buttons["Add to diary"].firstMatch.waitForExistence(timeout: 15)
+        settle(1)
+        shot(app, "planner-open")
+        note("planner: opens from its tile and shows Add to diary = \(planner) · app running = \(app.state == .runningForeground)")
+        XCTAssertTrue(planner, "Plan my day opens")
+        app.terminate()
     }
 
     /// Reordering recipe ingredients, the crash checks, ticking off a planned food, and the microphone.

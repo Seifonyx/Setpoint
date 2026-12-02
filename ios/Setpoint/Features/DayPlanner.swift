@@ -372,27 +372,99 @@ struct AddPlanSheet: View {
     }
 }
 
-/// Your saved days, from the Foods tab.
+/// Your saved days, from the Foods tab: each one a card with its calories, the macro split and its meals.
 struct SavedDaysView: View {
     @Environment(Store.self) private var store
+    @State private var planning = false
     private var days: [SavedDay] { SavedDays.load(store) }
+
     var body: some View {
-        List {
-            if days.isEmpty {
-                Text("Plan a day, then tap the bookmark to keep it here.").foregroundStyle(Brand.ink2)
+        ScrollView {
+            LazyVStack(spacing: 12) {
+                if days.isEmpty {
+                    EmptyState(icon: "calendar.badge.checkmark", title: "No saved days yet",
+                               message: "Plan a day, then tap the bookmark to keep it here, ready to add to any day.",
+                               color: Brand.amber, action: (title: "Plan a day", run: { planning = true }))
+                        .brandCard()
+                }
+                ForEach(days) { d in
+                    NavigationLink { DayPlannerView(savedDay: d) } label: { dayCard(d) }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Delete", systemImage: "trash", role: .destructive) { withAnimation(.snappy) { SavedDays.delete(d.id, store) } }
+                        }
+                        .accessibilityIdentifier("saved-day")
+                }
             }
-            ForEach(days) { d in
-                NavigationLink { DayPlannerView(savedDay: d) } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(d.name).font(.brand(.body, .semibold))
-                        Text("\(Fmt.kcal(d.plan.total.kcal)) kcal · P \(Fmt.grams(d.plan.total.protein)) · C \(Fmt.grams(d.plan.total.carbs)) · F \(Fmt.grams(d.plan.total.fat))")
-                            .font(.brand(.footnote)).foregroundStyle(Brand.ink2).monospacedDigit()
+            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
+        }
+        .paperPage()
+        .navigationTitle("Saved days")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Plan a day", systemImage: "plus") { planning = true }.buttonStyle(.glassProminent).tint(Brand.green)
+            }
+        }
+        .navigationDestination(isPresented: $planning) { DayPlannerView() }
+    }
+
+    private func dayCard(_ d: SavedDay) -> some View {
+        let t = d.plan.total, meals = d.plan.meals.filter { $0.on && !$0.items.isEmpty }
+        let foods = meals.reduce(0) { $0 + $1.items.count }
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(d.name).font(Brand.display(19, .bold)).foregroundStyle(Brand.ink).lineLimit(2)
+                    Text("Saved \(d.created.formatted(.dateTime.day().month(.abbreviated))) · \(foods) foods").font(.brand(.footnote)).foregroundStyle(Brand.ink2)
+                }
+                Spacer(minLength: 8)
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(Fmt.kcal(t.kcal)).font(Brand.num(28, .semibold)).monospacedDigit().foregroundStyle(Brand.ink)
+                    Text("kcal").font(.brand(.caption, .semibold)).foregroundStyle(Brand.ink2)
+                }
+                Image(systemName: "chevron.forward").font(.brand(.footnote, .bold)).foregroundStyle(Brand.ink2).padding(.top, 8)
+            }
+            MacroSplitGrams(protein: t.protein, carbs: t.carbs, fat: t.fat)
+            if !meals.isEmpty {
+                Divider().overlay(Brand.line)
+                // the meals it fills, each with its own colour
+                ChipLayout(spacing: 6) {
+                    ForEach(meals) { m in
+                        HStack(spacing: 5) {
+                            Circle().fill(Brand.meal(m.meal)).frame(width: 7, height: 7)
+                            Text(m.name).font(.brand(.caption, .medium)).lineLimit(1)
+                        }
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(Brand.card2, in: Capsule())
                     }
                 }
             }
-            .onDelete { idx in let list = days; for i in idx { SavedDays.delete(list[i].id, store) } }
         }
-        .brandList()
-        .navigationTitle("Saved days")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .brandCard()
+        .contentShape(.rect)
+    }
+}
+
+/// Protein, carbs and fat as one bar split by their calories (MacroSplit), with the grams under it.
+struct MacroSplitGrams: View {
+    let protein: Double, carbs: Double, fat: Double
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            MacroSplit(p: protein, c: carbs, f: fat).frame(height: 6)
+            HStack(spacing: 14) {
+                part("Protein", protein, Brand.protein)
+                part("Carbs", carbs, Brand.carbs)
+                part("Fat", fat, Brand.fat)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+    private func part(_ name: LocalizedStringKey, _ g: Double, _ color: Color) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(name).font(.brand(.caption)).foregroundStyle(Brand.ink2)
+            Text("\(Fmt.grams(g)) g").font(.brand(.caption, .semibold)).monospacedDigit().foregroundStyle(Brand.ink)
+        }
     }
 }

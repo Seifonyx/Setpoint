@@ -295,8 +295,11 @@ struct CustomFoodSheet: View {
     }
 }
 
-/// Foods: your own foods, recipes and meals as cards (what each is for, how many you have, and a button to make one),
-/// then the tools that use them.
+/// Where a Foods card goes.
+enum FoodsRoute: Hashable { case list(FoodLists.Kind), savedDays }
+
+/// Foods: what you keep (your own foods, recipes, meals and saved days) as cards that say what each is for, how many
+/// you have, and a button to make one; then, smaller, what Setpoint does for you with them (Repeating, Plan my day).
 struct FoodsView: View {
     @Environment(Store.self) private var store
     @State private var openPlanner = false
@@ -310,17 +313,26 @@ struct FoodsView: View {
     @State private var shotList: FoodLists.Kind?   // build-server screenshots
     @State private var openDups = false            // build-server screenshots
     private func count(_ k: String) -> Int { store.root[k]?.array?.count ?? 0 }
+    private var repeating: [[String: JSONValue]] {
+        (store.root["repeats"]?.array ?? []).compactMap { $0.object }.filter { $0["paused"]?.bool != true }
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
-                    card(.mine, FoodType.mine, "My foods", "Anything that isn't in the database, with its own serving and nutrition label.",
+                    card(.list(.mine), FoodType.mine.icon, FoodType.mine.color, "My foods",
+                         "Anything that isn't in the database, with its own serving and nutrition label.",
                          count("myFoods"), make: "New food") { newFood = true }
-                    card(.recipes, FoodType.recipe, "Recipes", "Cook once, log a serving: every ingredient is added up for you.",
+                    card(.list(.recipes), FoodType.recipe.icon, FoodType.recipe.color, "Recipes",
+                         "Cook once, log a serving: every ingredient is added up for you.",
                          count("recipes"), make: "New recipe", also: ("Import", "square.and.arrow.down", { importing = true })) { newRecipe = true }
-                    card(.meals, FoodType.meal, "Meals", "Foods you often have together, logged in one tap.",
+                    card(.list(.meals), FoodType.meal.icon, FoodType.meal.color, "Meals",
+                         "Foods you often have together, logged in one tap.",
                          count("meals"), make: "New meal") { newMeal = true }
+                    card(.savedDays, "calendar.badge.checkmark", Brand.amber, "Saved days",
+                         "Whole days you planned and kept, to log again in one go.",
+                         store.ios("savedDays")?.array?.count ?? 0, make: "Plan a day") { openPlanner = true }
                     tools
                 }
                 .padding(.horizontal, 16)
@@ -330,7 +342,12 @@ struct FoodsView: View {
             .paperPage()
             .shrinksTabBar()
             .navigationTitle("Foods")
-            .navigationDestination(for: FoodLists.Kind.self) { FoodLists(kind: $0) }
+            .navigationDestination(for: FoodsRoute.self) { r in
+                switch r {
+                case .list(let k): FoodLists(kind: k)
+                case .savedDays: SavedDaysView()
+                }
+            }
             .navigationDestination(isPresented: $openPlanner) { DayPlannerView() }
             .navigationDestination(isPresented: $openRepeating) { RepeatingView() }
             .navigationDestination(item: $shotList) { FoodLists(kind: $0) }
@@ -354,13 +371,13 @@ struct FoodsView: View {
     }
 
     /// One of your own lists: tap the card to open it, or the button to make a new one straight away.
-    private func card(_ kind: FoodLists.Kind, _ type: FoodType, _ title: LocalizedStringKey, _ about: LocalizedStringKey,
+    private func card(_ route: FoodsRoute, _ icon: String, _ color: Color, _ title: LocalizedStringKey, _ about: LocalizedStringKey,
                       _ n: Int, make: LocalizedStringKey, also: (LocalizedStringKey, String, () -> Void)? = nil,
                       _ action: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            NavigationLink(value: kind) {
+            NavigationLink(value: route) {
                 HStack(alignment: .top, spacing: 14) {
-                    Image(systemName: type.icon).font(.system(size: 22, weight: .semibold)).foregroundStyle(type.color)
+                    Image(systemName: icon).font(.system(size: 22, weight: .semibold)).foregroundStyle(color)
                         .frame(width: 28, height: 28)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -400,38 +417,47 @@ struct FoodsView: View {
         .brandCard()
     }
 
-    /// The tools that use your foods, together in one card.
+    /// What Setpoint does for you with your foods: two tiles side by side, under the cards for what you keep.
     private var tools: some View {
-        VStack(spacing: 0) {
-            NavigationLink { RepeatingView() } label: {
-                toolRow("Repeating", "Foods logged for you on a schedule, like a daily supplement", "repeat", Brand.blue, count("repeats"))
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Done for you").font(Brand.display(17, .bold)).foregroundStyle(Brand.ink2)
+                .padding(.leading, 4).padding(.top, 10)
+                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .top, spacing: 12) {
+                NavigationLink { RepeatingView() } label: {
+                    let n = repeating.count
+                    tile("Repeating", "repeat", Brand.blue,
+                         n > 0 ? LocalizedStringKey("\(n) foods on repeat") : "Logged for you on the days you pick")
+                }
+                .accessibilityIdentifier("tile-repeating")
+                NavigationLink { DayPlannerView() } label: {
+                    tile("Plan my day", "calendar.day.timeline.left", Brand.green, "A balanced day for your targets")
+                }
+                .accessibilityIdentifier("tile-planner")
             }
-            Divider().padding(.leading, 58)
-            NavigationLink { SavedDaysView() } label: {
-                toolRow("Saved days", "Whole days you kept, to log again in one go", "calendar.badge.checkmark", Brand.green, store.ios("savedDays")?.array?.count ?? 0)
-            }
-            Divider().padding(.leading, 58)
-            NavigationLink { DayPlannerView() } label: {
-                toolRow("Plan my day", "A balanced day for your targets, built from what you eat", "calendar.day.timeline.left", Brand.amber, 0)
-            }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
-        .padding(.vertical, 4)
-        .brandCard(padding: 0)
     }
 
-    private func toolRow(_ title: LocalizedStringKey, _ about: LocalizedStringKey, _ icon: String, _ color: Color, _ n: Int) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon).font(.system(size: 19, weight: .semibold)).foregroundStyle(color).frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.brand(.body, .semibold)).foregroundStyle(Brand.ink)
-                Text(about).font(.brand(.footnote)).foregroundStyle(Brand.ink2).fixedSize(horizontal: false, vertical: true)
+    /// One tile: its icon in a soft round badge, then its name and what it's doing now.
+    private func tile(_ title: LocalizedStringKey, _ icon: String, _ color: Color, _ status: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top) {
+                Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(color)
+                    .frame(width: 40, height: 40)
+                    .background(color.opacity(0.14), in: Circle())
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.forward").font(.brand(.footnote, .bold)).foregroundStyle(Brand.ink2)
+                    .padding(.top, 4)
             }
-            Spacer(minLength: 8)
-            if n > 0 { Text("\(n)").font(Brand.num(17, .semibold)).monospacedDigit().foregroundStyle(Brand.ink2) }
-            Image(systemName: "chevron.forward").font(.brand(.footnote, .bold)).foregroundStyle(Brand.ink2)
+            Spacer(minLength: 18)
+            Text(title).font(Brand.display(18, .bold)).foregroundStyle(Brand.ink).lineLimit(1).minimumScaleFactor(0.85)
+            Text(status).font(.brand(.footnote)).foregroundStyle(Brand.ink2)
+                .lineLimit(2, reservesSpace: true).fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 3)
         }
-        .padding(.horizontal, 16).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .brandCard(padding: 16)
         .contentShape(.rect)
     }
 }
