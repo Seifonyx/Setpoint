@@ -16,3 +16,24 @@ Native iPhone app (SwiftUI, iOS 26+) for tracking food, nutrients and weight.
 - The user installs with AltStore, from the source file `sidestore.json` (AltStore reads the same format).
 - Demo and screenshot launch arguments: `-demo YES`, `-tab diary|progress|foods|you`, `-sheet …`, `-open …`.
 - The repo is LF-only.
+
+## Useful to know
+- A push to `main` that touches `ios/`, `engine/`, `foods.json` or the workflow is built and tested; it reaches AltStore
+  only if the UI tests pass and nothing crashed. A push that only changes the food list skips the UI tests. Put
+  `[preview]` in the commit message to build without releasing.
+- The UI tests are three methods in `ios/UITests/DiaryDragTests.swift` (`testDragFoods`, `testInputsAndCrashes`,
+  `testMenusAndSignIn`), each on its own Mac; keep them about equally long. They write notes to `check-results-*.txt`
+  and `drag-results.txt`, and screenshots, on `ios-preview`.
+- AltStore refuses an app whose permissions aren't all listed in the source (`appPermissions`); the workflow reads them
+  from the built .ipa and the `.entitlements` files, so a new permission is picked up by itself. The in-app Update
+  button (`App/UpdateCheck.swift`) opens `altstore://install?url=…`.
+- Food values are never made up: a blank means the label didn't say. Restaurant numbers live in
+  `engine/src/06-food-database.js`.
+- A meal logged as one entry keeps its foods (`mi`) only if it has a meal id (`mid`); the engine drops `mi` otherwise.
+- A saved food's unit can be a shorter name than the food list's ("medium" vs "medium (7" to 7-7/8" long)"); match by
+  weight, never fall back to the first unit.
+- `.hidesTabBar()` makes the tab bar come back a second late after going back, so it's only on the planner (which has
+  its own bottom bar). Tab behaviour (re-tap to go back, fresh after an hour away) is in `App/TabMemory.swift`.
+- Sign-in and sync: `Model/Account.swift` (Firebase REST, project `setpoint-tracker`), merged with the engine's
+  `syncMerge`. Barcodes and online search use Open Food Facts.
+- Feature list and what's left: `ios/FEATURES.md`.
