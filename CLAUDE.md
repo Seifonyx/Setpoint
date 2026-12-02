@@ -2,6 +2,10 @@
 
 Native iPhone app (SwiftUI, iOS 26+) for tracking food, nutrients and weight.
 
+**Identity comes first.** Everything looks like Setpoint: its colours and fonts (`App/Design.swift`, `Brand`), green
+for the main action, the system's Liquid Glass bars and sheets. When the user shows a screenshot from another app, take
+the idea and the layout, never its colours or style.
+
 - `ios/` is the app (`project.yml` for XcodeGen). `engine/src/` is the app's search and maths in JavaScript, run in
   JavaScriptCore; after changing it run `node engine/build.js && node engine/search-check.js`. `foods.json` is the
   built-in food list (rebuilt by `tools/foods/`).
@@ -36,6 +40,8 @@ Native iPhone app (SwiftUI, iOS 26+) for tracking food, nutrients and weight.
   its own bottom bar). Tab behaviour (re-tap to go back, fresh after an hour away) is in `App/TabMemory.swift`.
 - Sign-in and sync: `Model/Account.swift` (Firebase REST, project `setpoint-tracker`), merged with the engine's
   `syncMerge`. Barcodes and online search use Open Food Facts.
-- The tab bar has + in the middle (`AppTab.add`): it never opens as a tab, it asks the Diary for Add food. The Diary's ⋯
+- The tab bar has + in the middle (`AppTab.add`): it never opens as a tab, it asks the Diary for Add food. It's drawn as
+  a big green circle with a white + and no name (`AddButton` in `App/BrandTabBar.swift`), laid on the bar outside the
+  glass because the glass recolours anything inside it white or black. The Diary's ⋯
   has Select, Refeed day, Training day and copy/share; refeed days are `dayMode`, kept through sync by `dm:`/`dm+:` in `del`.
 - Feature list and what's left: `ios/FEATURES.md`.

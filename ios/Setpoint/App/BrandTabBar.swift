@@ -27,18 +27,11 @@ struct TabBarShrinker: UIViewRepresentable {
         }
         func apply(_ compact: Bool) { want = compact; tries = 0; settle(); followAdd(fast: true) }
 
-        /// The + in the middle: Setpoint's green Add button (a green circle, white +) instead of a plain tab icon. The
-        /// glass redraws everything inside it in one colour (white or black), so the green button sits on the bar just
-        /// outside the glass, over the tab's own icon, and follows that icon every frame: it moves and shrinks with the
-        /// bar when it collapses, and taps go through to the tab underneath.
-        private let green: UIImageView = {
-            let v = UIImageView(image: UIImage(systemName: "plus.circle.fill", withConfiguration:
-                UIImage.SymbolConfiguration(paletteColors: [.white, UIColor(Brand.green)]))?.withRenderingMode(.alwaysOriginal))
-            v.contentMode = .scaleAspectFit
-            v.isUserInteractionEnabled = false
-            v.isAccessibilityElement = false
-            return v
-        }()
+        /// The + in the middle: Setpoint's big green Add button, a green circle with a white + nearly as tall as the bar,
+        /// with no name under it. The glass redraws everything inside it in one colour (white or black), so the button
+        /// sits on the bar just outside the glass, over the middle tab, and follows it every frame: it moves and shrinks
+        /// with the bar when it collapses, and taps go through to the tab underneath.
+        private let green = AddButton()
         private var link: CADisplayLink?
         private weak var bar: UITabBar?
         private weak var addIcon: UIImageView?
@@ -68,10 +61,18 @@ struct TabBarShrinker: UIViewRepresentable {
                 guard addIcon != nil else { return }
             }
             guard let icon = addIcon else { return }
+            // the middle tab has no name (the button says it); VoiceOver still calls it Add
+            if let item = bar.items?.first(where: { String(describing: $0.image).contains("plus.circle.fill") }) {
+                if item.title != nil { item.title = nil }
+                if item.accessibilityLabel == nil { item.accessibilityLabel = String(localized: "Add") }
+            }
             if green.superview !== bar { bar.addSubview(green) } else if bar.subviews.last !== green { bar.bringSubviewToFront(green) }
             // where the icon is drawn right now (mid-animation too), in the bar's coordinates
-            let from = icon.layer.presentation() ?? icon.layer, to = bar.layer.presentation() ?? bar.layer
-            let r = to.convert(from.convert(from.bounds, to: nil), from: nil).insetBy(dx: -0.5, dy: -0.5)
+            let to = bar.layer.presentation() ?? bar.layer
+            func rect(_ l: CALayer) -> CGRect { let p = l.presentation() ?? l; return to.convert(p.convert(p.bounds, to: nil), from: nil) }
+            let glass = rect(Self.platter(bar).layer), mark = rect(icon.layer)
+            let side = max(glass.height - 10, 24) // a 5 pt edge of glass all round, full or compact
+            let r = CGRect(x: mark.midX - side / 2, y: glass.midY - side / 2, width: side, height: side)
             if green.frame != r { green.frame = r }
             let hide = icon.isHidden || icon.alpha < 0.01
             if green.isHidden != hide { green.isHidden = hide }
@@ -89,6 +90,34 @@ struct TabBarShrinker: UIViewRepresentable {
             @objc func tick(_ link: CADisplayLink) {
                 guard let probe else { link.invalidate(); return }
                 probe.tick()
+            }
+        }
+        /// The green circle and its white +, drawn by hand so the glass can't recolour them.
+        final class AddButton: UIView {
+            private let plus = UIImageView(image: UIImage(systemName: "plus", withConfiguration:
+                UIImage.SymbolConfiguration(weight: .bold))?.withRenderingMode(.alwaysTemplate))
+            override init(frame: CGRect) {
+                super.init(frame: frame)
+                backgroundColor = UIColor(Brand.green)
+                isUserInteractionEnabled = false
+                isAccessibilityElement = false
+                plus.tintColor = .white
+                plus.contentMode = .scaleAspectFit
+                addSubview(plus)
+                layer.borderWidth = 0.5
+                layer.borderColor = UIColor.white.withAlphaComponent(0.22).cgColor // the bright rim glass buttons have
+                layer.shadowColor = UIColor.black.cgColor
+                layer.shadowOpacity = 0.22
+                layer.shadowRadius = 6
+                layer.shadowOffset = CGSize(width: 0, height: 2)
+            }
+            required init?(coder: NSCoder) { fatalError() }
+            override func layoutSubviews() {
+                super.layoutSubviews()
+                layer.cornerRadius = bounds.height / 2
+                layer.shadowPath = UIBezierPath(ovalIn: bounds).cgPath
+                let p = bounds.height * 0.42
+                plus.frame = CGRect(x: (bounds.width - p) / 2, y: (bounds.height - p) / 2, width: p, height: p)
             }
         }
         /// Bring the bar to the wanted size; if the system hasn't made the bar yet (at launch), try again shortly.
