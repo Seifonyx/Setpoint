@@ -21,44 +21,76 @@ struct TabBarShrinker: UIViewRepresentable {
         private var want = false        // what the bar should be
         private var shown: Bool?        // what it is now
         private var tries = 0
-        override func didMoveToWindow() { super.didMoveToWindow(); shown = nil; tries = 0; settle(); styleAdd() }
-        func apply(_ compact: Bool) { want = compact; tries = 0; settle(); styleAdd() }
+        override func didMoveToWindow() {
+            super.didMoveToWindow(); shown = nil; tries = 0; settle()
+            if window != nil { followAdd(fast: true) } else { link?.invalidate(); link = nil; green.removeFromSuperview() }
+        }
+        func apply(_ compact: Bool) { want = compact; tries = 0; settle(); followAdd(fast: true) }
 
         /// The + in the middle: Setpoint's green Add button (a green circle, white +) instead of a plain tab icon. The
-        /// bar puts its own icon back whenever it redraws, so the green one is laid on top of it, inside the bar: it
-        /// moves and shrinks with the bar when it collapses, and taps go through to the tab underneath. Checked again on
-        /// every update, in case the bar made a new icon.
-        private var addTries = 0
-        private func styleAdd() {
-            let retry = { [weak self] in
-                guard let self, self.addTries < 20 else { return }
-                self.addTries += 1
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.styleAdd() }
+        /// glass redraws everything inside it in one colour (white or black), so the green button sits on the bar just
+        /// outside the glass, over the tab's own icon, and follows that icon every frame: it moves and shrinks with the
+        /// bar when it collapses, and taps go through to the tab underneath.
+        private let green: UIImageView = {
+            let v = UIImageView(image: UIImage(systemName: "plus.circle.fill", withConfiguration:
+                UIImage.SymbolConfiguration(paletteColors: [.white, UIColor(Brand.green)]))?.withRenderingMode(.alwaysOriginal))
+            v.contentMode = .scaleAspectFit
+            v.isUserInteractionEnabled = false
+            v.isAccessibilityElement = false
+            return v
+        }()
+        private var link: CADisplayLink?
+        private weak var bar: UITabBar?
+        private weak var addIcon: UIImageView?
+        private var fastUntil = Date.distantPast
+        private var fast = false
+        private var looks = 0
+        /// Full speed for a moment after the bar changes size (so it keeps up with the animation), then a calm 30 a second.
+        private func followAdd(fast: Bool) {
+            if fast { fastUntil = Date().addingTimeInterval(1.2) }
+            self.fast = fast
+            if link == nil {
+                let l = CADisplayLink(target: Weak(self), selector: #selector(Weak.tick(_:)))
+                l.add(to: .main, forMode: .common)
+                link = l
             }
-            guard let bar = tabBar() else { retry(); return }
-            func icons(_ v: UIView) -> [UIImageView] {
-                var out: [UIImageView] = []
-                if let iv = v as? UIImageView, iv.tag != Self.addTag, String(describing: iv.image).contains("plus.circle.fill") { out.append(iv) }
-                for c in v.subviews { out += icons(c) }
-                return out
+            link?.preferredFrameRateRange = fast ? .default : CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
+        }
+        fileprivate func tick() {
+            if fast, Date() > fastUntil { followAdd(fast: false) }
+            if bar?.window == nil { bar = tabBar() }
+            guard let bar else { green.isHidden = true; return }
+            if addIcon?.window == nil || addIcon?.isDescendant(of: bar) != true {
+                looks += 1
+                green.isHidden = true
+                guard looks % 10 == 1 else { return }   // the bar hasn't drawn its icons yet: look again shortly
+                addIcon = Self.addIcon(in: bar, not: green)
+                guard addIcon != nil else { return }
             }
-            let found = icons(bar)
-            if found.isEmpty { retry(); return } // the bar hasn't drawn its icons yet (at launch)
-            addTries = 0
-            for icon in found where !icon.subviews.contains(where: { $0.tag == Self.addTag }) {
-                let green = UIImageView(image: Self.addImage)
-                green.tag = Self.addTag
-                green.contentMode = .scaleAspectFit
-                green.isUserInteractionEnabled = false
-                green.frame = icon.bounds
-                green.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                icon.addSubview(green)
+            guard let icon = addIcon else { return }
+            if green.superview !== bar { bar.addSubview(green) } else if bar.subviews.last !== green { bar.bringSubviewToFront(green) }
+            // where the icon is drawn right now (mid-animation too), in the bar's coordinates
+            let from = icon.layer.presentation() ?? icon.layer, to = bar.layer.presentation() ?? bar.layer
+            let r = to.convert(from.convert(from.bounds, to: nil), from: nil).insetBy(dx: -0.5, dy: -0.5)
+            if green.frame != r { green.frame = r }
+            let hide = icon.isHidden || icon.alpha < 0.01
+            if green.isHidden != hide { green.isHidden = hide }
+        }
+        private static func addIcon(in v: UIView, not green: UIView) -> UIImageView? {
+            if v === green { return nil }
+            if let iv = v as? UIImageView, String(describing: iv.image).contains("plus.circle.fill") { return iv }
+            for c in v.subviews { if let f = addIcon(in: c, not: green) { return f } }
+            return nil
+        }
+        /// The display link holds its target strongly; this keeps the probe free to go.
+        @MainActor private final class Weak: NSObject {
+            weak var probe: Probe?
+            init(_ p: Probe) { probe = p }
+            @objc func tick(_ link: CADisplayLink) {
+                guard let probe else { link.invalidate(); return }
+                probe.tick()
             }
         }
-        private static let addTag = 7_701
-        private static let addImage: UIImage? = UIImage(systemName: "plus.circle.fill", withConfiguration:
-            UIImage.SymbolConfiguration(paletteColors: [.white, UIColor(Brand.green)]))?
-            .withRenderingMode(.alwaysOriginal)
         /// Bring the bar to the wanted size; if the system hasn't made the bar yet (at launch), try again shortly.
         private func settle() {
             guard want != shown else { return }
