@@ -1461,6 +1461,16 @@
         }
       }
     },
+    "Add to today": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضيفه للنهارده"
+          }
+        }
+      }
+    },
     "Add your age, sex and height.": {
       "localizations": {
         "ar": {
@@ -1497,6 +1507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اتضاف من امبارح"
+          }
+        }
+      }
+    },
+    "Added to today": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتضاف للنهارده"
           }
         }
       }
@@ -3661,6 +3681,16 @@
         }
       }
     },
+    "Everything goes in as planned, so you can tick foods off as you eat.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل الأكل بيتضاف متخطط، وتعلّم عليه وانت بتاكل."
+          }
+        }
+      }
+    },
     "Everything on this iPhone is replaced with the backup.": {
       "localizations": {
         "ar": {
@@ -4767,6 +4797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "الحديد"
+          }
+        }
+      }
+    },
+    "It goes in Foods › Saved days, ready to add to any day in one tap.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هيتحفظ في الأطعمة › الأيام المحفوظة، جاهز تضيفه لأي يوم بضغطة واحدة."
           }
         }
       }
@@ -7257,12 +7297,12 @@
         }
       }
     },
-    "Plan a day, then tap the bookmark to keep it here, ready to add to any day.": {
+    "Plan a day, or save one from your Diary (⋯ › Save as a day). Then add it to any day in one tap.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "خطّط ليوم، وبعدين دوس على علامة الحفظ عشان يفضل هنا، جاهز تضيفه لأي يوم."
+            "value": "خطّط ليوم، أو احفظ يوم من اليوميات (⋯ › احفظه كيوم). وبعدها ضيفه لأي يوم بضغطة واحدة."
           }
         }
       }
@@ -7807,6 +7847,16 @@
         }
       }
     },
+    "Rename": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غيّر الاسم"
+          }
+        }
+      }
+    },
     "Repeat": {
       "localizations": {
         "ar": {
@@ -8067,6 +8117,16 @@
         }
       }
     },
+    "Save as a day": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احفظه كيوم"
+          }
+        }
+      }
+    },
     "Save as meal": {
       "localizations": {
         "ar": {
@@ -8153,6 +8213,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "الوجبات المحفوظة"
+          }
+        }
+      }
+    },
+    "Saved to Foods › Saved days": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتحفظ في الأطعمة › الأيام المحفوظة"
           }
         }
       }
@@ -9123,6 +9193,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "بتتزامن…"
+          }
+        }
+      }
+    },
+    "Tap + to put a whole day on today as planned food. Tick foods off as you eat.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوس + عشان تحط اليوم كله على النهارده كأكل متخطط، وعلّم عليه وانت بتاكل."
           }
         }
       }

@@ -41,7 +41,8 @@ struct DayPlannerView: View {
                         .brandCard(padding: 14)
                     }
                     VStack(spacing: 14) { ForEach(p.meals) { m in timelineRow(m) } } // the day, as a timeline
-                    Text("A starting point from your targets. Everything goes in as planned, so you can swap foods and tick them off as you eat.")
+                    Text(savedDay == nil ? "A starting point from your targets. Everything goes in as planned, so you can swap foods and tick them off as you eat."
+                         : "Everything goes in as planned, so you can tick foods off as you eat.")
                         .font(.brand(.footnote)).foregroundStyle(Brand.ink2).multilineTextAlignment(.center).padding(.horizontal, 12)
                 } else if target == nil {
                     EmptyState(art: .target, title: "Set your targets first",
@@ -297,6 +298,42 @@ enum SavedDays {
             o["savedDays"] = .array(list)
         }
     }
+    /// A day from the Diary (all its foods, or only the ones you picked) kept as a saved day, each food as you logged it.
+    @discardableResult
+    static func save(day: String, ids: [String], name: String, _ store: Store) async -> Bool {
+        guard let p = await store.engineRef.dayAsPlan(day, ids: ids, target: store.plans[day] ?? store.plan(day)) else { return false }
+        let n = name.trimmingCharacters(in: .whitespaces)
+        add(SavedDay(id: Ids.new(), name: n.isEmpty ? String(localized: "My day") : n, created: Date(), plan: p), store)
+        return true
+    }
+    static func rename(_ id: String, to name: String, _ store: Store) {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty else { return }
+        store.setIos { o in
+            o["savedDays"] = .array((o["savedDays"]?.array ?? []).map { v in
+                guard v["id"]?.string == id, var d = v.object else { return v }
+                d["name"] = .string(n); d["u"] = .number(Store.nowMs)
+                return .object(d)
+            })
+        }
+    }
+    /// A saved day's meals put on a day as planned food (one undo): a food saved from the Diary goes back exactly as it
+    /// was, a planned one is looked up again in the food list.
+    @discardableResult
+    static func log(_ meals: [DayPlanResult.Meal], to day: String, _ store: Store) async -> Int {
+        var items: [[String: JSONValue]] = []
+        for m in meals {
+            for it in m.items {
+                var raw = it.raw?.object
+                if raw == nil { raw = await store.engineRef.item(it.ref, qty: it.qty, unit: it.unit, meal: m.meal) }
+                guard var r = raw else { continue }
+                r["meal"] = .string(m.meal)
+                items.append(r)
+            }
+        }
+        store.add(items, to: day, label: String(localized: "Planned \(items.count) foods"), planned: true)
+        return items.count
+    }
     static func delete(_ id: String, _ store: Store) {
         store.setIos { o in
             o["savedDays"] = .array((o["savedDays"]?.array ?? []).filter { $0["id"]?.string != id })
@@ -357,25 +394,21 @@ struct AddPlanSheet: View {
 
     private func add() async {
         busy = true
-        var items: [[String: JSONValue]] = []
-        for m in kept {
-            for it in m.items {
-                if var raw = await store.engineRef.item(it.ref, qty: it.qty, unit: it.unit, meal: m.meal) {
-                    raw["plan"] = .bool(true)
-                    items.append(raw)
-                }
-            }
-        }
-        store.add(items, to: day, label: String(localized: "Planned \(items.count) foods"))
+        await SavedDays.log(kept, to: day, store)
         busy = false
         dismiss()
     }
 }
 
-/// Your saved days, from the Foods tab: each one a card with its calories, the macro split and its meals.
+/// Your saved days, from the Foods tab: each one a card with its calories, the macro split and its meals, and a green +
+/// that puts the whole day on today in one tap. Made in Plan my day, or from the Diary (⋯ › Save as a day, or Select › Save).
 struct SavedDaysView: View {
     @Environment(Store.self) private var store
     @State private var planning = false
+    @State private var opened: SavedDay?
+    @State private var renaming: SavedDay?
+    @State private var name = ""
+    @State private var added: Set<String> = []
     private var days: [SavedDay] { SavedDays.load(store) }
 
     var body: some View {
@@ -383,20 +416,28 @@ struct SavedDaysView: View {
             LazyVStack(spacing: 12) {
                 if days.isEmpty {
                     EmptyState(icon: "calendar.badge.checkmark", title: "No saved days yet",
-                               message: "Plan a day, then tap the bookmark to keep it here, ready to add to any day.",
+                               message: "Plan a day, or save one from your Diary (⋯ › Save as a day). Then add it to any day in one tap.",
                                color: Brand.amber, action: (title: "Plan a day", run: { planning = true }))
                         .brandCard()
+                } else {
+                    Text("Tap + to put a whole day on today as planned food. Tick foods off as you eat.")
+                        .font(.brand(.footnote)).foregroundStyle(Brand.ink2)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
                 }
                 ForEach(days) { d in
-                    NavigationLink { DayPlannerView(savedDay: d) } label: { dayCard(d) }
+                    Button { opened = d } label: { dayCard(d) }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("saved-day")
                         .contextMenu {
+                            Button("Add to today", systemImage: "plus.circle") { addToday(d) }
+                            Button("Rename", systemImage: "pencil") { name = d.name; renaming = d }
                             Button("Delete", systemImage: "trash", role: .destructive) { withAnimation(.snappy) { SavedDays.delete(d.id, store) } }
                         }
-                        .accessibilityIdentifier("saved-day")
+                        .overlay(alignment: .topTrailing) { addButton(d).padding(16) }
                 }
             }
             .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
+            .animation(.snappy, value: days)
         }
         .paperPage()
         .navigationTitle("Saved days")
@@ -406,6 +447,38 @@ struct SavedDaysView: View {
             }
         }
         .navigationDestination(isPresented: $planning) { DayPlannerView() }
+        .navigationDestination(item: $opened) { DayPlannerView(savedDay: $0) }
+        .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $name)
+            Button("Save") { if let d = renaming { SavedDays.rename(d.id, to: name, store) } }
+            Button("Cancel", role: .cancel) {}
+        }
+        .sensoryFeedback(.success, trigger: added.count) { a, b in b > a }
+    }
+
+    /// The green + (like the tab bar's): the whole day on today, planned. A tick for a moment once it's in.
+    private func addButton(_ d: SavedDay) -> some View {
+        let done = added.contains(d.id)
+        return Button { addToday(d) } label: {
+            Image(systemName: done ? "checkmark" : "plus")
+                .font(.system(size: 17, weight: .bold)).foregroundStyle(.black)
+                .frame(width: 40, height: 40)
+                .background(Brand.green, in: Circle())
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(.plain)
+        .disabled(done)
+        .accessibilityLabel(Text(done ? "Added to today" : "Add to today"))
+        .accessibilityIdentifier("saved-day-add")
+    }
+    private func addToday(_ d: SavedDay) {
+        Task {
+            let n = await SavedDays.log(d.plan.meals.filter { $0.on && !$0.items.isEmpty }, to: Day.today, store)
+            guard n > 0 else { return }
+            withAnimation(.snappy) { _ = added.insert(d.id) }
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation(.snappy) { _ = added.remove(d.id) }
+        }
     }
 
     private func dayCard(_ d: SavedDay) -> some View {
@@ -422,7 +495,7 @@ struct SavedDaysView: View {
                     Text(Fmt.kcal(t.kcal)).font(Brand.num(28, .semibold)).monospacedDigit().foregroundStyle(Brand.ink)
                     Text("kcal").font(.brand(.caption, .semibold)).foregroundStyle(Brand.ink2)
                 }
-                Image(systemName: "chevron.forward").font(.brand(.footnote, .bold)).foregroundStyle(Brand.ink2).padding(.top, 8)
+                Color.clear.frame(width: 40, height: 40) // the green + sits here
             }
             MacroSplitGrams(protein: t.protein, carbs: t.carbs, fat: t.fat)
             if !meals.isEmpty {

@@ -645,6 +645,17 @@ final class Store {
         food[day]?.removeAll { mealKey(of: $0) == meal && !$0.isDailyTotal }
         save()
     }
+    /// Several foods chosen in the Diary (Select) put back to planned at once (one undo): not counted until ticked.
+    func markPlanned(ids: Set<String>, on day: String) {
+        guard !ids.isEmpty else { return }
+        remember(String(localized: "Planned \(ids.count) foods"), .edit)
+        food[day] = food[day]?.map { f in
+            guard ids.contains(f.id), !f.isDailyTotal else { return f }
+            var g = f; g.isPlanned = true; g.raw.removeValue(forKey: "t"); stamp(&g)
+            return g
+        }
+        save()
+    }
     /// Several foods chosen in the Diary (Select), removed at once (one undo).
     func delete(ids: Set<String>, on day: String) {
         guard !ids.isEmpty else { return }

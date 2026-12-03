@@ -98,6 +98,13 @@ actor Engine {
         guard let d = try? JSONSerialization.data(withJSONObject: o), let txt = String(data: d, encoding: .utf8) else { return nil }
         return decode(DayPlanResult.self, "planDay", [txt])
     }
+    /// A day (or the foods you picked on it) from the Diary as a saved day, each food kept as it was logged.
+    func dayAsPlan(_ day: String, ids: [String], target: DayPlan?) -> DayPlanResult? {
+        let t = target.map { ["kcal": $0.kcal, "p": $0.protein, "c": $0.carbs, "f": $0.fat] } ?? [:]
+        let o: [String: Any] = ["date": day, "ids": ids, "target": t]
+        guard let d = try? JSONSerialization.data(withJSONObject: o), let txt = String(data: d, encoding: .utf8) else { return nil }
+        return decode(DayPlanResult.self, "dayAsPlan", [txt])
+    }
     func savedMeals() -> [SavedMeal] { decode([SavedMeal].self, "savedMeals") ?? [] }
     func food(_ id: String, meal: String) -> FoodInfo? { decode(FoodInfo.self, "food", [id, meal]) }
     func macros(_ id: String, qty: Double, unit: String) -> Macros? { decode(Macros.self, "macros", [id, qty, unit]) }
@@ -415,6 +422,8 @@ struct DayPlanResult: Codable, Sendable, Equatable {
     struct Item: Codable, Sendable, Equatable, Hashable, Identifiable {
         let ref: String; let name: String; let qty: Double; let unit: String; let g: Double; let amt: String; let kind: String
         let kcal: Double; let protein: Double; let carbs: Double; let fat: Double; let usual: Bool
+        /// A food saved from the Diary: the logged item itself, so it goes back in exactly as it was.
+        var raw: JSONValue? = nil
         var id: String { ref }
     }
     struct Meal: Codable, Sendable, Equatable, Identifiable {

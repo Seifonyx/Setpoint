@@ -17,9 +17,13 @@ struct DiaryView: View {
     @State private var score: DayScore?
     @State private var kinds: [String: String] = [:]
     @State private var showScore = false
-    /// Select (⋯ › Select): tick several foods, then move, copy, mark eaten or delete them together.
+    /// Select (⋯ › Select): tick several foods, then move, copy, mark eaten or planned, save as a day or delete them together.
     @State private var selecting = false
     @State private var selected: Set<String> = []
+    /// Save as a day (⋯, or Select › Save): the foods going into a new saved day, and its name.
+    @State private var saving: [String]?
+    @State private var dayName = ""
+    @State private var savedNote = false
     @State private var nutrientRoute: NutrientRoute? = ["nutrient", "highin"].contains(UserDefaults.standard.string(forKey: "open") ?? "") ? .one("fe") : nil // build-server screenshots
     @Environment(\.layoutDirection) private var direction
     @Binding var importing: Bool
@@ -122,9 +126,15 @@ struct DiaryView: View {
             // swipe or a drag under way isn't jolted (or cancelled) by it
             .overlay(alignment: .bottom) {
                 if selecting { selectionBar.transition(.move(edge: .bottom).combined(with: .opacity)) }
+                else if savedNote { savedBanner }
                 else { UndoBanner().animation(.snappy, value: store.undoLabel) }
             }
             .onChange(of: day) { if selecting { endSelecting() } }
+            .alert("Save as a day", isPresented: Binding(get: { saving != nil }, set: { if !$0 { saving = nil } })) {
+                TextField("Name", text: $dayName)
+                Button("Save") { saveDay() }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("It goes in Foods › Saved days, ready to add to any day in one tap.") }
             .contentMargins(.bottom, selecting ? 130 : 64, for: .scrollContent) // room to scroll the last food clear of it (or of the Select bar)
             .sheet(isPresented: $weightSheet) { WeightSheet(day: day) }
             .sheet(isPresented: $waterSheet) { WaterSheet(day: day) }
@@ -133,6 +143,7 @@ struct DiaryView: View {
                 CopyDaySheet(items: job.items, from: day)
             }
             .sensoryFeedback(.selection, trigger: day)
+            .sensoryFeedback(.success, trigger: savedNote) { _, now in now }
             .sheet(item: $adding) { job in AddFoodSheet(meal: job.meal, day: day, startScan: job.scan) }
             .sheet(item: $openFood) { f in FoodDetailSheet(food: f, day: day, kind: kinds[f.id]) }
             .onChange(of: store.request) { _, r in
@@ -203,6 +214,7 @@ struct DiaryView: View {
                         Button("Plan tomorrow like today", systemImage: "calendar.badge.plus") { store.copy(all, to: [Day.add(day, 1)]) }
                     }
                     Button("Copy this day to…", systemImage: "calendar.badge.clock") { copying = all }
+                    Button("Save as a day", systemImage: "bookmark") { dayName = ""; saving = all.map(\.id) }
                     ShareLink(item: shareText) { Label("Share day", systemImage: "square.and.arrow.up") }
                 }
             }
@@ -227,6 +239,16 @@ struct DiaryView: View {
                     withAnimation(.snappy) { store.markEaten(ids: Set(list.filter(\.isPlanned).map(\.id)), on: day) }; endSelecting()
                 } label: { barLabel("Eaten", "checkmark.circle") }
             }
+            // back to planned: not counted until ticked off (a day still to come is all planned already)
+            if day <= Day.today && list.contains(where: { !$0.isPlanned }) {
+                Button {
+                    withAnimation(.snappy) { store.markPlanned(ids: Set(list.filter { !$0.isPlanned }.map(\.id)), on: day) }; endSelecting()
+                } label: { barLabel(LocalizedStringKey(String(localized: "Plan (verb)", defaultValue: "Plan")), "clock") }
+                .accessibilityIdentifier("select-plan")
+            }
+            Button { dayName = ""; saving = list.map(\.id); endSelecting() } label: { barLabel("Save", "bookmark") }
+                .disabled(none)
+                .accessibilityIdentifier("select-save")
             Button(role: .destructive) {
                 withAnimation(.snappy) { store.delete(ids: selected, on: day) }; endSelecting()
             } label: { barLabel("Delete", "trash").foregroundStyle(none ? Brand.ink2 : Brand.danger) }
@@ -247,6 +269,30 @@ struct DiaryView: View {
         .contentShape(.rect)
     }
     private func endSelecting() { withAnimation(.snappy) { selecting = false; selected = [] } }
+
+    private func saveDay() {
+        guard let ids = saving else { return }
+        let name = dayName, on = day
+        Task {
+            guard await SavedDays.save(day: on, ids: ids, name: name, store) else { return }
+            withAnimation(.snappy) { savedNote = true }
+        }
+    }
+    /// After Save as a day: where it went, for a moment.
+    private var savedBanner: some View {
+        Label("Saved to Foods › Saved days", systemImage: "bookmark.fill")
+            .font(.brand(.subheadline, .medium)).lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 18).padding(.vertical, 12)
+            .glassEffect(.regular, in: .capsule)
+            .padding(.horizontal, 16).padding(.bottom, 8)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .task {
+                try? await Task.sleep(for: .seconds(3))
+                withAnimation(.snappy) { savedNote = false }
+            }
+            .accessibilityIdentifier("saved-day-note")
+    }
 
     /// Siri, a widget or a control asked for something: always on today.
     private func handle(_ r: Store.AppRequest?) {

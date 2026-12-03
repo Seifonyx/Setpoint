@@ -10,6 +10,8 @@ What the app does, and what's still to come. (The web-parity checklist is finish
 - ✅ Share a day as text
 - ✅ Day score
 - ✅ Repeating foods (Repeat on a logged food; Settings › Repeating foods), log a day as a total (weigh-in sheet)
+- ✅ Select (Diary ⋯): move, copy, mark eaten or planned, save as a day, delete
+- ✅ Saved days: from Plan my day or the Diary (⋯ › Save as a day); the green + in Foods › Saved days puts one on today
 
 ## Adding food
 - ✅ Search (Setpoint's own ranking, plus Open Food Facts online), recents, favorites, my foods, meals, recipes

@@ -255,3 +255,37 @@
     return { target: { kcal: Math.round(T.kcal), protein: Math.round(T.p), carbs: Math.round(T.c), fat: Math.round(T.f) }, total: tot, meals: meals, micros: micros,
       met: micros.filter(function (m) { return m.pct >= 80; }).length };
   }
+
+  // A day from the Diary kept as a saved day, shaped like a planned day so it shows and logs the same way. Each food
+  // keeps the logged item itself (raw: without its id, time or plan mark), so it goes back in exactly as it was,
+  // custom foods, recipes and meals included. opts {date, ids: [only these foods], target: {kcal, p, c, f}}.
+  function dayAsPlanNow(o) {
+    var keep = o.ids && o.ids.length ? o.ids : null;
+    var list = (state.food[o.date] || []).filter(function (it) { return !isDailyTotal(it) && (!keep || keep.indexOf(it.id) >= 0); });
+    if (!list.length) return null;
+    var nt = nutTargets(o.date), goal = {}, have = {};
+    MICRO_KEYS.forEach(function (k) { goal[k] = nt[k] && nt[k].goal ? nt[k].goal : null; have[k] = 0; });
+    var byMeal = {};
+    list.forEach(function (it) {
+      var n = itemNutrients(it);
+      if (n) MICRO_KEYS.forEach(function (k) { if (n[k] != null) have[k] += n[k]; });
+      var f = it.ref ? itemFood(it) : null, raw = Object.assign({}, it);
+      ['id', 't', 'u', 'plan', 'rep', 'pic'].forEach(function (k) { delete raw[k]; });
+      var mk = mealOf(it), amt = it.qty != null && it.unit ? L(fmtAmt(it.qty, it.unit)) : (Array.isArray(it.mi) ? L('Meal') : '');
+      (byMeal[mk] = byMeal[mk] || []).push({ ref: it.id, name: it.name || L('Quick add'), qty: it.qty || 1, unit: it.unit || '', g: it.g || 0, amt: amt,
+        kind: Array.isArray(it.mi) ? 'meal' : f ? ftKind(f) : (ftGuess(it.name || '', '') || 'quick'),
+        kcal: it.kcal || 0, protein: it.protein || 0, carbs: it.carbs || 0, fat: it.fat || 0, usual: false, raw: raw });
+    });
+    var meals = MEALS.map(function (m) {
+      var items = byMeal[m[0]] || [];
+      var t = items.reduce(function (a, x) { a.kcal += x.kcal; a.protein += x.protein; a.carbs += x.carbs; a.fat += x.fat; return a; }, { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+      return Object.assign({ meal: m[0], name: mealName(m[0]), on: items.length > 0, items: items }, t);
+    });
+    var tot = meals.reduce(function (a, m) { a.kcal += m.kcal; a.protein += m.protein; a.carbs += m.carbs; a.fat += m.fat; return a; }, { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+    var T = o.target || {};
+    var micros = MICRO_KEYS.filter(function (k) { return goal[k]; }).map(function (k) {
+      return { key: k, label: L(NUT[k] ? NUT[k].label : k), pct: Math.round(have[k] / goal[k] * 100) };
+    });
+    return { target: { kcal: Math.round(T.kcal || 0), protein: Math.round(T.p || 0), carbs: Math.round(T.c || 0), fat: Math.round(T.f || 0) }, total: tot,
+      meals: meals, micros: micros, met: micros.filter(function (m) { return m.pct >= 80; }).length };
+  }

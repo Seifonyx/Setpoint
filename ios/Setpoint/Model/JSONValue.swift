@@ -2,7 +2,7 @@ import Foundation
 
 /// Any JSON value. Setpoint keeps the web app's data exactly as it is (fields the iPhone app doesn't use yet are kept
 /// untouched), so a backup can go back to the web app, and both apps can later share one account.
-enum JSONValue: Codable, Equatable, Sendable {
+enum JSONValue: Codable, Hashable, Sendable {
     case null
     case bool(Bool)
     case number(Double)

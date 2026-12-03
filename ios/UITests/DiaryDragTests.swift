@@ -127,8 +127,48 @@ final class DiaryDragTests: XCTestCase {
         foodsTab()
     }
 
-    /// The Foods tab: the Saved days card and the two tiles (Repeating, Plan my day), and Plan my day opening.
+    /// The Foods tab: the Saved days card and the two tiles (Repeating, Plan my day), and Plan my day opening. Before
+    /// that: Select › Plan puts a food back to planned, ⋯ › Save as a day keeps the day, and its green + in Saved days
+    /// puts it on today.
     @MainActor private func foodsTab() {
+        let d = XCUIApplication()
+        d.launchArguments = ["-demo", "YES", "-tab", "diary"]
+        d.launch()
+        let more = el(d, "diary-more")
+        if more.waitForExistence(timeout: 10) {
+            // Select › Plan: the first breakfast food back to planned (only offered for foods already eaten)
+            more.tap(); settle(1)
+            d.buttons["Select"].firstMatch.tap(); settle(1)
+            d.swipeUp(velocity: .slow); settle(1)
+            el(d, "food-a0").tap(); settle(0.5)
+            let plan = el(d, "select-plan"), offered = plan.exists
+            if offered { plan.tap() } else { d.buttons["Done"].firstMatch.tap() }
+            let planned = offered && d.staticTexts["Planned 1 foods"].firstMatch.waitForExistence(timeout: 4)
+            shot(d, "select-plan")
+            note("select › plan: offered = \(offered) · Planned 1 foods shown = \(planned)")
+            if offered { XCTAssertTrue(planned, "Select › Plan puts the food back to planned") }
+            settle(5) // the undo message goes
+            // ⋯ › Save as a day
+            more.tap(); settle(1)
+            d.buttons["Save as a day"].firstMatch.tap()
+            let field = d.alerts.textFields.firstMatch
+            if field.waitForExistence(timeout: 4) { field.tap(); field.typeText("Gym day") }
+            d.alerts.buttons["Save"].firstMatch.tap()
+            let kept = el(d, "saved-day-note").waitForExistence(timeout: 5)
+            shot(d, "save-day")
+            // Foods › Saved days › + puts it on today
+            d.tabBars.buttons["Foods"].firstMatch.tap(); settle(1)
+            d.staticTexts["Saved days"].firstMatch.tap()
+            let listed = d.staticTexts["Gym day"].firstMatch.waitForExistence(timeout: 6)
+            let add = el(d, "saved-day-add")
+            if add.waitForExistence(timeout: 3) { add.tap() }
+            let added = d.buttons["Added to today"].firstMatch.waitForExistence(timeout: 4)
+            shot(d, "saved-day-added")
+            note("save as a day: saved note = \(kept) · in Saved days = \(listed) · + adds it to today = \(added)")
+            XCTAssertTrue(kept && listed && added, "⋯ › Save as a day, then its + in Saved days adds it to today")
+        } else { note("save as a day: no ⋯ in the Diary"); XCTFail("⋯ in the Diary") }
+        d.terminate()
+
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "YES", "-tab", "foods"]
         app.launch()
