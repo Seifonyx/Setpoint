@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds Setpoint and tests it, all on one Mac: the iPhone build (the .ipa files) runs in the background while the
-# UI tests build and run on three simulators at once, then the screenshots of every screen are taken.
+# UI tests build and run on two simulators at once, then the screenshots of every screen are taken.
 #     sh ci/ci.sh yes      everything: engine checks, the UI tests, the screenshots and the iPhone build
 #     sh ci/ci.sh engine   engine checks and the iPhone build (only the food list changed)
 #     sh ci/ci.sh no       engine checks and the iPhone build (tested already, or [quick])
@@ -12,7 +12,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 OUT=$ROOT/ios/out
 RES=$OUT/results
-SIMS=${SIMS:-3}
+SIMS=${SIMS:-2}  # three iOS 26 simulators on GitHub's 7 GB Mac hung while booting
 BUNDLE=app.setpoint.ios
 XCODEGEN_VERSION=2.49.0
 BUILD_NO=${BUILD_NO:-$(git rev-list --count HEAD)}
@@ -21,7 +21,8 @@ rm -rf "$OUT"; mkdir -p "$RES"
 failed=0
 
 say() { echo "$*"; echo "$*" >> "$RES/summary.txt"; }
-step() { echo "[ci $(date -u +%H:%M:%S)] $*"; }
+# each step also goes to results/steps.txt, so a run that hangs and is stopped still shows where
+step() { echo "[ci $(date -u +%H:%M:%S)] $*" | tee -a "$RES/steps.txt"; }
 # macOS has no timeout(1): perl's alarm ends a command that hangs
 limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
 # the first compiler errors of a log, so the summary says what broke
@@ -130,7 +131,7 @@ APP=simbuild/Build/Products/Debug-iphonesimulator/Setpoint.app
 # 6. The simulators: the newest iOS 26 iPhone Pro, SIMS of them, kept by name (a keeper reuses them).
 step "simulators"
 read -r DEVTYPE RUNTIME <<EOF
-$(xcrun simctl list -j | python3 -c '
+$(limit 60 xcrun simctl list -j | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 rts = sorted([r for r in d["runtimes"] if r.get("isAvailable") and r["identifier"].split(".")[-1].startswith("iOS-26")],
@@ -143,26 +144,29 @@ print(dt, rt)')
 EOF
 step "device $DEVTYPE, runtime $RUNTIME"
 UDIDS=""
+PIDS=""
 for n in $(seq 1 $SIMS); do
-    u=$(xcrun simctl list devices -j | python3 -c "
+    u=$(limit 60 xcrun simctl list devices -j | python3 -c "
 import json, sys
 d = json.load(sys.stdin)['devices'].get('$RUNTIME', [])
 print(next((x['udid'] for x in d if x['name'] == 'setpoint-ci-$n'), ''))")
-    [ -n "$u" ] || u=$(xcrun simctl create "setpoint-ci-$n" "$DEVTYPE" "$RUNTIME")
+    [ -n "$u" ] || u=$(limit 120 xcrun simctl create "setpoint-ci-$n" "$DEVTYPE" "$RUNTIME")
     UDIDS="$UDIDS $u"
 done
 # booted only now: booting during the compile slows the compile far more than it saves
 for u in $UDIDS; do
     (
         limit 120 xcrun simctl boot "$u" 2>/dev/null; limit 180 xcrun simctl bootstatus "$u" -b >/dev/null
-        xcrun simctl status_bar "$u" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
-        xcrun simctl ui "$u" appearance dark
+        step "simulator $u booted"
+        limit 30 xcrun simctl status_bar "$u" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+        limit 30 xcrun simctl ui "$u" appearance dark
         # one launch first: the first launch after booting can time out while the simulator settles
         limit 120 xcrun simctl install "$u" "$APP"
-        limit 30 xcrun simctl launch "$u" $BUNDLE -demo YES >/dev/null 2>&1; sleep 5; xcrun simctl terminate "$u" $BUNDLE 2>/dev/null
-    ) &
+        limit 30 xcrun simctl launch "$u" $BUNDLE -demo YES >/dev/null 2>&1; sleep 5; limit 30 xcrun simctl terminate "$u" $BUNDLE 2>/dev/null
+    ) < /dev/null &
+    PIDS="$PIDS $!"
 done
-wait_for_sims() { for j in $(jobs -p); do [ "$j" = "$DEVICE_PID" ] || wait "$j"; done; }
+wait_for_sims() { for j in $PIDS; do wait "$j"; done; PIDS=""; }
 wait_for_sims
 step "simulators ready"
 
@@ -198,16 +202,17 @@ for u in $UDIDS; do
         # this simulator's share of the screenshots (every SIMS-th line)
         t0=$(date +%s); look=dark
         grep -vE '^(#|$)' ../ci/shots.txt | awk -v n=$SIMS -v i=$i '(NR - 1) % n == i' | while IFS='|' read -r name want wait demo args; do
-            [ "$want" = "$look" ] || { xcrun simctl ui "$u" appearance "$want"; look=$want; }
+            [ "$want" = "$look" ] || { limit 30 xcrun simctl ui "$u" appearance "$want"; look=$want; }
             d=""; [ "$demo" = yes ] && d="-demo YES"
             eval "set -- $d $args"
             limit 30 xcrun simctl launch "$u" $BUNDLE "$@" >/dev/null 2>&1
             sleep "$wait"
             limit 30 xcrun simctl io "$u" screenshot "$OUT/$name.png" >/dev/null 2>&1 || echo "$name" >> "$RES/shots-missing.txt"
-            xcrun simctl terminate "$u" $BUNDLE 2>/dev/null
+            limit 30 xcrun simctl terminate "$u" $BUNDLE 2>/dev/null
         done
         echo "simulator $i: screenshots took $(( $(date +%s) - t0 )) s" >> "$RES/timing.txt"
     ) < /dev/null &
+    PIDS="$PIDS $!"
     i=$((i + 1))
 done
 # recipe import from real recipe sites: needs the internet and some sites block scripts, so it's for reading, not a check

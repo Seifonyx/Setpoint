@@ -74,7 +74,7 @@ jobs:
           echo "mac=$mac" >> "$GITHUB_OUTPUT"
 
   # One job on one Mac (ci/run.sh, ci/ci.sh): the iPhone build in the background while the UI tests build and run on
-  # three simulators at once, then the screenshots, then the release (main only).
+  # two simulators at once, then the screenshots, then the release (main only).
   ci:
     needs: route
     if: needs.route.outputs.mac == 'yes'
@@ -119,6 +119,7 @@ jobs:
             ios/out/results
             ios/out/*.png
             ios/out/recipe-import.txt
+            ${{ runner.temp }}/run-*.log
           retention-days: 7
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4

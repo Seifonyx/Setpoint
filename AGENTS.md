@@ -192,7 +192,7 @@ Everything Apple-side runs on GitHub Actions (`.github/workflows/ios.yml`, scrip
   block a release but a real failure (twice) does. There are no timing tests; one would run alone after the others.
 
 How a run goes (`ci/run.sh` → `ci/ci.sh`, one job on one Mac): engine build and checks, XcodeGen (pinned, cached), the
-iPhone build in the background (low priority), the simulator build, three simulators booted, the UI test classes
+iPhone build in the background (low priority), the simulator build, two simulators booted (three hung GitHub's 7 GB Mac), the UI test classes
 shared out between them by `ci/ui-tests.txt` (seconds each; **add every new class there**, a missing one fails), then
 the screenshots of every screen (`ci/shots.txt`), crash reports (any crash fails), the iPhone build's result. On `main`
 it then publishes (`ci/publish.sh`): both .ipa files on the `ios-latest` release and `sidestore.json` committed to

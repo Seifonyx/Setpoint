@@ -50,7 +50,8 @@ cid=$(new_check "$KIND") || { echo "could not make the check run"; cid=""; }
 echo "$cid" > "$TMP/current-check"
 t0=$(date +%s)
 # each line with the time it came (UTC), so a slow part shows in the check run's text
-{ bash ci/ci.sh $TESTS 2>&1; echo $? > "$TMP/ci-status"; } | perl -MPOSIX -pe '$| = 1; print strftime("%H:%M:%S ", gmtime)' | tee "$LOG"
+# 30 minutes at most, so a hang still ends with its check run and log (the job itself has 45)
+{ perl -e 'alarm shift; exec @ARGV or exit 127' 1800 bash ci/ci.sh $TESTS 2>&1; echo $? > "$TMP/ci-status"; } | perl -MPOSIX -pe '$| = 1; print strftime("%H:%M:%S ", gmtime)' | tee "$LOG"
 st=$(cat "$TMP/ci-status" 2>/dev/null || echo 1)
 
 # a run that tested and passed leaves "tests" too, so the commit isn't tested again
