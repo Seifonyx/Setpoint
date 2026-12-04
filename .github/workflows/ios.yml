@@ -74,7 +74,7 @@ jobs:
           echo "mac=$mac" >> "$GITHUB_OUTPUT"
 
   # One job on one Mac (ci/run.sh, ci/ci.sh): the iPhone build in the background while the UI tests build and run on
-  # two simulator clones at once (the screenshots are tests too), then the release (main only).
+  # two simulators at once, then the screenshots, then the release (main only).
   ci:
     needs: route
     if: needs.route.outputs.mac == 'yes'

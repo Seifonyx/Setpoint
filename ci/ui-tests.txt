@@ -1,0 +1,30 @@
+# The UI tests (ios/UITests), one class each, with about how many seconds each takes. ci/ci.sh shares them out
+# between its simulators by these times, longest first, so the simulators finish together. A class missing here
+# doesn't run: add every new test.
+DragReorder 70
+DragIntoLunch 90
+DragIntoEmptyMeal 90
+DragMealName 45
+DropIntoFoldedMeal 55
+MealAmountChange 60
+SaveDay 60
+SelectPlan 30
+SelectDelete 40
+SwipeOptions 35
+TabsAndPlus 35
+TickPlanned 30
+RefeedDay 25
+HandoffDial 25
+SignInForm 40
+SelectSeveral 35
+RecipeReorder 40
+Duplicates 30
+FoodsCards 35
+GuestPlan 20
+TabBarInMyFoods 20
+VoiceInput 25
+NewMenu 25
+FilterMenu 20
+CameraMenu 20
+AmountKeypad 20
+FormKeypad 20

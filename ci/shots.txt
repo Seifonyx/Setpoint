@@ -1,4 +1,4 @@
-# Screenshots of every screen, taken by the UI tests Screens1…8 (ios/UITests/ScreensTests.swift), an eighth each.
+# Screenshots of every screen, taken by ci/ci.sh after the UI tests, shared out between its simulators.
 # name | light or dark | seconds to wait after launching | demo data (yes/no) | launch arguments
 # Arguments are read like a shell line, so "(ar)" keeps its quotes.
 diary-light|light|3|yes|-tab diary
@@ -17,9 +17,6 @@ meal-light|dark|3|yes|-tab diary -sheet meal
 search-dark|dark|3|yes|-tab diary -sheet add -search rice
 add-dark|dark|3|yes|-tab diary -sheet add
 plan-dark|dark|3|yes|-tab you -open plan
-micros-late-dark|dark|13|yes|-tab diary -page micros
-add-late-dark|dark|13|yes|-tab diary -sheet add
-plan-late-dark|dark|6|yes|-tab you -open plan
 export-dark|dark|3|yes|-tab you -open export
 targets-dark|dark|3|yes|-tab you -open targets
 bar-compact-dark|dark|3|yes|-tab diary -bar compact
@@ -36,13 +33,10 @@ units-dark|dark|3|yes|-tab diary -sheet food -open units
 progress-dark-ar|dark|3|yes|-tab progress -AppleLanguages "(ar)"
 planner-dark|dark|6|yes|-tab foods -open planner
 repeating-dark|dark|3|yes|-tab foods -open repeating
-foods-tiles-dark|dark|3|yes|-tab foods
 today-redesign-dark|dark|3|yes|-tab diary -wrapup YES -expand YES
 today-redesign-light|light|3|yes|-tab diary -wrapup YES -expand YES
 repeating-light|light|3|yes|-tab foods -open repeating
-progress-redesign-light|light|3|yes|-tab progress
 food-editor-light|light|3|yes|-tab diary -sheet food
-you-tiles-light|light|3|yes|-tab you
 search-light|light|3|yes|-tab diary -sheet add -search chicken
 newfood-dark|dark|3|yes|-tab foods -open newfood
 newmeal-dark|dark|3|yes|-tab foods -open newmeal
