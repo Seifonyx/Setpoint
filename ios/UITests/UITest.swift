@@ -8,30 +8,30 @@ class UITest: XCTestCase {
     private var out: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["SHOTS"] ?? NSTemporaryDirectory()) }
     private var lines: [String] = []
     private var right = 0, total = 0
-    var name: String { String(describing: type(of: self)) }
+    var testName: String { String(describing: type(of: self)) }
 
     /// Runs a test's checks and ends with its one result line. A test that proves nothing fails.
     @MainActor func checks(_ body: () -> Void) {
         lines = []; right = 0; total = 0
         body()
         let pass = total > 0 && right == total
-        let last = "\(name) checks: \(right) of \(total) right -- \(pass ? "PASS" : "FAIL")"
+        let last = "\(testName) checks: \(right) of \(total) right -- \(pass ? "PASS" : "FAIL")"
         lines.append(last); write(); print(last)
-        if total == 0 { XCTFail("\(name) made no checks") }
+        if total == 0 { XCTFail("\(testName) made no checks") }
     }
     /// One thing the test proves, with what was seen (shown either way, so a failure says why).
     func check(_ ok: Bool, _ what: String, _ seen: String = "") {
         total += 1; if ok { right += 1 }
         let l = "\(ok ? "ok  " : "FAIL") \(what)\(seen.isEmpty ? "" : " · \(seen)")"
-        lines.append(l); write(); print("[\(name)] \(l)")
+        lines.append(l); write(); print("[\(testName)] \(l)")
         if !ok { XCTFail("\(what) \(seen)") }
     }
     /// Something worth knowing that isn't a check.
-    func note(_ s: String) { lines.append("     " + s); write(); print("[\(name)]      \(s)") }
+    func note(_ s: String) { lines.append("     " + s); write(); print("[\(testName)]      \(s)") }
     private func write() {
         let dir = out.appendingPathComponent("results")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try? lines.joined(separator: "\n").appending("\n").write(to: dir.appendingPathComponent("\(name).txt"), atomically: true, encoding: .utf8)
+        try? lines.joined(separator: "\n").appending("\n").write(to: dir.appendingPathComponent("\(testName).txt"), atomically: true, encoding: .utf8)
     }
 
     /// The app on demo data (dates moved to end today; nothing is saved or synced).
