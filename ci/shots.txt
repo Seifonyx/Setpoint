@@ -1,0 +1,69 @@
+# Screenshots of every screen, taken by ci/ci.sh after the UI tests, shared out between its simulators.
+# name | light or dark | seconds to wait after launching | demo data (yes/no) | launch arguments
+# Arguments are read like a shell line, so "(ar)" keeps its quotes.
+diary-light|light|3|yes|-tab diary
+progress-light|light|3|yes|-tab progress
+foods-light|light|3|yes|-tab foods
+you-light|light|3|yes|-tab you
+diary-dark|dark|3|yes|-tab diary
+progress-dark|dark|3|yes|-tab progress
+foods-dark|dark|3|yes|-tab foods
+you-dark|dark|3|yes|-tab you
+weight-dark|dark|3|yes|-tab diary -sheet weight
+food-dark|dark|3|yes|-tab diary -sheet food
+onboarding-light|dark|3|yes|-tab diary -onboarding YES
+micros-dark|dark|3|yes|-tab diary -page micros
+meal-light|dark|3|yes|-tab diary -sheet meal
+search-dark|dark|3|yes|-tab diary -sheet add -search rice
+add-dark|dark|3|yes|-tab diary -sheet add
+plan-dark|dark|3|yes|-tab you -open plan
+micros-late-dark|dark|13|yes|-tab diary -page micros
+add-late-dark|dark|13|yes|-tab diary -sheet add
+plan-late-dark|dark|6|yes|-tab you -open plan
+export-dark|dark|3|yes|-tab you -open export
+targets-dark|dark|3|yes|-tab you -open targets
+bar-compact-dark|dark|3|yes|-tab diary -bar compact
+recipe-dark|dark|5|yes|-tab foods -open recipe
+mine-dark|dark|3|yes|-tab foods -open mine
+dups-dark|dark|3|yes|-tab foods -open dups
+dups-dark-ar|dark|3|yes|-tab foods -open dups -AppleLanguages "(ar)" -AppleLocale ar_EG
+guest-dark|dark|4|yes|-tab you -open guest
+guest-dark-ar|dark|4|yes|-tab you -open guest -AppleLanguages "(ar)" -AppleLocale ar_EG
+sources-dark|dark|3|yes|-tab diary -open nutrient
+highin-dark|dark|5|yes|-tab diary -open highin
+targets-dark-ar|dark|3|yes|-tab you -open targets -AppleLanguages "(ar)"
+units-dark|dark|3|yes|-tab diary -sheet food -open units
+progress-dark-ar|dark|3|yes|-tab progress -AppleLanguages "(ar)"
+planner-dark|dark|6|yes|-tab foods -open planner
+repeating-dark|dark|3|yes|-tab foods -open repeating
+foods-tiles-dark|dark|3|yes|-tab foods
+today-redesign-dark|dark|3|yes|-tab diary -wrapup YES -expand YES
+today-redesign-light|light|3|yes|-tab diary -wrapup YES -expand YES
+repeating-light|light|3|yes|-tab foods -open repeating
+progress-redesign-light|light|3|yes|-tab progress
+food-editor-light|light|3|yes|-tab diary -sheet food
+you-tiles-light|light|3|yes|-tab you
+search-light|light|3|yes|-tab diary -sheet add -search chicken
+newfood-dark|dark|3|yes|-tab foods -open newfood
+newmeal-dark|dark|3|yes|-tab foods -open newmeal
+settings-dark|dark|3|yes|-tab you -open settings
+story-dark|dark|5|yes|-tab diary -open story
+target-dark|dark|3|yes|-tab diary -open target
+plan-dark-ar|dark|3|yes|-tab you -open plan -AppleLanguages "(ar)" -AppleLocale ar_EG
+diary-dark-ar|dark|3|yes|-tab diary -AppleLanguages "(ar)" -AppleLocale ar_EG
+empty-light|light|5|no|-tab diary
+legal-dark|dark|3|yes|-tab you -open legal
+legal-terms-dark|dark|3|yes|-tab you -open legal -legal terms
+progress-nutrition-dark|dark|5|yes|-tab progress -open nutrition
+progress-body-dark|dark|5|yes|-tab progress -open body
+fasting-dark|dark|4|yes|-tab you -open fasting
+ramadan-dark|dark|5|yes|-tab you -open ramadan
+leftover-dark|dark|4|yes|-tab diary -open leftover
+import-recipe-dark|dark|6|yes|-tab foods -open importrecipe
+add-mine-dark|dark|3|yes|-tab diary -sheet add -addtab mine
+auth-signin-dark|dark|3|yes|-auth signin
+auth-signup-dark|dark|3|yes|-auth signup
+auth-signup-dark-ar|dark|3|yes|-auth signup -AppleLanguages "(ar)" -AppleLocale ar_EG
+auth-signin-dark-ar|dark|3|yes|-auth signin -lastUsed google -AppleLanguages "(ar)" -AppleLocale ar_EG
+auth-signin-light|light|3|yes|-auth signin -lastUsed google
+auth-signup-light|light|3|yes|-auth signup

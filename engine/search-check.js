@@ -64,7 +64,8 @@ setTimeout(function () {
   });
   const out = lines.filter(function (l) { return process.argv.includes('-v') || l.startsWith('FAIL'); });
   out.forEach(function (l) { console.log(l); });
-  console.log('search check: ' + (CASES.length - bad) + ' of ' + CASES.length + ' searches put the right food first');
+  // one line tells the result (ci/ci.sh collects these lines)
+  console.log('search checks: ' + (CASES.length - bad) + ' of ' + CASES.length + ' right -- ' + (bad ? 'FAIL' : 'PASS') + ' (the right food first)');
   if (process.argv[2] && !process.argv[2].startsWith('-')) fs.writeFileSync(process.argv[2], lines.join('\n') + '\n');
   process.exit(bad ? 1 : 0);
 }, 1000);

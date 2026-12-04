@@ -1,416 +1,125 @@
-# Stuck in "queued" with no job? A new push replaces it (previews cancel older previews).
-# Builds the native iPhone app on GitHub's Mac servers: an unsigned .ipa for SideStore, plus simulator screenshots.
-# A quick Linux job runs the search check and sees what changed; Macs build the app for iPhone, run the UI tests (three
-# at once; skipped when only the food list changed) and take the screenshots, reusing the last build's compiled files. The update is released to "ios-latest" and the SideStore source as soon as the iPhone build and the tests
-# are done, and only if the tests passed and the app didn't crash; the screenshots land on "ios-preview" when they're
-# ready. A commit message with [preview] is never released.
-# A failed build posts its log to "ios-log".
+# Builds Setpoint on GitHub's Macs, tests it, and releases it to the owner's iPhone (AltStore).
+#   test/<name> branches  built and tested: check run "tests" on the commit. A newer push cancels the older run.
+#   main                  built, tested (unless that content passed on a test branch already, or [quick]) and published
+#                         to "ios-latest" and the AltStore source: check run "release". Never cancelled.
+# Read a result with: gh api repos/Seifonyx/Setpoint/commits/<sha>/check-runs (AGENTS.md, "Build, test and release").
+#
+# A quick Linux job ("route") decides where the push runs. If a keeper (keeper.yml, ci/keeper.sh) is in its loop on a
+# Mac of its own, or waiting for one, the push is the keeper's and the Mac job here is skipped: waiting for GitHub to
+# hand out a Mac was most of a run's time. With no keeper, one is started for the next pushes and this push runs here.
+# Pushes that change only notes (*.md) don't run at all.
 name: iOS
 on:
   push:
-    branches: [main, redesign]
-    # the app also bundles the food list and its own search and maths (engine/, built by engine/build.js).
-    # The old web app (src/, ar.js and the other root files) is frozen and never triggers a build.
-    paths: ['ios/**', '.github/workflows/ios.yml', 'foods.json', 'engine/**']
+    branches: [main, 'test/**']
+    paths: ['ios/**', 'engine/**', 'foods.json', 'ci/**', '.github/workflows/ios.yml', '!**/*.md']
   workflow_dispatch:
 permissions:
   contents: write
+  checks: write
+  actions: write
 concurrency:
-  # releases and previews queue separately, so a preview never cancels a release that's building
-  group: ios-${{ (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[preview]'))) && 'release' || 'preview' }}
-  cancel-in-progress: true
+  group: ${{ startsWith(github.ref, 'refs/heads/test/') && format('ios-{0}', github.ref) || 'ios-release' }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/test/') }}
 jobs:
-  check:
-    # quick, on Linux: the food list and search must work, and which tests this push needs
-    name: Search check and what changed
+  route:
     runs-on: ubuntu-latest
     outputs:
-      ui: ${{ steps.what.outputs.ui }}
+      mac: ${{ steps.r.outputs.mac }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - name: Build the app's engine (search and maths) and food list
-        run: node engine/build.js
-      - name: Search check (common searches must put the right food first)
-        run: mkdir -p ios/out && node engine/search-check.js ios/out/search-check.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: search-check, path: ios/out/search-check.txt, retention-days: 3 }
-      - name: Does this push need the UI tests?
-        id: what
+      - id: r
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEPER_OFF: ${{ vars.KEEPER_OFF }}
         run: |
-          # only the food list or its tools changed: the search check above covers it, the UI tests are skipped.
-          # Anything else (the app's code, the search code, this file), a manual run, or no history to compare: all tests.
-          before="${{ github.event.before }}"
-          if [ "${{ github.event_name }}" = "push" ] && [ -n "$before" ] && ! echo "$before" | grep -q '^0*$' && git cat-file -e "$before" 2>/dev/null; then
-            changed=$(git diff --name-only "$before" "$GITHUB_SHA")
-            echo "$changed"
-            if [ -n "$changed" ] && ! echo "$changed" | grep -qvE '^(foods\.json|tools/foods/|engine/search-check\.js$)'; then
-              echo "Only the food list changed: UI tests skipped"; echo "ui=false" >> "$GITHUB_OUTPUT"; exit 0
+          R=$GITHUB_REPOSITORY
+          # a test branch whose content passed already (pushed again after a rebase): marked tested, no Mac needed
+          if [ "${GITHUB_REF#refs/heads/test/}" != "$GITHUB_REF" ] && t=$(sh ci/tested.sh "$GITHUB_SHA"); then
+            echo "same content as $t, which passed"
+            if [ "$t" != "$GITHUB_SHA" ]; then
+              gh api -X POST "repos/$R/check-runs" -f name=tests -f head_sha="$GITHUB_SHA" -f status=completed -f conclusion=success \
+                -f "output[title]=tests: success (same content as $t)" -f "output[summary]=The app's files are the same as $t, which passed." >/dev/null
+            fi
+            echo "mac=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          mac=yes
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            for id in $(gh api "repos/$R/actions/workflows/keeper.yml/runs?status=in_progress&per_page=10" --jq '.workflow_runs[].id' 2>/dev/null); do
+              # one past 320 minutes is handing over and takes no more pushes
+              n=$(gh api "repos/$R/actions/runs/$id/jobs" \
+                --jq '[.jobs[] | select(.name=="keeper" and .status=="in_progress" and ((now - (.started_at | fromdateiso8601)) < 19200))] | length' 2>/dev/null)
+              [ "${n:-0}" -gt 0 ] && { mac=no; echo "keeper run $id has this push"; }
+            done
+            if [ $mac = yes ]; then
+              waiting=0
+              for id in $(gh api "repos/$R/actions/workflows/keeper.yml/runs?per_page=10" --jq '.workflow_runs[] | select(.status != "completed") | .id' 2>/dev/null); do
+                s=$(gh api "repos/$R/actions/runs/$id/jobs" --jq '[.jobs[] | select(.name=="keeper") | .status] | first // "none"' 2>/dev/null)
+                case $s in queued|waiting|pending|none) waiting=$((waiting + 1)) ;; esac
+              done
+              if [ "$waiting" -gt 0 ]; then
+                mac=no; echo "a keeper waiting for a Mac takes this push"
+              elif [ "$KEEPER_OFF" = yes ]; then
+                echo "keepers are off (KEEPER_OFF): the Mac job here"
+              elif gh workflow run keeper.yml -R "$R" --ref main; then
+                mac=no; echo "no keeper: started one, which takes this push"
+              else
+                echo "no keeper, and none could be started: the Mac job here"
+              fi
             fi
           fi
-          echo "ui=true" >> "$GITHUB_OUTPUT"
-  device:
-    name: Build for iPhone
+          echo "Mac job here: $mac"
+          echo "mac=$mac" >> "$GITHUB_OUTPUT"
+
+  # One job on one Mac (ci/run.sh, ci/ci.sh): the iPhone build in the background while the UI tests build and run on
+  # three simulators at once, then the screenshots, then the release (main only).
+  ci:
+    needs: route
+    if: needs.route.outputs.mac == 'yes'
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[preview]')) }}
+      HOMEBREW_NO_AUTO_UPDATE: 1
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - name: Files dated by their last commit (so Xcode only recompiles what changed since the cached build)
-        run: |
-          git ls-files -z ios | python3 -c '
-          import os, subprocess, sys
-          files = sys.stdin.read().split("\0")[:-1]
-          out = subprocess.run(["git", "log", "--name-only", "--format=%ct", "--", "ios"], capture_output=True, text=True).stdout
-          when, seen = 0, {}
-          for line in out.splitlines():
-              if line.isdigit(): when = int(line)
-              elif line and line not in seen: seen[line] = when
-          for f in files:
-              if f in seen and os.path.exists(f): os.utime(f, (seen[f], seen[f]))'
-      - name: Reuse the last build's compiled files
-        uses: actions/cache@v4
+      - name: Xcode 26.6
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app && xcodebuild -version
+      # Xcode's build folders from the last run (or keeper), so only what changed is compiled
+      - uses: actions/cache@v4
         with:
           path: ios/build
-          key: dd-device-${{ hashFiles('ios/project.yml') }}-${{ github.sha }}
-          restore-keys: dd-device-${{ hashFiles('ios/project.yml') }}-
-      - name: Xcode 26
-        run: sudo xcode-select -s /Applications/Xcode_26.6.app && xcodebuild -version
-      - name: Build the app's engine (search and maths) and food list
-        run: node engine/build.js
-      - name: Generate the Xcode project
-        run: brew install xcodegen && cd ios && xcodegen generate && touch -r project.yml Setpoint.xcodeproj/project.pbxproj # dated like its source, so it doesn't force a full rebuild
-      - name: Build for iPhone (unsigned, SideStore signs it)
-        run: |
-          cd ios
-          set -o pipefail
-          xcodebuild -project Setpoint.xcodeproj -scheme Setpoint -configuration Release -sdk iphoneos \
-            -destination 'generic/platform=iOS' -derivedDataPath build \
-            MARKETING_VERSION=0.1.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
-          # Setpoint.ipa carries the Apple Health permission (ad-hoc signed so SideStore sees it).
-          # Setpoint-no-health.ipa is the same app without it (widgets included), as a fallback if SideStore refuses the permission.
-          mkdir -p out/Payload plain/Payload
-          cp -R build/Build/Products/Release-iphoneos/Setpoint.app out/Payload/
-          cp -R build/Build/Products/Release-iphoneos/Setpoint.app plain/Payload/
-          # Inside out: the widgets first, then the app around them. Both share the App Group the widgets read from.
-          codesign --force --sign - --entitlements Widgets/Widgets.entitlements out/Payload/Setpoint.app/PlugIns/SetpointWidgets.appex
-          codesign --force --sign - --entitlements Setpoint/Setpoint-health.entitlements out/Payload/Setpoint.app
-          codesign --force --sign - --entitlements Widgets/Widgets.entitlements plain/Payload/Setpoint.app/PlugIns/SetpointWidgets.appex
-          codesign --force --sign - --entitlements Setpoint/Setpoint-plain.entitlements plain/Payload/Setpoint.app
-          (cd out && zip -qry Setpoint.ipa Payload && rm -rf Payload)
-          (cd plain && zip -qry ../out/Setpoint-no-health.ipa Payload) && rm -rf plain
-      - uses: actions/upload-artifact@v4
-        with: { name: ipa, path: ios/out/*.ipa, retention-days: 3 }
-      - name: Post the log if the build failed
-        if: failure()
-        run: |
-          gh release delete ios-log -y --cleanup-tag || true
-          git push origin :refs/tags/ios-log || true
-          mkdir -p logs && cp ios/build.log logs/ 2>/dev/null || true
-          ls logs | grep -q . || echo "No build output (failed before compiling)" > logs/build.log
-          gh release create ios-log logs/* --target "$GITHUB_SHA" --prerelease --title "iOS build log (failed: iPhone build)" --notes "Build ${{ github.run_number }} failed."
-  test:
-    # the UI tests split three ways, each on its own Mac at the same time (skipped when only the food list changed)
-    needs: check
-    if: needs.check.outputs.ui == 'true'
-    name: UI tests (${{ matrix.test }})
-    strategy:
-      fail-fast: false
-      matrix:
-        test: [testDragFoods, testInputsAndCrashes, testMenusAndSignIn]
-    runs-on: macos-26
-    timeout-minutes: 30
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RELEASE: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[preview]')) }}
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - name: Files dated by their last commit (so Xcode only recompiles what changed since the cached build)
-        run: |
-          git ls-files -z ios | python3 -c '
-          import os, subprocess, sys
-          files = sys.stdin.read().split("\0")[:-1]
-          out = subprocess.run(["git", "log", "--name-only", "--format=%ct", "--", "ios"], capture_output=True, text=True).stdout
-          when, seen = 0, {}
-          for line in out.splitlines():
-              if line.isdigit(): when = int(line)
-              elif line and line not in seen: seen[line] = when
-          for f in files:
-              if f in seen and os.path.exists(f): os.utime(f, (seen[f], seen[f]))'
-      - name: Reuse the last build's compiled files
-        uses: actions/cache@v4
+          key: dd-device-xcode26.6-${{ github.sha }}
+          restore-keys: dd-device-
+      - uses: actions/cache@v4
         with:
           path: ios/simbuild
-          key: dd-sim-test-${{ hashFiles('ios/project.yml') }}-${{ github.sha }}
-          restore-keys: dd-sim-test-${{ hashFiles('ios/project.yml') }}-
-      - name: Xcode 26
-        run: sudo xcode-select -s /Applications/Xcode_26.6.app && xcodebuild -version
-      - name: Pick the simulator
-        run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          d = json.load(sys.stdin)["devices"]
-          phones = [x for k, v in sorted(d.items(), reverse=True) if "iOS-26" in k for x in v if x["name"].startswith("iPhone")]
-          pro = [x for x in phones if "Pro" in x["name"] and "Max" not in x["name"]]
-          print((pro or phones)[0]["udid"])')
-          echo "SIM=$UDID" >> "$GITHUB_ENV"
-      - name: Build the app's engine (search and maths) and food list
-        run: node engine/build.js
-      - name: Generate the Xcode project
-        run: brew install xcodegen && cd ios && xcodegen generate && touch -r project.yml Setpoint.xcodeproj/project.pbxproj # dated like its source, so it doesn't force a full rebuild
-      - name: UI tests (the update is released only if they pass)
-        id: tests
-        run: |
-          cd ios
-          set -o pipefail
-          xcodebuild -project Setpoint.xcodeproj -scheme Setpoint -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO build-for-testing 2>&1 | tee sim.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
-          # booted only now: booting during the compile slows the compile far more than it saves (measured twice)
-          xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b
-          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
-          xcrun simctl ui "$SIM" appearance dark
-          # one launch before the tests: the first launch after booting can time out while the simulator settles
-          xcrun simctl install "$SIM" simbuild/Build/Products/Debug-iphonesimulator/Setpoint.app
-          xcrun simctl launch "$SIM" app.setpoint.ios -demo YES || true; sleep 5; xcrun simctl terminate "$SIM" app.setpoint.ios || true
-          mkdir -p out
-          # no screen recordings or diagnostics collected (the checks write their own results and screenshots); a test that
-          # fails is run once more, so a simulator hiccup doesn't block a release but a real failure (failing twice) does
-          TEST_RUNNER_SHOTS="$PWD/out" xcodebuild test-without-building -project Setpoint.xcodeproj -scheme Setpoint -destination "id=$SIM" \
-            -derivedDataPath simbuild -only-testing:SetpointUITests/DiaryDragTests/${{ matrix.test }} -collect-test-diagnostics never -retry-tests-on-failure -test-iterations 2 CODE_SIGNING_ALLOWED=NO > uitest.log 2>&1 || true
-          grep -E "error:|Test Case|TEST (EXECUTE )?(SUCCEEDED|FAILED)" uitest.log | tail -40 || true
-          cp uitest.log "out/uitest-log-${{ matrix.test }}.txt" || true
-          # crash reports from the simulator (the app's own stack trace), so a crash can be read, not guessed at
-          for f in $(ls -t ~/Library/Logs/DiagnosticReports/Setpoint*.ips 2>/dev/null | head -3); do cp "$f" "out/crash-$(basename "$f" .ips).txt"; done || true
-          # released only when the UI tests passed and nothing crashed
-          if ! grep -qE "TEST (EXECUTE )?SUCCEEDED" uitest.log || grep -q "crashed" uitest.log || ls out/crash-*.txt >/dev/null 2>&1; then
-            echo "Tests failed: not released"; exit 1; fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "tests-${{ matrix.test }}", path: ios/out/, retention-days: 3 }
-      - name: Post the log if the build failed
-        if: failure()
-        run: |
-          gh release delete ios-log -y --cleanup-tag || true
-          git push origin :refs/tags/ios-log || true
-          mkdir -p logs && cp ios/sim.log logs/ 2>/dev/null || true
-          ls logs | grep -q . || echo "No build output (failed before compiling)" > logs/build.log
-          gh release create ios-log logs/* --target "$GITHUB_SHA" --prerelease --title "iOS build log (failed: tests)" --notes "Build ${{ github.run_number }} failed."
-  shots:
-    name: Screenshots of every screen
-    runs-on: macos-26
-    timeout-minutes: 40
-    continue-on-error: true
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RELEASE: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[preview]')) }}
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - name: Files dated by their last commit (so Xcode only recompiles what changed since the cached build)
-        run: |
-          git ls-files -z ios | python3 -c '
-          import os, subprocess, sys
-          files = sys.stdin.read().split("\0")[:-1]
-          out = subprocess.run(["git", "log", "--name-only", "--format=%ct", "--", "ios"], capture_output=True, text=True).stdout
-          when, seen = 0, {}
-          for line in out.splitlines():
-              if line.isdigit(): when = int(line)
-              elif line and line not in seen: seen[line] = when
-          for f in files:
-              if f in seen and os.path.exists(f): os.utime(f, (seen[f], seen[f]))'
-      - name: Reuse the last build's compiled files
-        uses: actions/cache@v4
+          key: dd-sim-test-xcode26.6-${{ github.sha }}
+          restore-keys: dd-sim-test-
+      - uses: actions/cache@v4
         with:
-          path: ios/simbuild
-          key: dd-sim-shots-${{ hashFiles('ios/project.yml') }}-${{ github.sha }}
-          restore-keys: dd-sim-shots-${{ hashFiles('ios/project.yml') }}-
-      - name: Xcode 26
-        run: sudo xcode-select -s /Applications/Xcode_26.6.app && xcodebuild -version
-      - name: Pick the simulator
+          path: ~/.cache/xcodegen-2.49.0
+          key: xcodegen-2.49.0
+      - name: Build and test${{ github.ref == 'refs/heads/main' && ', then release' || '' }}
+        run: sh ci/run.sh ${{ github.ref == 'refs/heads/main' && 'release' || 'tests' }}
+      - name: Close the check run (cancelled)
+        if: cancelled()
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          d = json.load(sys.stdin)["devices"]
-          phones = [x for k, v in sorted(d.items(), reverse=True) if "iOS-26" in k for x in v if x["name"].startswith("iPhone")]
-          pro = [x for x in phones if "Pro" in x["name"] and "Max" not in x["name"]]
-          print((pro or phones)[0]["udid"])')
-          echo "SIM=$UDID" >> "$GITHUB_ENV"
-      - name: Build the app's engine (search and maths) and food list
-        run: node engine/build.js
-      - name: Generate the Xcode project
-        run: brew install xcodegen && cd ios && xcodegen generate && touch -r project.yml Setpoint.xcodeproj/project.pbxproj # dated like its source, so it doesn't force a full rebuild
-      - name: Screenshots
-        run: |
-          cd ios
-          set -o pipefail
-          xcodebuild -project Setpoint.xcodeproj -scheme Setpoint -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO build 2>&1 | tee shots.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
-          xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b
-          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
-          S="$SIM"; mkdir -p out
-          xcrun simctl install "$S" simbuild/Build/Products/Debug-iphonesimulator/Setpoint.app
-          shot() { xcrun simctl launch "$S" app.setpoint.ios -demo YES "$@"; sleep 3; }
-          for mode in light dark; do
-            xcrun simctl ui "$S" appearance $mode
-            for tab in diary progress foods you; do
-              shot -tab $tab
-              xcrun simctl io "$S" screenshot "out/$tab-$mode.png"
-              xcrun simctl terminate "$S" app.setpoint.ios || true
-            done
-          done
-          shot -tab diary -sheet weight; xcrun simctl io "$S" screenshot out/weight-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -sheet food; xcrun simctl io "$S" screenshot out/food-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -onboarding YES; xcrun simctl io "$S" screenshot out/onboarding-light.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -page micros; xcrun simctl io "$S" screenshot out/micros-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -sheet meal; xcrun simctl io "$S" screenshot out/meal-light.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -sheet add -search rice; xcrun simctl io "$S" screenshot out/search-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -sheet add; xcrun simctl io "$S" screenshot out/add-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you -open plan; xcrun simctl io "$S" screenshot out/plan-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          # the same screens 15 seconds in: once the food list has surely loaded (tells slow loading from values that never update)
-          shot -tab diary -page micros; sleep 10; xcrun simctl io "$S" screenshot out/micros-late-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -sheet add; sleep 10; xcrun simctl io "$S" screenshot out/add-late-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you -open plan; sleep 3; xcrun simctl io "$S" screenshot out/plan-late-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you -open export; xcrun simctl io "$S" screenshot out/export-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you -open targets; xcrun simctl io "$S" screenshot out/targets-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -bar compact; xcrun simctl io "$S" screenshot out/bar-compact-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab foods -open recipe; sleep 2; xcrun simctl io "$S" screenshot out/recipe-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab foods -open mine; xcrun simctl io "$S" screenshot out/mine-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab foods -open dups; xcrun simctl io "$S" screenshot out/dups-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab foods -open dups -AppleLanguages "(ar)" -AppleLocale ar_EG; xcrun simctl io "$S" screenshot out/dups-dark-ar.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you -open guest; sleep 1; xcrun simctl io "$S" screenshot out/guest-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you -open guest -AppleLanguages "(ar)" -AppleLocale ar_EG; sleep 1; xcrun simctl io "$S" screenshot out/guest-dark-ar.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -open nutrient; xcrun simctl io "$S" screenshot out/sources-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -open highin; sleep 2; xcrun simctl io "$S" screenshot out/highin-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you -open targets -AppleLanguages "(ar)"; xcrun simctl io "$S" screenshot out/targets-dark-ar.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -sheet food -open units; xcrun simctl io "$S" screenshot out/units-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab progress -AppleLanguages "(ar)"; xcrun simctl io "$S" screenshot out/progress-dark-ar.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab foods -open planner; sleep 3; xcrun simctl io "$S" screenshot out/planner-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab foods -open repeating; xcrun simctl io "$S" screenshot out/repeating-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab foods; xcrun simctl io "$S" screenshot out/foods-tiles-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -wrapup YES -expand YES; xcrun simctl io "$S" screenshot out/today-redesign-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          xcrun simctl ui "$S" appearance light
-          shot -tab diary -wrapup YES -expand YES; xcrun simctl io "$S" screenshot out/today-redesign-light.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab foods -open repeating; xcrun simctl io "$S" screenshot out/repeating-light.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab progress; xcrun simctl io "$S" screenshot out/progress-redesign-light.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -sheet food; xcrun simctl io "$S" screenshot out/food-editor-light.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab foods; xcrun simctl io "$S" screenshot out/foods-light.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you; xcrun simctl io "$S" screenshot out/you-tiles-light.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -sheet add -search chicken; xcrun simctl io "$S" screenshot out/search-light.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          xcrun simctl ui "$S" appearance dark
-          shot -tab foods -open newfood; xcrun simctl io "$S" screenshot out/newfood-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab foods -open newmeal; xcrun simctl io "$S" screenshot out/newmeal-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you -open settings; xcrun simctl io "$S" screenshot out/settings-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -open story; sleep 2; xcrun simctl io "$S" screenshot out/story-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -open target; xcrun simctl io "$S" screenshot out/target-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you -open plan -AppleLanguages "(ar)" -AppleLocale ar_EG; xcrun simctl io "$S" screenshot out/plan-dark-ar.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -AppleLanguages "(ar)" -AppleLocale ar_EG; xcrun simctl io "$S" screenshot out/diary-dark-ar.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          xcrun simctl ui "$S" appearance light
-          xcrun simctl launch "$S" app.setpoint.ios -tab diary; sleep 5; xcrun simctl io "$S" screenshot out/empty-light.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          # the front door: welcome, create account, sign in
-          xcrun simctl ui "$S" appearance dark
-          shot -tab you -open legal; xcrun simctl io "$S" screenshot out/legal-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab progress -open nutrition; sleep 2; xcrun simctl io "$S" screenshot out/progress-nutrition-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab progress -open body; sleep 2; xcrun simctl io "$S" screenshot out/progress-body-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you -open fasting; sleep 1; xcrun simctl io "$S" screenshot out/fasting-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab you -open ramadan; sleep 2; xcrun simctl io "$S" screenshot out/ramadan-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -open leftover; sleep 1; xcrun simctl io "$S" screenshot out/leftover-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab foods -open importrecipe; sleep 3; xcrun simctl io "$S" screenshot out/import-recipe-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          node ../engine/check-recipe-import.js > out/recipe-import.txt 2>&1 || true
-          shot -tab you -open legal -legal terms; xcrun simctl io "$S" screenshot out/legal-terms-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -tab diary -sheet add -addtab mine; xcrun simctl io "$S" screenshot out/add-mine-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          for m in signin signup; do shot -auth $m; xcrun simctl io "$S" screenshot out/auth-$m-dark.png; xcrun simctl terminate "$S" app.setpoint.ios || true; done
-          shot -auth signup -AppleLanguages "(ar)" -AppleLocale ar_EG; xcrun simctl io "$S" screenshot out/auth-signup-dark-ar.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          shot -auth signin -lastUsed google -AppleLanguages "(ar)" -AppleLocale ar_EG; xcrun simctl io "$S" screenshot out/auth-signin-dark-ar.png; xcrun simctl terminate "$S" app.setpoint.ios || true
-          xcrun simctl ui "$S" appearance light
-          for m in signin signup; do if [ $m = signin ]; then shot -auth $m -lastUsed google; else shot -auth $m; fi; xcrun simctl io "$S" screenshot out/auth-$m-light.png; xcrun simctl terminate "$S" app.setpoint.ios || true; done
+          c=$(cat "$RUNNER_TEMP/current-check" 2>/dev/null)
+          [ -n "$c" ] && gh api -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$c" -f status=completed -f conclusion=cancelled \
+            -f "output[title]=cancelled" -f "output[summary]=The run was cancelled (a newer push, or by hand)." >/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: shots, path: ios/out/, retention-days: 3 }
-  release:
-    name: Release to SideStore
-    needs: [check, device, test]
-    if: always() && needs.check.result == 'success' && needs.device.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped') && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[preview]'))
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RELEASE: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[preview]')) }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { path: ios/out, merge-multiple: true }
-      - name: Publish to the ios-latest release
-        run: |
-          gh release delete ios-latest -y --cleanup-tag || true
-          gh release create ios-latest ios/out/*.ipa $(ls ios/out/*.png 2>/dev/null) --prerelease --title "Setpoint for iPhone (latest build)" \
-            --notes "Build ${{ github.run_number }} · ${{ github.sha }}. On your iPhone: download Setpoint.ipa, then open it in AltStore."
-      - name: Update the SideStore source (sidestore.json)
-        run: |
-          python3 - <<'PY'
-          import json, os, datetime, plistlib, zipfile, re
-          run = os.environ["GITHUB_RUN_NUMBER"]
-          # AltStore installs only if the source lists every permission the app (and its widgets) has: the
-          # entitlements they're signed with and every NS…UsageDescription in their Info.plist, read from the real .ipa.
-          ents = set()
-          for f in ("ios/Setpoint/Setpoint-health.entitlements", "ios/Widgets/Widgets.entitlements"):
-            ents |= set(plistlib.load(open(f, "rb")).keys())
-          ents -= {"application-identifier", "com.apple.developer.team-identifier"}
-          privacy = {}
-          with zipfile.ZipFile("ios/out/Setpoint.ipa") as z:
-            for n in z.namelist():
-              if re.fullmatch(r"Payload/[^/]+\.app/(PlugIns/[^/]+\.appex/)?Info\.plist", n):
-                for k, v in plistlib.loads(z.read(n)).items():
-                  if k.endswith("UsageDescription") and isinstance(v, str): privacy.setdefault(k, v)
-          print("permissions:", sorted(ents), sorted(privacy))
-          raw = "https://raw.githubusercontent.com/Seifonyx/Setpoint/main/"
-          rel = "https://github.com/Seifonyx/Setpoint/releases/download/ios-latest/"
-          src = {
-            "name": "Setpoint", "identifier": "app.setpoint.source", "sourceURL": raw + "sidestore.json",
-            "iconURL": raw + "ios/Setpoint/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
-            "website": "https://github.com/Seifonyx/Setpoint", "tintColor": "1C1C1E",
-            "apps": [{
-              "name": "Setpoint", "bundleIdentifier": "app.setpoint.ios", "developerName": "Seifonyx",
-              "subtitle": "Food, nutrition and weight tracker", "tintColor": "1C1C1E",
-              "localizedDescription": "Track food, nutrients and your weight trend, with targets that learn from your results.",
-              "iconURL": raw + "ios/Setpoint/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
-              "screenshots": [rel + n for n in ("diary-light.png", "progress-light.png", "foods-light.png", "you-light.png")],
-              "versions": [{
-                "version": "0.1." + run, "buildVersion": run,
-                "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "localizedDescription": "Build " + run + ".", "downloadURL": rel + "Setpoint.ipa",
-                "size": os.path.getsize("ios/out/Setpoint.ipa"), "minOSVersion": "26.0"
-              }],
-              "appPermissions": {"entitlements": sorted(ents), "privacy": privacy}
-            }],
-            "news": []
-          }
-          json.dump(src, open("sidestore.json", "w"), indent=2)
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add sidestore.json
-          git commit -m "SideStore source: build ${{ github.run_number }}" || exit 0
-          git pull --rebase origin main && git push origin HEAD:main
-  preview:
-    name: Publish a preview (screenshots and checks, not sent to SideStore)
-    needs: [check, device, test, shots, release]
-    if: always() && needs.device.result == 'success'
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RELEASE: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[preview]')) }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: out, merge-multiple: true }
-      - name: Publish
-        run: |
-          gh release delete ios-preview -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
-          # SideStore shows the released build's screenshots
-          if [ "${{ needs.release.result }}" = "success" ]; then gh release upload ios-latest out/*.png --clobber -R "$GITHUB_REPOSITORY" || true; fi
-          gh release create ios-preview out/* --prerelease --target "$GITHUB_SHA" -R "$GITHUB_REPOSITORY" --title "Setpoint for iPhone (preview, not released)" \
-            --notes "Screenshots and checks of build ${{ github.run_number }} · ${{ github.sha }}."
+        with:
+          name: results
+          path: |
+            ios/out/results
+            ios/out/*.png
+            ios/out/recipe-import.txt
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ipa, path: ios/out/*.ipa, retention-days: 7, if-no-files-found: ignore }

@@ -1,0 +1,315 @@
+import XCTest
+
+// The Diary, on demo data. Each class is one test (UITest.swift says why); keep each under about a minute.
+
+/// Press, hold and drag inside a meal: banana above oats in Breakfast.
+final class DragReorder: UITest {
+    @MainActor func test() { checks {
+        guard let app = diaryForDragging() else { return }
+        let oats = el(app, "food-a0"), banana = el(app, "food-b0")
+        shot(app, "drag-0-start")
+        // the very first drag after launch sometimes doesn't start (the list is still settling): two more tries
+        var moved = drag(banana, to: oats, dy: 0.4) // the upper part of oats that is on screen (its top can sit under the bar)
+        for attempt in 2...3 where !moved { note("drag didn't start, try \(attempt)"); sleep(3); moved = drag(banana, to: oats, dy: 0.4) }
+        shot(app, "drag-1-reorder")
+        check(y(banana) >= 0 && y(banana) < y(oats), "dragging banana above oats in Breakfast", "banana \(y(banana)) oats \(y(oats))")
+        app.terminate()
+    } }
+}
+
+/// Into another meal, between its foods: oats just above the chicken in Lunch.
+final class DragIntoLunch: UITest {
+    @MainActor func test() { checks {
+        guard let app = diaryForDragging() else { return }
+        let oats = el(app, "food-a0"), chicken = el(app, "food-c0"), lunch = el(app, "meal-lunch")
+        drag(oats, to: chicken, dy: 0.15)
+        shot(app, "drag-2-into-lunch")
+        check(y(lunch) >= 0 && y(oats) > y(lunch), "dragging oats into Lunch puts it below Lunch's name", "oats \(y(oats)) lunch \(y(lunch))")
+        app.terminate()
+    } }
+}
+
+/// Into an empty meal: banana just below Dinner's name.
+final class DragIntoEmptyMeal: UITest {
+    @MainActor func test() { checks {
+        guard let app = diaryForDragging() else { return }
+        let banana = el(app, "food-b0"), dinner = el(app, "meal-dinner"), snacks = el(app, "meal-snacks")
+        check(dinner.exists, "Dinner's name shows")
+        guard dinner.exists else { return }
+        drag(banana, to: dinner, dy: 1.0)
+        if !(y(banana) > y(dinner)) { note("not below Dinner yet: dropped on its name once more"); drag(banana, to: dinner, dy: 0.5) }
+        shot(app, "drag-3-into-dinner")
+        let into = y(banana) > y(dinner) && (y(snacks) < 0 || y(banana) < y(snacks))
+        check(into, "dragging banana into the empty Dinner", "banana \(y(banana)) dinner \(y(dinner)) snacks \(y(snacks))")
+        app.terminate()
+    } }
+}
+
+/// Picking up a meal's name moves nothing.
+final class DragMealName: UITest {
+    @MainActor func test() { checks {
+        guard let app = diaryForDragging() else { return }
+        let dinner = el(app, "meal-dinner"), breakfast = el(app, "meal-breakfast"), lunch = el(app, "meal-lunch")
+        drag(dinner, to: breakfast, dy: 0.5)
+        shot(app, "drag-5-header-dragged")
+        check(y(lunch) >= 0 && y(dinner) > y(lunch), "Dinner's name stays below Lunch after dragging it", "dinner \(y(dinner)) lunch \(y(lunch))")
+        app.terminate()
+    } }
+}
+
+/// The crashes once reported: dropping a food into a folded meal (Snacks), and below the last card.
+final class DropIntoFoldedMeal: UITest {
+    @MainActor func test() { checks {
+        guard let app = diaryForDragging(["-closedMeals", "snacks"]) else { return }
+        let banana = el(app, "food-b0"), snacks = el(app, "meal-snacks"), rice = el(app, "food-d0")
+        check(snacks.exists, "folded Snacks shows its name")
+        guard snacks.exists else { return }
+        drag(banana, to: snacks, dy: 0.5); sleep(2)
+        shot(app, "crash-1-folded-snacks")
+        check(running, "the app keeps running after dropping into folded Snacks")
+        check(rice.exists, "rice is on screen for the second drop")
+        guard rice.exists else { return }
+        drag(rice, to: snacks, dy: 2.5); sleep(2) // below the last card
+        shot(app, "crash-2-below-last")
+        check(running, "the app keeps running after dropping below the last card")
+        app.terminate()
+    } }
+}
+
+/// Ticking off a planned food.
+final class TickPlanned: UITest {
+    @MainActor func test() { checks {
+        let t = launch(["-tab", "diary"])
+        // found by what VoiceOver says (the row's own test name covers the circle's)
+        let tick = t.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark Protein bar'")).firstMatch
+        _ = tick.waitForExistence(timeout: 15)
+        // it sits further down the Diary: scroll until it's on screen (how far one swipe goes varies)
+        for _ in 0..<3 where !(tick.exists && tick.isHittable) { t.swipeUp(velocity: .slow); sleep(2) }
+        check(tick.exists && tick.isHittable, "the planned protein bar has a tick circle")
+        guard tick.exists && tick.isHittable else { shot(t, "tick-missing"); return }
+        shot(t, "tick-0-planned")
+        tick.tap(); _ = tick.waitForNonExistence(timeout: 3)
+        let ticked = !t.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark Protein bar'")).firstMatch.exists
+        check(ticked && running, "ticking it off marks it eaten", "app running \(running)")
+        shot(t, "tick-1-eaten")
+        t.terminate()
+    } }
+}
+
+/// ⋯ › Select › Plan puts an eaten food back to planned.
+final class SelectPlan: UITest {
+    @MainActor func test() { checks {
+        let d = launch(["-tab", "diary"])
+        let more = el(d, "diary-more")
+        check(more.waitForExistence(timeout: 15), "the Diary has its ⋯ menu")
+        guard more.exists else { return }
+        more.tap(); settle(1)
+        d.buttons["Select"].firstMatch.tap(); settle(1)
+        d.swipeUp(velocity: .slow); settle(1)
+        el(d, "food-a0").tap(); settle(0.5)
+        let plan = el(d, "select-plan")
+        check(plan.exists, "Select offers Plan for an eaten food")
+        guard plan.exists else { return }
+        plan.tap()
+        let said = d.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Planned 1'")).firstMatch.waitForExistence(timeout: 4)
+        shot(d, "select-plan")
+        check(said, "the undo message says it was planned")
+        d.terminate()
+    } }
+}
+
+/// ⋯ › Save as a day keeps the day; its green + in Foods › Saved days puts it on today.
+final class SaveDay: UITest {
+    @MainActor func test() { checks {
+        let d = launch(["-tab", "diary"])
+        let more = el(d, "diary-more")
+        check(more.waitForExistence(timeout: 15), "the Diary has its ⋯ menu")
+        guard more.exists else { return }
+        more.tap(); settle(1)
+        d.buttons["Save as a day"].firstMatch.tap()
+        let field = d.alerts.textFields.firstMatch
+        if field.waitForExistence(timeout: 4) { field.tap(); field.typeText("Gym day") }
+        d.alerts.buttons["Save"].firstMatch.tap()
+        check(el(d, "saved-day-note").waitForExistence(timeout: 5), "saving says it's kept")
+        shot(d, "save-day")
+        d.tabBars.buttons["Foods"].firstMatch.tap(); settle(1)
+        d.staticTexts["Saved days"].firstMatch.tap()
+        check(d.staticTexts["Gym day"].firstMatch.waitForExistence(timeout: 6), "Gym day is in Saved days")
+        let add = el(d, "saved-day-add")
+        if add.waitForExistence(timeout: 3) { add.tap() }
+        check(d.buttons["Added to today"].firstMatch.waitForExistence(timeout: 4), "its + adds it to today")
+        shot(d, "saved-day-added")
+        d.terminate()
+    } }
+}
+
+/// ⋯ › Select: tick two foods and delete them together.
+final class SelectDelete: UITest {
+    @MainActor func test() { checks {
+        let s = launch(["-tab", "diary"])
+        let more = el(s, "diary-more")
+        check(more.waitForExistence(timeout: 15), "the Diary has its ⋯ menu")
+        guard more.exists else { return }
+        more.tap(); settle(1)
+        s.buttons["Select"].firstMatch.tap(); settle(1)
+        s.swipeUp(velocity: .slow); settle(1) // breakfast clear of the Select bar
+        el(s, "food-a0").tap(); el(s, "food-b0").tap(); settle(1)
+        check(s.staticTexts["2 selected"].firstMatch.exists || s.navigationBars["2 selected"].firstMatch.exists, "the title says 2 selected")
+        shot(s, "select-diary")
+        el(s, "select-delete").tap()
+        // the undo message shows for 5 seconds: look for it first, then for the rows
+        check(s.staticTexts["Removed 2 foods"].firstMatch.waitForExistence(timeout: 4), "the undo message says Removed 2 foods")
+        shot(s, "select-deleted")
+        check(!el(s, "food-a0").exists && !el(s, "food-b0").exists, "oats and banana are gone")
+        s.terminate()
+    } }
+}
+
+/// ⋯ › Refeed day (the demo plan is losing weight, so it's offered): the date line says so.
+final class RefeedDay: UITest {
+    @MainActor func test() { checks {
+        let s = launch(["-tab", "diary"])
+        let more = el(s, "diary-more")
+        check(more.waitForExistence(timeout: 15), "the Diary has its ⋯ menu")
+        guard more.exists else { return }
+        more.tap(); settle(1)
+        let refeed = s.buttons["refeed-day"].firstMatch
+        check(refeed.exists, "⋯ offers Refeed day")
+        guard refeed.exists else { shot(s, "diary-menu"); return }
+        refeed.tap(); settle(1.5)
+        check(s.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Refeed day'")).firstMatch.exists, "the date line says Refeed day")
+        shot(s, "refeed-day")
+        s.terminate()
+    } }
+}
+
+/// A logged meal (yesterday's Yogurt bowl): changing a food's amount updates the total (1 → 2 bananas once kept the old
+/// total), Add a food puts another food in, and the Diary shows the new total after saving.
+final class MealAmountChange: UITest {
+    @MainActor func test() { checks {
+        let ml = launch(["-tab", "diary"])
+        func kcal() -> Int { Int((label(el(ml, "detail-kcal")) ?? "").filter(\.isNumber)) ?? -1 }
+        let back = ml.buttons["Previous day"].firstMatch
+        if back.waitForExistence(timeout: 15) { back.tap(); settle(1) }
+        let bowl = el(ml, "food-m1")
+        for _ in 0..<3 where !(bowl.exists && bowl.isHittable) { ml.swipeUp(velocity: .slow); sleep(1) }
+        check(bowl.exists && bowl.isHittable, "yesterday's Yogurt bowl is in the Diary")
+        guard bowl.exists && bowl.isHittable else { shot(ml, "meal-missing"); return }
+        bowl.tap()
+        _ = el(ml, "detail-kcal").waitForExistence(timeout: 5); settle(1)
+        let k0 = kcal()
+        let banana = el(ml, "meal-part-Banana")
+        if banana.waitForExistence(timeout: 5) {
+            banana.tap()
+            let amount = el(ml, "part-amount")
+            if amount.waitForExistence(timeout: 5) {
+                settle(1); amount.tap()
+                amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "2")
+                settle(1); ml.buttons["Done"].firstMatch.tap(); settle(2)
+            }
+        }
+        let k1 = kcal()
+        // 1 → 2 medium bananas: about 105 more (the unit stays "medium"; it once jumped to "cup, mashed")
+        check((k0 + 95...k0 + 115).contains(k1), "1 → 2 bananas raises the meal's total by about 105", "\(k0) → \(k1) kcal")
+        let add = el(ml, "meal-add-food")
+        for _ in 0..<2 where !(add.exists && add.isHittable) { ml.swipeUp(velocity: .slow); settle(1) }
+        if add.exists && add.isHittable {
+            add.tap()
+            let search = ml.searchFields.firstMatch
+            if search.waitForExistence(timeout: 5) { search.tap(); search.typeText("apple") }
+            let pick = el(ml, "pick-food")
+            if pick.waitForExistence(timeout: 8) {
+                pick.tap()
+                if el(ml, "part-amount").waitForExistence(timeout: 5) { settle(1); ml.buttons["Done"].firstMatch.tap(); settle(2) }
+            }
+        }
+        let k2 = kcal()
+        let parts = ml.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'meal-part-'")).count
+        check(parts >= 3 && k2 > k1, "Add a food puts a third food in and its calories in the total", "\(parts) foods, \(k2) kcal")
+        shot(ml, "meal-adjust")
+        ml.buttons["Save"].firstMatch.tap(); settle(2)
+        let shown = ml.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", String(k2))).firstMatch.exists
+        check(shown && running, "the Diary shows the meal's new total after saving", "row: \(label(el(ml, "food-m1")) ?? "")")
+        shot(ml, "meal-saved")
+        ml.terminate()
+    } }
+}
+
+/// Tapping the tab you're on goes back (the Diary to today, You to its main screen); the middle + opens Add food. Also
+/// photographs the tab bar shrinking while you scroll.
+final class TabsAndPlus: UITest {
+    @MainActor func test() { checks {
+        let app = launch(["-tab", "diary"])
+        _ = app.buttons["Previous day"].firstMatch.waitForExistence(timeout: 15); settle(1)
+        app.swipeUp(velocity: .slow); settle()
+        shot(app, "bar-runtime-compact")
+        app.swipeDown(velocity: .slow); app.swipeDown(velocity: .fast); settle()
+        shot(app, "bar-runtime-full")
+        app.buttons["Previous day"].firstMatch.tap(); settle(1)
+        app.tabBars.buttons["Diary"].firstMatch.tap(); settle(1)
+        check(app.navigationBars["Today"].firstMatch.exists || app.staticTexts["Today"].firstMatch.exists, "tapping Diary again on yesterday goes back to today")
+        app.tabBars.buttons["You"].firstMatch.tap(); settle(1)
+        let settings = app.buttons["Settings"].firstMatch
+        check(settings.waitForExistence(timeout: 5), "You has a Settings row")
+        if settings.exists {
+            settings.tap(); settle(1)
+            app.tabBars.buttons["You"].firstMatch.tap(); settle(1)
+            check(settings.waitForExistence(timeout: 3) && settings.isHittable, "tapping You again goes back to its main screen")
+            shot(app, "tab-retap-you")
+        }
+        app.tabBars.buttons["Progress"].firstMatch.tap(); settle(1)
+        let plus = app.tabBars.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Add food'")).firstMatch
+        check(plus.waitForExistence(timeout: 5), "the tab bar has its + button")
+        guard plus.exists else { return }
+        let mid = abs(plus.frame.midX - app.frame.midX) < 40
+        plus.tap()
+        let sheet = el(app, "add-voice").waitForExistence(timeout: 5)
+        check(mid && sheet, "the middle + opens Add food from Progress", "in the middle \(mid)")
+        shot(app, "tab-plus")
+        app.terminate()
+    } }
+}
+
+/// Swipe right on a food: its options; on a meal's name: the meal's options.
+final class SwipeOptions: UITest {
+    @MainActor func test() { checks {
+        let sw = launch(["-tab", "diary"])
+        let oats = el(sw, "food-a0")
+        check(oats.waitForExistence(timeout: 15), "the Diary's demo foods show")
+        guard oats.exists else { return }
+        sw.swipeUp(velocity: .slow); settle(1)
+        oats.swipeRight(); settle(1)
+        shot(sw, "swipe-food")
+        // the row's own More (the Diary's ⋯ in the top bar is called More too): the one level with oats
+        let row = y(oats)
+        let more = sw.buttons.matching(NSPredicate(format: "label == 'More'")).allElementsBoundByIndex.first { abs(y($0) - row) < 60 }
+        check(more != nil, "swiping right on a food shows its More button")
+        if let more {
+            more.tap(); _ = sw.buttons["Copy"].firstMatch.waitForExistence(timeout: 3)
+            let opts = ["Plan", "Repeat", "Edit a copy of food", "Copy", "Delete"].filter { sw.buttons[$0].firstMatch.exists }
+            check(opts.count == 5, "a logged food's options: Plan, Repeat, Edit a copy of food, Copy, Delete", opts.joined(separator: ", "))
+            shot(sw, "food-options")
+            sw.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap(); settle() // close it (tap beside it)
+        }
+        let header = el(sw, "meal-lunch")
+        if header.exists {
+            header.swipeRight()
+            check(sw.buttons["Lunch options"].firstMatch.waitForExistence(timeout: 3), "swiping right on Lunch's name shows Lunch options")
+            shot(sw, "swipe-meal")
+        } else { check(false, "Lunch's name is on screen") }
+        sw.terminate()
+    } }
+}
+
+/// Signing in carries the welcome dial into the Diary's dial (-open handoff acts out a sign-in after 1.5 s).
+final class HandoffDial: UITest {
+    @MainActor func test() { checks {
+        let h = launch(["-open", "handoff"])
+        let dial = el(h, "diary-dial")
+        check(dial.waitForExistence(timeout: 15), "the Diary's dial shows after the sign-in")
+        sleep(3)
+        check(!el(h, "auth-submit").exists, "the sign-in card leaves")
+        shot(h, "dial-handoff")
+        h.terminate()
+    } }
+}
