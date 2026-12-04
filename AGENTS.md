@@ -192,7 +192,8 @@ Everything Apple-side runs on GitHub Actions (`.github/workflows/ios.yml`, scrip
   block a release but a real failure (twice) does. There are no timing tests; one would run alone after the others.
 
 How a run goes (`ci/run.sh` → `ci/ci.sh`, one job on one Mac): engine build and checks, XcodeGen (pinned, cached), the
-iPhone build in the background (low priority), the simulator build, then every UI test class one after another on
+simulator build, the simulator booted (then the iPhone build starts in the background, at low priority: compiling
+while it booted made booting take 5½ minutes), then every UI test class one after another on
 **one simulator** (GitHub's Mac has 3 cores and 7 GB: two simulators testing at once made opening the app take 95 s,
 and Xcode's own parallel testing took 7 minutes to start; one runs a test in 20 to 60 s). Every `final class …: UITest`
 must end with its PASS line, or it fails as "no result". Then crash reports (any crash fails) and the iPhone build's

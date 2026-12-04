@@ -8,9 +8,9 @@ final class DragReorder: UITest {
         guard let app = diaryForDragging() else { return }
         let oats = el(app, "food-a0"), banana = el(app, "food-b0")
         shot(app, "drag-0-start")
-        // the very first drag after launch sometimes doesn't start (the list is still settling): two more tries
-        var moved = drag(banana, to: oats, dy: 0.4) // the upper part of oats that is on screen (its top can sit under the bar)
-        for attempt in 2...3 where !moved { note("drag didn't start, try \(attempt)"); sleep(3); moved = drag(banana, to: oats, dy: 0.4) }
+        // the very first drag after launch sometimes doesn't start (the list is still settling): one more try (each try
+        // presses twice already; three tries ran past the 2 minutes a test has on the build server)
+        if !drag(banana, to: oats, dy: 0.4) { note("drag didn't start, trying again"); sleep(2); drag(banana, to: oats, dy: 0.4) } // the upper part of oats on screen (its top can sit under the bar)
         shot(app, "drag-1-reorder")
         check(y(banana) >= 0 && y(banana) < y(oats), "dragging banana above oats in Breakfast", "banana \(y(banana)) oats \(y(oats))")
         app.terminate()

@@ -100,12 +100,15 @@ device_build() {
     rm -rf pack
 }
 DEVICE_PID=""
-if [ "$MODE" != shots ]; then
+start_device() {
     step "iPhone build (background)"
     t_device=$(date +%s)
-    ( device_build; echo $? > "$RES/device-status"; echo "$(( $(date +%s) - t_device ))" > "$RES/device-secs" ) &
+    ( device_build; echo $? > "$RES/device-status"; echo "$(( $(date +%s) - t_device ))" > "$RES/device-secs" ) < /dev/null &
     DEVICE_PID=$!
-fi
+}
+# With the UI tests it starts once the simulator is ready: compiling while it booted made booting take 5 1/2 minutes.
+# It still ends long before the tests do.
+[ "$MODE" = engine ] || [ "$MODE" = no ] && start_device
 finish_device() {
     [ -n "$DEVICE_PID" ] || return 0
     step "waiting for the iPhone build"
@@ -173,6 +176,7 @@ limit 180 xcrun simctl install "$SIM" "$APP"
 step "app installed"
 limit 60 xcrun simctl launch "$SIM" $BUNDLE -demo YES >/dev/null 2>&1; sleep 5; limit 30 xcrun simctl terminate "$SIM" $BUNDLE 2>/dev/null
 step "simulator $SIM ready ($DEVTYPE, $RUNTIME)"
+[ "$MODE" = yes ] && start_device
 
 # The screenshots of every screen (after a release, from ci/run.sh): opened by launch arguments, the picture taken
 # after the line's wait.
