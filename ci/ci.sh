@@ -148,9 +148,10 @@ step "simulator build done in $(( $(date +%s) - t_sim )) s"
 XCTESTRUN=$(ls simbuild/Build/Products/*.xctestrun | head -1)
 APP=simbuild/Build/Products/Debug-iphonesimulator/Setpoint.app
 
-# 6. The simulator: the newest iOS 26 iPhone Pro, kept by name and left booted (a keeper reuses it, booted).
+# 6. The simulator: the newest iOS 26 iPhone Pro that comes with the Mac (one made fresh spent 5 minutes on its first
+# boot), left booted (a keeper reuses it, booted).
 step "simulator"
-read -r DEVTYPE RUNTIME <<EOF
+read -r DEVTYPE RUNTIME SIM <<EOF
 $(limit 60 xcrun simctl list -j | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
@@ -159,14 +160,10 @@ rts = sorted([r for r in d["runtimes"] if r.get("isAvailable") and r["identifier
 rt = rts[0]["identifier"]
 phones = [x for x in d["devices"].get(rt, []) if x["name"].startswith("iPhone") and x.get("isAvailable", True)]
 pro = [x for x in phones if "Pro" in x["name"] and "Max" not in x["name"]]
-dt = (pro or phones)[0]["deviceTypeIdentifier"]
-print(dt, rt)')
+x = (pro or phones)[0]
+print(x["deviceTypeIdentifier"], rt, x["udid"])')
 EOF
-SIM=$(limit 60 xcrun simctl list devices -j | python3 -c "
-import json, sys
-d = json.load(sys.stdin)['devices'].get('$RUNTIME', [])
-print(next((x['udid'] for x in d if x['name'] == 'setpoint-ci'), ''))")
-[ -n "$SIM" ] || SIM=$(limit 120 xcrun simctl create setpoint-ci "$DEVTYPE" "$RUNTIME")
+[ -n "$SIM" ] || { say "simulator checks: no iOS 26 iPhone on this Mac -- FAIL"; finish; }
 limit 180 xcrun simctl boot "$SIM" 2>/dev/null; limit 300 xcrun simctl bootstatus "$SIM" -b >/dev/null
 step "simulator booted"
 limit 30 xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
@@ -215,12 +212,28 @@ grep -aE "Test Case .* (passed|failed) \(" "$RES/uitest-log.txt" | sed -E "s/.*S
     sort -rn > "$RES/timing.txt"
 head -5 "$RES/timing.txt" | sed 's/^/  slowest: /'
 
-# 8. Each test's last line; a test with no line (it hung, crashed or never ran) fails.
-for c in $(grep -hoE "^final class [A-Za-z0-9_]+: UITest" UITests/*.swift | awk '{print $3}' | tr -d ':'); do
+# 8. Each test's last line; a test with no line (it hung, crashed or never ran) fails. Xcode doesn't run again a test
+# that ran out of time, and on this Mac about one a run did, a different one each time: those get one more run of
+# their own (a real hang hangs twice and fails).
+CLASSES=$(grep -hoE "^final class [A-Za-z0-9_]+: UITest" UITests/*.swift | awk '{print $3}' | tr -d ':')
+again=""
+for c in $CLASSES; do tail -1 "$RES/$c.txt" 2>/dev/null | grep -qE "checks: .* -- (PASS|FAIL)$" || again="$again $c"; done
+n_again=$(echo $again | wc -w | tr -d ' ')
+if [ "$n_again" -gt 0 ] && [ "$n_again" -le 5 ]; then
+    step "running again (no result the first time):$again"
+    only=""; for c in $again; do only="$only -only-testing:SetpointUITests/$c"; done
+    TEST_RUNNER_SHOTS="$OUT" limit 600 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" $only \
+        -resultBundlePath "$RES/tests-again.xcresult" -parallel-testing-enabled NO \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 120 \
+        -collect-test-diagnostics never > "$RES/uitest-again-log.txt" 2>&1 < /dev/null &
+    wait $!
+    step "second run done"
+fi
+for c in $CLASSES; do
     l=$(tail -1 "$RES/$c.txt" 2>/dev/null)
     case $l in *"checks: "*" -- PASS"|*"checks: "*" -- FAIL") say "$l" ;; *) say "$c checks: no result (hung, crashed or never ran) -- FAIL" ;; esac
 done
-grep -ahE "error:|exceeded execution time" "$RES/uitest-log.txt" | cut -c1-300 | head -30
+grep -ahE "error:|exceeded execution time" "$RES"/uitest-log.txt "$RES"/uitest-again-log.txt 2>/dev/null | cut -c1-300 | head -30
 
 # 9. The app must not crash: the simulator's crash reports from this run (the app's own stack trace, for reading).
 crashes=0

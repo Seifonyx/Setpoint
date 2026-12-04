@@ -196,7 +196,8 @@ simulator build, the simulator booted (then the iPhone build starts in the backg
 while it booted made booting take 5½ minutes), then every UI test class one after another on
 **one simulator** (GitHub's Mac has 3 cores and 7 GB: two simulators testing at once made opening the app take 95 s,
 and Xcode's own parallel testing took 7 minutes to start; one runs a test in 20 to 60 s). Every `final class …: UITest`
-must end with its PASS line, or it fails as "no result". Then crash reports (any crash fails) and the iPhone build's
+must end with its PASS line, or it fails as "no result" (one with no result gets one more run of its own at the end:
+Xcode doesn't re-run a test that ran out of time, and on GitHub's Mac about one a run did, a different one each time). Then crash reports (any crash fails) and the iPhone build's
 result. A run has 40 minutes; one out of time stops what it started and still writes its check run. On `main`
 it then publishes (`ci/publish.sh`): both .ipa files on the `ios-latest` release and `sidestore.json` committed to
 `main` as "SideStore source: build N" (so after a release your clone is behind: `git pull --rebase` before pushing).
