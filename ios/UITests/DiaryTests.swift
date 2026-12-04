@@ -49,8 +49,14 @@ final class DragIntoEmptyMeal: UITest {
 final class DragMealName: UITest {
     @MainActor func test() { checks {
         guard let app = diaryForDragging() else { return }
-        let dinner = el(app, "meal-dinner"), breakfast = el(app, "meal-breakfast"), lunch = el(app, "meal-lunch")
-        drag(dinner, to: breakfast, dy: 0.5)
+        let dinner = el(app, "meal-dinner"), lunch = el(app, "meal-lunch")
+        check(y(dinner) > 0 && y(lunch) > 0, "Lunch's and Dinner's names are on screen", "dinner \(y(dinner)) lunch \(y(lunch))")
+        // one press and drag, straight onto Lunch's name (the drag helper presses again when nothing moves, and a meal's
+        // name never moves, so it took two minutes)
+        dinner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.8, thenDragTo: lunch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+                   withVelocity: .slow, thenHoldForDuration: 0.5)
+        settle(1)
         shot(app, "drag-5-header-dragged")
         check(y(lunch) >= 0 && y(dinner) > y(lunch), "Dinner's name stays below Lunch after dragging it", "dinner \(y(dinner)) lunch \(y(lunch))")
         app.terminate()

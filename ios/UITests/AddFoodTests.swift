@@ -47,8 +47,9 @@ final class SelectSeveral: UITest {
         sp.buttons["Plan"].firstMatch.tap(); settle(1)
         (sp.buttons["Done"].firstMatch.exists ? sp.buttons["Done"] : sp.buttons["Cancel"]).firstMatch.tap(); settle(1.5) // back to the Diary
         // the dial's "+N planned": the demo starts with a planned protein bar (+210)
+        // the dial reads "+210 planned", and VoiceOver hears "210 kcal planned, not eaten yet" (what the test sees)
         let texts = sp.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'planned'")).allElementsBoundByIndex.compactMap { label($0) }
-        let planned = texts.compactMap { s -> Int? in s.range(of: #"\+[0-9,]+ planned"#, options: .regularExpression).map { Int(s[$0].filter(\.isNumber)) ?? 0 } }.max() ?? 0
+        let planned = texts.compactMap { s -> Int? in s.range(of: #"[0-9,]+ (kcal )?planned"#, options: .regularExpression).map { Int(s[$0].filter(\.isNumber)) ?? 0 } }.max() ?? 0
         check(planned > 210, "Plan adds them to today as planned", "+\(planned) planned (the demo starts at +210)")
         shot(sp, "select-planned-diary")
         sp.terminate()

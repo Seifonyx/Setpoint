@@ -165,10 +165,12 @@ d = json.load(sys.stdin)['devices'].get('$RUNTIME', [])
 print(next((x['udid'] for x in d if x['name'] == 'setpoint-ci'), ''))")
 [ -n "$SIM" ] || SIM=$(limit 120 xcrun simctl create setpoint-ci "$DEVTYPE" "$RUNTIME")
 limit 180 xcrun simctl boot "$SIM" 2>/dev/null; limit 300 xcrun simctl bootstatus "$SIM" -b >/dev/null
+step "simulator booted"
 limit 30 xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
 limit 30 xcrun simctl ui "$SIM" appearance dark
 # one launch first: the first launch after booting can time out while the simulator settles
 limit 180 xcrun simctl install "$SIM" "$APP"
+step "app installed"
 limit 60 xcrun simctl launch "$SIM" $BUNDLE -demo YES >/dev/null 2>&1; sleep 5; limit 30 xcrun simctl terminate "$SIM" $BUNDLE 2>/dev/null
 step "simulator $SIM ready ($DEVTYPE, $RUNTIME)"
 
