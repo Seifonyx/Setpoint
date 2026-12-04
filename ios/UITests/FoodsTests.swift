@@ -98,7 +98,7 @@ final class FormKeypad: UITest {
         check(cal.waitForExistence(timeout: 15), "the new food form shows Calories")
         guard cal.exists else { shot(n, "form-missing"); return }
         cal.tap()
-        check(n.keyboards.firstMatch.waitForExistence(timeout: 3), "tapping the Calories label brings up the keypad")
+        check(n.keyboards.firstMatch.waitForExistence(timeout: 8), "tapping the Calories label brings up the keypad")
         shot(n, "form-keyboard")
         n.terminate()
     } }

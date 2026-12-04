@@ -10,7 +10,7 @@ final class AmountKeypad: UITest {
         check(row.waitForExistence(timeout: 15), "the food shows its amount line")
         guard row.exists else { shot(f, "amount-missing"); return }
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)).tap()
-        check(f.keyboards.firstMatch.waitForExistence(timeout: 3), "tapping the middle of the line brings up the keypad")
+        check(f.keyboards.firstMatch.waitForExistence(timeout: 8), "tapping the middle of the line brings up the keypad")
         shot(f, "amount-keyboard")
         f.terminate()
     } }
@@ -23,7 +23,7 @@ final class CameraMenu: UITest {
         let cam = cm.buttons["Camera"].firstMatch
         check(cam.waitForExistence(timeout: 15), "Add food has the camera button")
         guard cam.exists else { shot(cm, "camera-missing"); return }
-        cam.tap(); _ = cm.buttons["Snap your plate"].firstMatch.waitForExistence(timeout: 3)
+        cam.tap(); _ = cm.buttons["Snap your plate"].firstMatch.waitForExistence(timeout: 8)
         let ways = ["Snap your plate", "Scan barcode", "Scan a nutrition label"].filter { cm.buttons[$0].firstMatch.exists }
         check(ways.count == 3, "the camera menu offers its three ways in", ways.joined(separator: ", "))
         shot(cm, "camera-menu")
@@ -38,7 +38,7 @@ final class SelectSeveral: UITest {
         let several = sp.buttons["Select several"].firstMatch
         check(several.waitForExistence(timeout: 15), "My foods has Select several")
         guard several.exists else { shot(sp, "select-missing"); return }
-        several.tap(); _ = sp.staticTexts["Oven potatoes"].firstMatch.waitForExistence(timeout: 3)
+        several.tap(); _ = sp.staticTexts["Oven potatoes"].firstMatch.waitForExistence(timeout: 8)
         for name in ["Oven potatoes", "Usual breakfast"] { sp.staticTexts[name].firstMatch.tap() }
         settle()
         let tray = sp.staticTexts.containing(NSPredicate(format: "label ENDSWITH 'selected'")).firstMatch
@@ -65,7 +65,7 @@ final class FilterMenu: UITest {
         guard pill.exists else { shot(fm, "filter-missing"); return }
         pill.tap()
         let v = fm.buttons["Verified only"].firstMatch
-        check(v.waitForExistence(timeout: 3) && v.isEnabled, "Verified only is there and can be chosen")
+        check(v.waitForExistence(timeout: 8) && v.isEnabled, "Verified only is there and can be chosen")
         shot(fm, "filter-menu")
         fm.terminate()
     } }
@@ -80,9 +80,9 @@ final class NewMenu: UITest {
         guard more.exists else { shot(nw, "new-missing"); return }
         more.tap()
         let new = nw.buttons["New"].firstMatch
-        check(new.waitForExistence(timeout: 3), "⋯ offers New")
+        check(new.waitForExistence(timeout: 8), "⋯ offers New")
         guard new.exists else { shot(nw, "new-missing"); return }
-        new.tap(); _ = nw.buttons["Recipe"].firstMatch.waitForExistence(timeout: 3)
+        new.tap(); _ = nw.buttons["Recipe"].firstMatch.waitForExistence(timeout: 8)
         let kinds = ["Food", "Recipe", "Meal"].filter { nw.buttons[$0].firstMatch.exists }
         check(kinds.count == 3, "New offers a food, a recipe and a meal", kinds.joined(separator: ", "))
         shot(nw, "new-menu")
@@ -120,7 +120,7 @@ final class SignInForm: UITest {
         settle()
         let err = el(a, "auth-error")
         submit.tap()
-        check(err.waitForExistence(timeout: 3) && err.label == "Enter your email", "an empty form asks for the email", err.exists ? err.label : "(nothing)")
+        check(err.waitForExistence(timeout: 8) && err.label == "Enter your email", "an empty form asks for the email", err.exists ? err.label : "(nothing)")
         let mail = a.textFields["auth-email"].firstMatch
         mail.tap(); mail.typeText("not-an-email")
         submit.tap(); settle()

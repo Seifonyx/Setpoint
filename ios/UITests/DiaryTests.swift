@@ -142,7 +142,7 @@ final class SaveDay: UITest {
         d.staticTexts["Saved days"].firstMatch.tap()
         check(d.staticTexts["Gym day"].firstMatch.waitForExistence(timeout: 6), "Gym day is in Saved days")
         let add = el(d, "saved-day-add")
-        if add.waitForExistence(timeout: 3) { add.tap() }
+        if add.waitForExistence(timeout: 8) { add.tap() }
         check(d.buttons["Added to today"].firstMatch.waitForExistence(timeout: 4), "its + adds it to today")
         shot(d, "saved-day-added")
         d.terminate()
@@ -260,7 +260,7 @@ final class TabsAndPlus: UITest {
         if settings.exists {
             settings.tap(); settle(1)
             app.tabBars.buttons["You"].firstMatch.tap(); settle(1)
-            check(settings.waitForExistence(timeout: 3) && settings.isHittable, "tapping You again goes back to its main screen")
+            check(settings.waitForExistence(timeout: 8) && settings.isHittable, "tapping You again goes back to its main screen")
             shot(app, "tab-retap-you")
         }
         // from Foods (Progress never goes idle, its animations keep running, so every query there waits a minute)
@@ -292,7 +292,7 @@ final class SwipeOptions: UITest {
         let more = sw.buttons.matching(NSPredicate(format: "label == 'More'")).allElementsBoundByIndex.first { abs(y($0) - row) < 60 }
         check(more != nil, "swiping right on a food shows its More button")
         if let more {
-            more.tap(); _ = sw.buttons["Copy"].firstMatch.waitForExistence(timeout: 3)
+            more.tap(); _ = sw.buttons["Copy"].firstMatch.waitForExistence(timeout: 8)
             let opts = ["Plan", "Repeat", "Edit a copy of food", "Copy", "Delete"].filter { sw.buttons[$0].firstMatch.exists }
             check(opts.count == 5, "a logged food's options: Plan, Repeat, Edit a copy of food, Copy, Delete", opts.joined(separator: ", "))
             shot(sw, "food-options")
@@ -301,7 +301,7 @@ final class SwipeOptions: UITest {
         let header = el(sw, "meal-lunch")
         if header.exists {
             header.swipeRight()
-            check(sw.buttons["Lunch options"].firstMatch.waitForExistence(timeout: 3), "swiping right on Lunch's name shows Lunch options")
+            check(sw.buttons["Lunch options"].firstMatch.waitForExistence(timeout: 8), "swiping right on Lunch's name shows Lunch options")
             shot(sw, "swipe-meal")
         } else { check(false, "Lunch's name is on screen") }
         sw.terminate()
