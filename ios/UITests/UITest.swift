@@ -1,7 +1,7 @@
 import XCTest
 
 /// What every UI test shares. Each test is a class of its own with one `test()`, so the build server can share the
-/// classes out between several simulators at once (ci/ci.sh, ci/ui-tests.txt). A test proves things with check(...):
+/// classes out between several simulators at once (ci/ci.sh). A test proves things with check(...):
 /// one line per check, and at the end "<Name> checks: X of Y right -- PASS" (or FAIL), written to
 /// $SHOTS/results/<Name>.txt and printed, so one line tells the result. Screenshots go to $SHOTS.
 class UITest: XCTestCase {

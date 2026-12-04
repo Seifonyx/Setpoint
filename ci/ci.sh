@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds Setpoint and tests it, all on one Mac: the iPhone build (the .ipa files) runs in the background while the
-# UI tests build and run on two simulators at once, then the screenshots of every screen are taken.
+# UI tests (the screenshots of every screen among them) build and run on two simulator clones at once.
 #     sh ci/ci.sh yes      everything: engine checks, the UI tests, the screenshots and the iPhone build
 #     sh ci/ci.sh engine   engine checks and the iPhone build (only the food list changed)
 #     sh ci/ci.sh no       engine checks and the iPhone build (tested already, or [quick])
@@ -12,8 +12,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 OUT=$ROOT/ios/out
 RES=$OUT/results
-SIMS=${SIMS:-2}  # three iOS 26 simulators on GitHub's 7 GB Mac hung while booting
-BUNDLE=app.setpoint.ios
+WORKERS=${WORKERS:-2}  # test simulators at once (clones Xcode makes; GitHub's Mac has 3 cores and 7 GB)
 XCODEGEN_VERSION=2.49.0
 BUILD_NO=${BUILD_NO:-$(git rev-list --count HEAD)}
 rm -rf "$OUT"; mkdir -p "$RES"
@@ -126,10 +125,10 @@ if ! xcodebuild -project Setpoint.xcodeproj -scheme Setpoint -configuration Debu
 fi
 step "simulator build done in $(( $(date +%s) - t_sim )) s"
 XCTESTRUN=$(ls simbuild/Build/Products/*.xctestrun | head -1)
-APP=simbuild/Build/Products/Debug-iphonesimulator/Setpoint.app
 
-# 6. The simulators: the newest iOS 26 iPhone Pro, SIMS of them, kept by name (a keeper reuses them).
-step "simulators"
+# 6. The simulator: the newest iOS 26 iPhone Pro, kept by name (a keeper reuses it). It stays shut down: Xcode makes
+# WORKERS clones of it and hands the test classes out to them (two separate test runs at once hung).
+step "simulator"
 read -r DEVTYPE RUNTIME <<EOF
 $(limit 60 xcrun simctl list -j | python3 -c '
 import json, sys
@@ -142,96 +141,37 @@ pro = [x for x in phones if "Pro" in x["name"] and "Max" not in x["name"]]
 dt = (pro or phones)[0]["deviceTypeIdentifier"]
 print(dt, rt)')
 EOF
-step "device $DEVTYPE, runtime $RUNTIME"
-UDIDS=""
-PIDS=""
-for n in $(seq 1 $SIMS); do
-    u=$(limit 60 xcrun simctl list devices -j | python3 -c "
+SIM=$(limit 60 xcrun simctl list devices -j | python3 -c "
 import json, sys
 d = json.load(sys.stdin)['devices'].get('$RUNTIME', [])
-print(next((x['udid'] for x in d if x['name'] == 'setpoint-ci-$n'), ''))")
-    [ -n "$u" ] || u=$(limit 120 xcrun simctl create "setpoint-ci-$n" "$DEVTYPE" "$RUNTIME")
-    UDIDS="$UDIDS $u"
-done
-# booted only now: booting during the compile slows the compile far more than it saves
-for u in $UDIDS; do
-    (
-        limit 120 xcrun simctl boot "$u" 2>/dev/null; limit 180 xcrun simctl bootstatus "$u" -b >/dev/null
-        step "simulator $u booted"
-        limit 30 xcrun simctl status_bar "$u" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
-        limit 30 xcrun simctl ui "$u" appearance dark
-        # one launch first: the first launch after booting can time out while the simulator settles
-        limit 120 xcrun simctl install "$u" "$APP"
-        limit 30 xcrun simctl launch "$u" $BUNDLE -demo YES >/dev/null 2>&1; sleep 5; limit 30 xcrun simctl terminate "$u" $BUNDLE 2>/dev/null
-    ) < /dev/null &
-    PIDS="$PIDS $!"
-done
-wait_for_sims() { for j in $PIDS; do wait "$j"; done; PIDS=""; }
-wait_for_sims
-step "simulators ready"
+print(next((x['udid'] for x in d if x['name'] == 'setpoint-ci'), ''))")
+[ -n "$SIM" ] || SIM=$(limit 120 xcrun simctl create setpoint-ci "$DEVTYPE" "$RUNTIME")
+limit 60 xcrun simctl shutdown "$SIM" >/dev/null 2>&1
+step "simulator $SIM ($DEVTYPE, $RUNTIME)"
 
-# 7. The UI tests, shared out between the simulators by how long each takes (longest first, to the least busy one),
-# then the screenshots of every screen (ci/shots.txt), shared out the same way. Each test has 90 s (Xcode rounds that
-# up to the next minute), and one that fails is run once more, so a simulator hiccup doesn't block a release but a
-# real failure (failing twice) does.
-python3 - "$SIMS" > "$RES/split.txt" <<'PY'
-import sys
-n = int(sys.argv[1])
-tests = []
-for line in open("../ci/ui-tests.txt"):
-    line = line.split("#")[0].split()
-    if len(line) == 2: tests.append((int(line[1]), line[0]))
-load = [0] * n; groups = [[] for _ in range(n)]
-for secs, name in sorted(tests, reverse=True):
-    i = load.index(min(load)); load[i] += secs; groups[i].append(name)
-for i, g in enumerate(groups): print(i, load[i], " ".join(g))
-PY
-cat "$RES/split.txt"
+# 7. The UI tests, the screenshots among them (ScreensTests.swift takes ci/shots.txt in eight parts), on WORKERS clones
+# at once. Each test has 90 s (Xcode rounds that up to the next minute; the Screens tests ask for 3), and one that fails is run once more, so a
+# simulator hiccup doesn't block a release but a real failure (failing twice) does. One that runs out of time isn't
+# run again.
 date > "$RES/crash-marker"
-i=0
-for u in $UDIDS; do
-    classes=$(awk -v i=$i '$1 == i { for (k = 3; k <= NF; k++) print $k }' "$RES/split.txt")
-    only=""; for c in $classes; do only="$only -only-testing:SetpointUITests/$c"; done
-    (
-        t0=$(date +%s)
-        TEST_RUNNER_SHOTS="$OUT" limit 1500 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$u" $only \
-            -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 90 \
-            -maximum-test-execution-time-allowance 120 -retry-tests-on-failure -test-iterations 2 \
-            -collect-test-diagnostics never > "$RES/uitest-log-$i.txt" 2>&1
-        echo "simulator $i: tests took $(( $(date +%s) - t0 )) s" >> "$RES/timing.txt"
-        # this simulator's share of the screenshots (every SIMS-th line)
-        t0=$(date +%s); look=dark
-        grep -vE '^(#|$)' ../ci/shots.txt | awk -v n=$SIMS -v i=$i '(NR - 1) % n == i' | while IFS='|' read -r name want wait demo args; do
-            [ "$want" = "$look" ] || { limit 30 xcrun simctl ui "$u" appearance "$want"; look=$want; }
-            d=""; [ "$demo" = yes ] && d="-demo YES"
-            eval "set -- $d $args"
-            limit 30 xcrun simctl launch "$u" $BUNDLE "$@" >/dev/null 2>&1
-            sleep "$wait"
-            limit 30 xcrun simctl io "$u" screenshot "$OUT/$name.png" >/dev/null 2>&1 || echo "$name" >> "$RES/shots-missing.txt"
-            limit 30 xcrun simctl terminate "$u" $BUNDLE 2>/dev/null
-        done
-        echo "simulator $i: screenshots took $(( $(date +%s) - t0 )) s" >> "$RES/timing.txt"
-    ) < /dev/null &
-    PIDS="$PIDS $!"
-    i=$((i + 1))
-done
 # recipe import from real recipe sites: needs the internet and some sites block scripts, so it's for reading, not a check
-( cd .. && limit 120 node engine/check-recipe-import.js > "$OUT/recipe-import.txt" 2>&1 ) &
-step "UI tests running"
-wait_for_sims
-step "UI tests and screenshots done"
-cat "$RES/timing.txt" 2>/dev/null
+( cd .. && limit 120 node engine/check-recipe-import.js > "$OUT/recipe-import.txt" 2>&1 ) < /dev/null &
+step "UI tests running on $WORKERS clones"
+t0=$(date +%s)
+TEST_RUNNER_SHOTS="$OUT" TEST_RUNNER_SHOTS_LIST="$ROOT/ci/shots.txt" limit 1500 xcodebuild test-without-building \
+    -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
+    -parallel-testing-enabled YES -parallel-testing-worker-count "$WORKERS" \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
+    -retry-tests-on-failure -test-iterations 2 -collect-test-diagnostics never > "$RES/uitest-log.txt" 2>&1 < /dev/null
+step "UI tests done in $(( $(date +%s) - t0 )) s"
+grep -E "Test Case .* (passed|failed) \(" "$RES/uitest-log.txt" | sed -E 's/.*SetpointUITests\.([A-Za-z0-9]+) test\]. /\1 /' > "$RES/timing.txt"
 
-# 8. Each test's last line; a test with no line (it hung, crashed or never ran) fails. A test in ios/UITests that
-# isn't in ci/ui-tests.txt would never run, so that fails too.
-for c in $(grep -vE '^(#|$)' ../ci/ui-tests.txt | awk '{print $1}'); do
+# 8. Each test's last line; a test with no line (it hung, crashed or never ran) fails.
+for c in $(grep -hoE "^final class [A-Za-z0-9_]+:" UITests/*.swift | awk '{print $3}' | tr -d ':'); do
     l=$(tail -1 "$RES/$c.txt" 2>/dev/null)
-    case $l in *"checks: "*" -- PASS"|*"checks: "*" -- FAIL") say "$l" ;; *) say "$c checks: no result -- FAIL" ;; esac
+    case $l in *"checks: "*" -- PASS"|*"checks: "*" -- FAIL") say "$l" ;; *) say "$c checks: no result (hung, crashed or never ran) -- FAIL" ;; esac
 done
-for c in $(grep -hoE "final class [A-Za-z0-9_]+: UITest" UITests/*.swift | awk '{print $3}' | tr -d ':'); do
-    grep -qE "^$c " ../ci/ui-tests.txt || say "$c checks: not in ci/ui-tests.txt, so it never ran -- FAIL"
-done
-grep -hE "error:|Test Case .* failed|TEST (EXECUTE )?(SUCCEEDED|FAILED)" "$RES"/uitest-log-*.txt | head -40
+grep -hE "error:|exceeded execution time|TEST (EXECUTE )?(SUCCEEDED|FAILED)" "$RES/uitest-log.txt" | cut -c1-300 | head -40
 
 # 9. The app must not crash: the simulator's crash reports from this run (the app's own stack trace, for reading).
 crashes=0
@@ -240,8 +180,7 @@ for f in $(find "$HOME/Library/Logs/DiagnosticReports" -name 'Setpoint*.ips' -ne
 done
 if [ $crashes = 0 ]; then say "crash checks: 1 of 1 right -- PASS (no crash reports)"
 else say "crash checks: 0 of 1 right -- FAIL ($crashes crash reports, in results/crash-*.txt)"; fi
-shots=$(ls "$OUT"/*.png 2>/dev/null | wc -l | tr -d ' ')
-echo "screenshots: $shots taken$( [ -f "$RES/shots-missing.txt" ] && echo ", missing: $(tr '\n' ' ' < "$RES/shots-missing.txt")")" | tee -a "$RES/summary.txt"
+echo "screenshots: $(ls "$OUT"/*.png 2>/dev/null | wc -l | tr -d ' ') taken" | tee -a "$RES/summary.txt"
 
 finish_device
 fail_if_any

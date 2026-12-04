@@ -257,14 +257,15 @@ final class TabsAndPlus: UITest {
             check(settings.waitForExistence(timeout: 3) && settings.isHittable, "tapping You again goes back to its main screen")
             shot(app, "tab-retap-you")
         }
-        app.tabBars.buttons["Progress"].firstMatch.tap(); settle(1)
+        // from Foods (Progress never goes idle, its animations keep running, so every query there waits a minute)
+        app.tabBars.buttons["Foods"].firstMatch.tap(); settle(1)
         let plus = app.tabBars.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Add food'")).firstMatch
         check(plus.waitForExistence(timeout: 5), "the tab bar has its + button")
         guard plus.exists else { return }
         let mid = abs(plus.frame.midX - app.frame.midX) < 40
         plus.tap()
         let sheet = el(app, "add-voice").waitForExistence(timeout: 5)
-        check(mid && sheet, "the middle + opens Add food from Progress", "in the middle \(mid)")
+        check(mid && sheet, "the middle + opens Add food from Foods", "in the middle \(mid)")
         shot(app, "tab-plus")
         app.terminate()
     } }

@@ -1,4 +1,4 @@
-# Screenshots of every screen, taken by ci/ci.sh after the UI tests, shared out between its simulators.
+# Screenshots of every screen, taken by the UI tests Screens1…8 (ios/UITests/ScreensTests.swift), an eighth each.
 # name | light or dark | seconds to wait after launching | demo data (yes/no) | launch arguments
 # Arguments are read like a shell line, so "(ar)" keeps its quotes.
 diary-light|light|3|yes|-tab diary

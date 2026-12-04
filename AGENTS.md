@@ -69,7 +69,7 @@ foods.json                the built-in food list
 tools/foods/              Python pipeline that rebuilds foods.json (build.py, off_fetch.py, egypt_dishes.py…)
 .github/workflows/        ios.yml (every push: build, test, release), keeper.yml (a Mac kept for pushes)
 ci/                       ci.sh (build and test), run.sh (check runs, release), publish.sh, keeper.sh, tested.sh,
-                          ui-tests.txt (test classes and their seconds), shots.txt (screenshots), strings-check.js
+                          shots.txt (the screens the Screens tests photograph), strings-check.js
 sidestore.json            the AltStore/SideStore source (written by CI)
 (everything else at the root is the frozen web app)
 ```
@@ -192,9 +192,11 @@ Everything Apple-side runs on GitHub Actions (`.github/workflows/ios.yml`, scrip
   block a release but a real failure (twice) does. There are no timing tests; one would run alone after the others.
 
 How a run goes (`ci/run.sh` → `ci/ci.sh`, one job on one Mac): engine build and checks, XcodeGen (pinned, cached), the
-iPhone build in the background (low priority), the simulator build, two simulators booted (three hung GitHub's 7 GB Mac), the UI test classes
-shared out between them by `ci/ui-tests.txt` (seconds each; **add every new class there**, a missing one fails), then
-the screenshots of every screen (`ci/shots.txt`), crash reports (any crash fails), the iPhone build's result. On `main`
+iPhone build in the background (low priority), the simulator build, then every UI test class at once on two simulator
+clones Xcode makes (`-parallel-testing-worker-count`; two separate test runs at once hung, three simulators were too
+much for GitHub's 7 GB Mac). The screenshots of every screen are tests too (`Screens1…8` take `ci/shots.txt`, each
+screen a check that it opens). Then crash reports (any crash fails) and the iPhone build's result. Every
+`final class …` in `ios/UITests` must end with its PASS line, or it fails as "no result". On `main`
 it then publishes (`ci/publish.sh`): both .ipa files on the `ios-latest` release and `sidestore.json` committed to
 `main` as "SideStore source: build N" (so after a release your clone is behind: `git pull --rebase` before pushing).
 The build number is the commit count on main (`git rev-list --count HEAD`, version `0.1.N`).
