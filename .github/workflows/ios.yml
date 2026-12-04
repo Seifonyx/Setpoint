@@ -74,12 +74,12 @@ jobs:
           echo "mac=$mac" >> "$GITHUB_OUTPUT"
 
   # One job on one Mac (ci/run.sh, ci/ci.sh): the iPhone build in the background while the UI tests build and run on
-  # two simulators at once, then the screenshots, then the release (main only).
+  # one simulator (two were too much for the Mac), then the release and its screenshots (main only).
   ci:
     needs: route
     if: needs.route.outputs.mac == 'yes'
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -118,6 +118,7 @@ jobs:
           path: |
             ios/out/results
             ios/out/*.png
+            ios/out/shots
             ios/out/recipe-import.txt
             ${{ runner.temp }}/run-*.log
           retention-days: 7

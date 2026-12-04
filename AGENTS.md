@@ -69,7 +69,7 @@ foods.json                the built-in food list
 tools/foods/              Python pipeline that rebuilds foods.json (build.py, off_fetch.py, egypt_dishes.py…)
 .github/workflows/        ios.yml (every push: build, test, release), keeper.yml (a Mac kept for pushes)
 ci/                       ci.sh (build and test), run.sh (check runs, release), publish.sh, keeper.sh, tested.sh,
-                          ui-tests.txt (test classes and their seconds), shots.txt (screenshots), strings-check.js
+                          shots.txt (screens photographed after a release), strings-check.js
 sidestore.json            the AltStore/SideStore source (written by CI)
 (everything else at the root is the frozen web app)
 ```
@@ -192,14 +192,16 @@ Everything Apple-side runs on GitHub Actions (`.github/workflows/ios.yml`, scrip
   block a release but a real failure (twice) does. There are no timing tests; one would run alone after the others.
 
 How a run goes (`ci/run.sh` → `ci/ci.sh`, one job on one Mac): engine build and checks, XcodeGen (pinned, cached), the
-iPhone build in the background (low priority), the simulator build, two simulators booted (three were too much for
-GitHub's 3-core, 7 GB Mac; Xcode's own parallel testing on clones was slower), the UI test classes shared out between
-them by `ci/ui-tests.txt` (seconds each; **add every new class there**, a missing one fails), each simulator's own
-test run with its own result bundle, then the screenshots of every screen (`ci/shots.txt`), crash reports (any crash
-fails), the iPhone build's result. On `main`
+iPhone build in the background (low priority), the simulator build, then every UI test class one after another on
+**one simulator** (GitHub's Mac has 3 cores and 7 GB: two simulators testing at once made opening the app take 95 s,
+and Xcode's own parallel testing took 7 minutes to start; one runs a test in 20 to 60 s). Every `final class …: UITest`
+must end with its PASS line, or it fails as "no result". Then crash reports (any crash fails) and the iPhone build's
+result. A run has 40 minutes; one out of time stops what it started and still writes its check run. On `main`
 it then publishes (`ci/publish.sh`): both .ipa files on the `ios-latest` release and `sidestore.json` committed to
 `main` as "SideStore source: build N" (so after a release your clone is behind: `git pull --rebase` before pushing).
 The build number is the commit count on main (`git rev-list --count HEAD`, version `0.1.N`).
+After a release, the screenshots of every screen (`ci/shots.txt`, `ci/ci.sh shots`) go onto `ios-preview`, and the
+four AltStore shows onto `ios-latest`; they don't hold up the release.
 
 **The keeper** (`.github/workflows/keeper.yml`, `ci/keeper.sh`): GitHub takes 5 to 15 minutes to hand out a Mac, so
 a push starts a keeper that holds one Mac and builds each new push of `main` and `test/*` at once (the push workflow's
@@ -214,7 +216,7 @@ gh api repos/Seifonyx/Setpoint/commits/<sha>/check-runs --jq '.check_runs[] | se
 ```
 Check runs: `tests` (test branches, and a release that tested) and `release` (main). The summary is the PASS/FAIL
 lines and any build errors; the text is the end of the log, each line with its time. The latest tested run's
-screenshots and `results.zip` (each test's lines, the logs, crash reports) are on the `ios-preview` release
+test screenshots and `results.zip` (each test's lines, the logs, crash reports) are on the `ios-preview` release
 (`gh api repos/Seifonyx/Setpoint/releases/tags/ios-preview`, then
 `gh api -H "Accept: application/octet-stream" repos/Seifonyx/Setpoint/releases/assets/<asset id> > file`; the
 `gh release` commands are blocked here). Runs on the push workflow's own Mac also keep them as artifacts for a week

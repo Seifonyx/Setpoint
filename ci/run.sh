@@ -50,8 +50,12 @@ cid=$(new_check "$KIND") || { echo "could not make the check run"; cid=""; }
 echo "$cid" > "$TMP/current-check"
 t0=$(date +%s)
 # each line with the time it came (UTC), so a slow part shows in the check run's text
-# 30 minutes at most, so a hang still ends with its check run and log (the job itself has 45)
-{ perl -e 'alarm shift; exec @ARGV or exit 127' 1800 bash ci/ci.sh $TESTS 2>&1; echo $? > "$TMP/ci-status"; } | perl -MPOSIX -pe '$| = 1; print strftime("%H:%M:%S ", gmtime)' | tee "$LOG"
+# 40 minutes at most, so a hang still ends with its check run and log (the job itself has 60); anything it left
+# running is stopped, or it would hold the log open
+{
+    perl -e 'alarm shift; exec @ARGV or exit 127' 2400 bash ci/ci.sh $TESTS 2>&1; echo $? > "$TMP/ci-status"
+    pkill -f xcodebuild 2>/dev/null; pkill -f "xcrun simctl" 2>/dev/null
+} | perl -MPOSIX -pe '$| = 1; print strftime("%H:%M:%S ", gmtime)' | tee "$LOG"
 st=$(cat "$TMP/ci-status" 2>/dev/null || echo 1)
 
 # a run that tested and passed leaves "tests" too, so the commit isn't tested again
@@ -88,4 +92,21 @@ if [ $tests_ok = yes ]; then
 fi
 : > "$TMP/current-check"
 echo; cat "$TMP/summary.txt"
+
+# After a release (and its check run, so the phone doesn't wait for this): the screenshots of every screen, onto
+# ios-preview and, for AltStore's page, the four it shows onto ios-latest. For reading: a failure here fails nothing.
+if [ "$st" = 0 ] && [ "$KIND" = release ]; then
+    { perl -e 'alarm shift; exec @ARGV or exit 127' 1500 bash ci/ci.sh shots 2>&1
+      pkill -f "xcrun simctl" 2>/dev/null; } | perl -MPOSIX -pe '$| = 1; print strftime("%H:%M:%S ", gmtime)'
+    S=ios/out/shots
+    if ls $S/*.png >/dev/null 2>&1; then
+        gh api "repos/$R/releases/tags/ios-preview" >/dev/null 2>&1 ||
+            gh release create ios-preview --prerelease --target "$SHA" -R "$R" --title "Setpoint for iPhone (preview, not released)" \
+                --notes "Screenshots of build 0.1.$BUILD_NO ($SHA)." >/dev/null 2>&1
+        gh release upload ios-preview $S/*.png --clobber -R "$R" >/dev/null 2>&1 || echo "could not add the screenshots to ios-preview"
+        store=""; for n in diary-light progress-light foods-light you-light; do [ -f $S/$n.png ] && store="$store $S/$n.png"; done
+        [ -n "$store" ] && { gh release upload ios-latest $store --clobber -R "$R" >/dev/null 2>&1 || echo "could not update AltStore's screenshots"; }
+        echo "screenshots of build 0.1.$BUILD_NO added to ios-preview and ios-latest"
+    fi
+fi
 exit "$st"
