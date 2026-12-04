@@ -188,7 +188,7 @@ final class RefeedDay: UITest {
 final class MealAmountChange: UITest {
     @MainActor func test() { checks {
         let ml = launch(["-tab", "diary"])
-        func kcal() -> Int { Int((label(el(ml, "detail-kcal")) ?? "").filter(\.isNumber)) ?? -1 }
+        @MainActor func kcal() -> Int { Int((label(el(ml, "detail-kcal")) ?? "").filter(\.isNumber)) ?? -1 }
         let back = ml.buttons["Previous day"].firstMatch
         if back.waitForExistence(timeout: 15) { back.tap(); settle(1) }
         let bowl = el(ml, "food-m1")

@@ -116,7 +116,7 @@ if ! xcodebuild -project Setpoint.xcodeproj -scheme Setpoint -configuration Debu
         build-for-testing > "$RES/sim-build.txt" 2>&1; then
     if grep -q "UITests/" "$RES/sim-build.txt" && ! grep -E "error:" "$RES/sim-build.txt" | grep -qv "UITests/"; then
         say "UI tests checks: the tests did not build -- FAIL"
-        for f in $(grep -oE "UITests/[A-Za-z]+\.swift" "$RES/sim-build.txt" | sort -u); do say "  did not build: $f"; done
+        for f in $(grep -oE "UITests/[A-Za-z]+\.swift:[0-9]+:[0-9]+: error" "$RES/sim-build.txt" | cut -d: -f1 | sort -u); do say "  did not build: $f"; done
     else
         say "simulator build checks: the app did not build for the simulator -- FAIL"
     fi
