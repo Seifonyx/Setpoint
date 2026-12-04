@@ -38,6 +38,7 @@ jobs:
           SCRIPTS: ${{ github.event.inputs.scripts || 'main' }}
           KEEPER_OFF: ${{ vars.KEEPER_OFF }}
         run: |
+          set +e  # a failed lookup (no keeper yet, a busy API) must not end the step
           waiting=0 running=0
           for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/keeper.yml/runs?per_page=20" \
                 --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID and .status != \"completed\") | .id"); do
@@ -116,6 +117,7 @@ jobs:
           RESULT: ${{ needs.keeper.result }}
           SCRIPTS: ${{ github.event.inputs.scripts || 'main' }}
         run: |
+          set +e  # a failed lookup (no keeper yet, a busy API) must not end the step
           kept=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[] | select(.name=="keeper") | .steps[]? | select(.name=="Keep" and .conclusion != "skipped" and .status != "queued")] | length')
           echo "keeper job: $RESULT, its loop ran: ${kept:-0}"
           if [ "$RESULT" = cancelled ] && [ "${kept:-0}" -gt 0 ]; then echo "stopped by hand in its loop: none started"; exit 0; fi

@@ -34,6 +34,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KEEPER_OFF: ${{ vars.KEEPER_OFF }}
         run: |
+          set +e  # a failed lookup (no keeper yet, a busy API) must not end the step
           R=$GITHUB_REPOSITORY
           # a test branch whose content passed already (pushed again after a rebase): marked tested, no Mac needed
           if [ "${GITHUB_REF#refs/heads/test/}" != "$GITHUB_REF" ] && t=$(sh ci/tested.sh "$GITHUB_SHA"); then
