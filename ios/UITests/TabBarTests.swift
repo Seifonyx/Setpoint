@@ -1,0 +1,110 @@
+import XCTest
+import UIKit
+
+// The tab bar and the screens it opens, on demo data. One test per class (UITest.swift says why).
+
+/// The bar shrinks while you scroll down, comes back full size when you switch tabs, keeps every tab's name, and the
+/// green + is drawn in the middle on every tab (it used to blink off while the bar redrew its icons).
+final class TabBarShrinkAndPlus: UITest {
+    @MainActor func test() { checks {
+        let app = launch(["-tab", "diary"])
+        check(app.buttons["Previous day"].firstMatch.waitForExistence(timeout: 15), "the Diary opens")
+        settle(1)
+        let diary = app.tabBars.buttons["Diary"].firstMatch
+        let full = height(diary)
+        check(full > 0, "the Diary tab shows in the bar", "\(full) pt tall")
+        check(greenPlus(app), "the green + shows in the middle of the bar on the Diary")
+
+        app.swipeUp(velocity: .slow); settle(1)
+        let compact = height(diary)
+        check(compact > 0 && compact < full * 0.95, "scrolling down shrinks the bar", "\(full) → \(compact) pt")
+        check(greenPlus(app), "the green + shrinks with the bar and still shows")
+        shot(app, "tabbar-compact")
+
+        // switching tabs brings the bar back full size, with every name, and the + stays
+        for name in ["Foods", "You", "Diary"] {
+            app.tabBars.buttons[name].firstMatch.tap(); settle(1)
+            let h = height(diary)
+            check(abs(h - full) < 2, "on \(name) the bar is full size again", "\(h) pt (full \(full))")
+            let names = ["Diary", "Progress", "Foods", "You"].filter { app.tabBars.buttons[$0].firstMatch.exists }
+            check(names.count == 4, "on \(name) every tab keeps its name", names.joined(separator: ", "))
+            check(greenPlus(app), "on \(name) the green + shows in the middle of the bar")
+        }
+        shot(app, "tabbar-full")
+        app.terminate()
+    } }
+
+    @MainActor private func height(_ e: XCUIElement) -> CGFloat { (try? e.snapshot())?.frame.height ?? 0 }
+
+    /// Looks at the screen itself around the + tab: most points of a small square there must be Setpoint's green (the
+    /// black + runs along the middle lines, so only the points off them are looked at).
+    @MainActor private func greenPlus(_ app: XCUIApplication) -> Bool {
+        let plus = app.tabBars.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Add food'")).firstMatch
+        guard plus.waitForExistence(timeout: 5), let f = (try? plus.snapshot())?.frame else { return false }
+        guard abs(f.midX - app.frame.midX) < 40 else { return false } // the + is the middle tab
+        let img = XCUIScreen.main.screenshot().image
+        var green = 0, seen = 0
+        for dx in stride(from: -12.0, through: 12.0, by: 6.0) {
+            for dy in stride(from: -12.0, through: 12.0, by: 6.0) where abs(dx) > 3 && abs(dy) > 3 { // off the +'s strokes
+                guard let p = pixel(img, CGPoint(x: f.midX + dx, y: f.midY + dy)) else { continue }
+                seen += 1
+                if p.g > p.r + 40 && p.g > p.b + 12 { green += 1 }
+            }
+        }
+        if green * 2 < seen { note("around the +: \(green) of \(seen) points green") }
+        return seen > 0 && green * 2 >= seen
+    }
+
+    /// One pixel of a screenshot, at a point in screen points.
+    private func pixel(_ img: UIImage, _ p: CGPoint) -> (r: Int, g: Int, b: Int)? {
+        guard let cg = img.cgImage else { return nil }
+        let x = Int(p.x * img.scale), y = Int(p.y * img.scale)
+        guard x >= 0, y >= 0, x < cg.width, y < cg.height else { return nil }
+        var px = [UInt8](repeating: 0, count: 4)
+        let drawn: Bool = px.withUnsafeMutableBytes { buf in
+            guard let ctx = CGContext(data: buf.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.draw(cg, in: CGRect(x: -x, y: y - cg.height + 1, width: cg.width, height: cg.height))
+            return true
+        }
+        return drawn ? (Int(px[0]), Int(px[1]), Int(px[2])) : nil
+    }
+}
+
+/// You › Plan opens straight away with your daily target (the same number the You page shows), and its pages open and
+/// come back, twice over (the numbers are only redrawn when they change).
+final class PlanOpens: UITest {
+    @MainActor func test() { checks {
+        let app = launch(["-tab", "you"])
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plan'")).firstMatch
+        check(row.waitForExistence(timeout: 15), "You has the Plan row")
+        guard row.exists else { return }
+        settle(1)
+        let youKcal = (label(row) ?? "").components(separatedBy: CharacterSet(charactersIn: "0123456789,").inverted).filter { $0.count >= 3 }.first ?? ""
+        for round in 1...2 {
+            let start = Date()
+            row.tap()
+            let target = app.staticTexts["Daily target"].firstMatch
+            let opened = target.waitForExistence(timeout: 5)
+            let secs = Date().timeIntervalSince(start)
+            check(opened && secs < 4, "round \(round): Plan opens with its daily target", String(format: "%.1f s", secs))
+            if round == 1 {
+                let same = !youKcal.isEmpty && app.staticTexts[youKcal].firstMatch.exists
+                check(same, "Plan's target is the number on the You page", youKcal)
+                shot(app, "plan-open")
+            }
+            let goal = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Goal'")).firstMatch
+            check(goal.waitForExistence(timeout: 5), "round \(round): Plan has the Goal row")
+            if goal.exists {
+                goal.tap()
+                check(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Goal weight'")).firstMatch.waitForExistence(timeout: 5),
+                      "round \(round): the Goal page opens with Goal weight")
+                app.navigationBars.buttons.element(boundBy: 0).tap(); settle(1)
+            }
+            check(target.waitForExistence(timeout: 5), "round \(round): back on Plan")
+            app.navigationBars.buttons.element(boundBy: 0).tap(); settle(1)
+            check(row.waitForExistence(timeout: 5) && row.isHittable, "round \(round): back on You")
+        }
+        app.terminate()
+    } }
+}

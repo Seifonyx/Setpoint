@@ -101,7 +101,7 @@ final class Store {
     }
 
     private func save(quiet: Bool = false) {
-        if signedIn { stampItems(quiet: quiet || lastSig == nil) }
+        if signedIn { stampItems(quiet: quiet || lastCloud == nil) }
         root["food"] = .object(food.filter { !$0.value.isEmpty }.mapValues { .array($0.map { .object($0.raw) }) })
         root["entries"] = .array(entries.map { .object($0.raw) })
         root["water"] = .object(water.mapValues { .number($0) })
@@ -126,26 +126,29 @@ final class Store {
         task.cancel(); saveTask = nil
         let quiet = !pendingLoud; pendingLoud = false
         if signedIn {
-            // Something you changed (not just sync bookkeeping): mark it for upload, like the web app.
-            let sig = Account.sig(cloudDataText())
-            if let last = lastSig, sig != last, !quiet {
+            // Something you changed (not just sync bookkeeping): mark it for upload, like the web app. Compared as it
+            // is: foods that didn't change share their storage with the last copy, so this takes no time.
+            let cloud = root.filter { Self.cloudKeys.contains($0.key) }
+            if let last = lastCloud, cloud != last, !quiet {
                 var sy = root["sync"]?.object ?? [:]
                 sy["updatedAt"] = .number(Self.nowMs); sy["dirty"] = .bool(true)
                 root["sync"] = .object(sy)
                 onDirty?()
             }
-            lastSig = sig
+            lastCloud = cloud
         }
         version += 1
         reportWeights()
-        guard let data = try? JSONEncoder().encode(JSONValue.object(root)) else { return }
+        // written out as text once, off the main thread, by whichever needs it first: the file or the engine
+        let snapshot = EncodedData(root)
         if !demo {
-            // off the main thread, one write after another (a newer save never lands before an older one)
+            // one write after another (a newer save never lands before an older one); nothing is written if it
+            // couldn't be encoded, so the file is never replaced by an empty one
             let url = Self.fileURL, before = writing
-            writing = Task.detached(priority: .userInitiated) { await before?.value; try? data.write(to: url, options: .atomic) }
+            writing = Task.detached(priority: .userInitiated) { await before?.value; if let d = snapshot.data { try? d.write(to: url, options: .atomic) } }
         }
-        let v = version, text = String(decoding: data, as: UTF8.self)
-        engine.stage(text, version: v) // taken in before the engine's next job, whoever asks
+        let v = version
+        engine.stage(snapshot, version: v) // taken in before the engine's next job, whoever asks
         Task { [engine] in
             await engine.applyStaged()
             // a change to your plan: today's target is written down now, and the app takes the engine's copy
@@ -162,40 +165,55 @@ final class Store {
     // MARK: Account sync (see Account.swift)
 
     /// Signed in to a Setpoint account: changes are stamped and uploaded.
-    var signedIn = false { didSet { if signedIn != oldValue { lastSig = nil; itemSigs = nil } } }
+    var signedIn = false { didSet { if signedIn != oldValue { lastCloud = nil; itemSnaps = nil } } }
     @ObservationIgnored var onDirty: (() -> Void)?
     /// Weigh-ins that changed (day → kg, or nil when deleted), for Apple Health (Health.mirror). Recent days only.
     @ObservationIgnored var onWeighIns: (([String: Double?]) -> Void)?
     /// The weigh-ins as last reported (day → kg). Loading data sets it without reporting, so only changes count.
     @ObservationIgnored private var reportedWeights: [String: Double] = [:]
-    @ObservationIgnored private var lastSig: String?
-    @ObservationIgnored private var itemSigs: [String: String]?
+    /// The parts that sync, as they were at the last save (to tell a real change from sync bookkeeping).
+    @ObservationIgnored private var lastCloud: [String: JSONValue]?
+    @ObservationIgnored private var itemSnaps: [String: ItemSnap]?
     static var nowMs: Double { (Date().timeIntervalSince1970 * 1000).rounded() }
     static let cloudKeys = ["v", "entries", "phases", "food", "measures", "myFoods", "favs", "offFoods", "recipes", "meals", "repeats", "water",
                             "portions", "del", "goals", "dayType", "dayMode", "fast", "settings", "profile", "guest", "ios"]
     var schema: Int { Int(root["v"]?.number ?? 1) }
 
-    private static func text(_ v: JSONValue) -> String {
+    nonisolated private static func text(_ v: JSONValue) -> String {
         let e = JSONEncoder(); e.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         return (try? e.encode(v)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
     }
     /// Notes which foods are new or changed (a fresh "u" time) and which were deleted (kept in "del"), so two phones merge right.
+    /// Each food is compared with how it was at the last save as it is (no encoding: writing every food out as text on
+    /// every change took a noticeable moment with a year of food).
     private func stampItems(quiet: Bool) {
         var del = root["del"]?.object ?? [:]
-        let now = Self.nowMs, prev = itemSigs
-        var next: [String: String] = [:], seen = Set<String>()
+        let now = Self.nowMs, prev = itemSnaps
+        var next: [String: ItemSnap] = [:]
+        next.reserveCapacity(prev?.count ?? 0)
         for (day, list) in food {
             for i in list.indices {
-                var raw = list[i].raw; raw.removeValue(forKey: "u")
-                let id = list[i].id, sig = day + "|" + Self.text(.object(raw))
-                next[id] = sig; seen.insert(id)
-                if let prev, !quiet, prev[id] != sig { food[day]?[i].raw["u"] = .number(now) }
-                del.removeValue(forKey: id) // it's back (undo)
+                let id = list[i].id
+                var raw = list[i].raw
+                if let prev, !quiet, !Self.same(prev[id], day, raw) {
+                    raw["u"] = .number(now)
+                    food[day]?[i].raw = raw
+                }
+                next[id] = ItemSnap(day: day, raw: raw)
+                if del[id] != nil { del.removeValue(forKey: id) } // it's back (undo)
             }
         }
-        if let prev, !quiet { for id in prev.keys where !seen.contains(id) { del[id] = .number(now) } }
-        itemSigs = next
+        if let prev, !quiet { for id in prev.keys where next[id] == nil { del[id] = .number(now) } }
+        itemSnaps = next
         root["del"] = .object(del)
+    }
+    /// A food as it was at the last save: its day and its fields.
+    private struct ItemSnap { let day: String; let raw: [String: JSONValue] }
+    /// The same food on the same day, its last-changed time ("u") aside.
+    private static func same(_ old: ItemSnap?, _ day: String, _ raw: [String: JSONValue]) -> Bool {
+        guard let old, old.day == day else { return false }
+        if old.raw == raw { return true } // unchanged foods share their storage, so this is quick
+        return old.raw.filter { $0.key != "u" } == raw.filter { $0.key != "u" }
     }
     func syncValue(_ key: String) -> JSONValue? { root["sync"]?.object?[key] }
     /// Sync bookkeeping (who's signed in, when it last synced): saved quietly, so it never counts as a change to upload.
@@ -206,15 +224,20 @@ final class Store {
     func cloudDataText() -> String {
         Self.text(.object(root.filter { Self.cloudKeys.contains($0.key) }))
     }
-    /// What gets uploaded: the main document (everything but food) and the food log by month.
-    func cloudParts() -> (main: String, months: [String: String]) {
+    /// What gets uploaded: the main document (everything but food) and the food log by month, with each month's
+    /// signature. Taken as it is now, then written out as text off the main thread (it's all of your data).
+    func cloudParts() async -> (main: String, months: [String: String], sigs: [String: String]) {
         var main = root.filter { Self.cloudKeys.contains($0.key) }
         main.removeValue(forKey: "food")
         var months: [String: [String: JSONValue]] = [:]
         for (day, list) in food where !list.isEmpty { months[String(day.prefix(7)), default: [:]][day] = .array(list.map { .object($0.raw) }) }
-        return (Self.text(.object(main)), months.mapValues { Self.text(.object($0)) })
+        let m = main, mo = months
+        return await Task.detached(priority: .utility) {
+            let texts = mo.mapValues { Store.text(.object($0)) }
+            return (main: Store.text(.object(m)), months: texts, sigs: texts.mapValues { Account.sig($0) })
+        }.value
     }
-    func monthSigs() -> [String: String] { cloudParts().months.mapValues(Account.sig) }
+    func monthSigs() async -> [String: String] { await cloudParts().sigs }
     /// Takes the cloud's copy (or the merge of both) for everything that syncs; keeps this phone's screen state.
     func applyCloud(_ text: String, updatedAt: Double) {
         guard let d = text.data(using: .utf8), let v = try? JSONDecoder().decode(JSONValue.self, from: d), let o = v.object else { return }
@@ -268,7 +291,11 @@ final class Store {
         load(data)
         save()
     }
-    func refreshOverview() async { overview = await eng.overview() }
+    /// Only when a number moved: setting the same overview again redrew Plan and You (mid-slide when opening Plan).
+    func refreshOverview() async {
+        let o = await eng.overview()
+        if o != overview { overview = o }
+    }
     func refreshPlan(_ day: String) async {
         if let p = await eng.dayPlan(day), plans[day] != p { plans[day] = p }
     }

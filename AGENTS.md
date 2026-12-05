@@ -57,7 +57,7 @@ ios/                      the iPhone app
   Setpoint/Resources/     Localizable.xcstrings, Demo.json (screenshot data), Legal.json, Fonts, Sounds, assets.
                           engine.js and foods.json here are build outputs (gitignored)
   Widgets/                widgets and the Live Activity
-  UITests/                the UI tests: UITest.swift (checks), DiaryTests, FoodsTests, AddFoodTests
+  UITests/                the UI tests: UITest.swift (checks), DiaryTests, FoodsTests, AddFoodTests, TabBarTests
   legal/                  legal pages; `node ios/legal/build.js` writes Resources/Legal.json
 engine/
   src/01…16-*.js          search and maths, concatenated in order by build.js
@@ -113,6 +113,11 @@ today hold planned food only. Planned food counts toward a day only on days stil
 - Every change calls `save()`: it updates `root` at once and writes the file (and hands the data to the engine)
   about 450 ms later, so several quick changes write once and nothing lands mid-animation. `flushSave()` writes now
   (done when the app leaves the foreground, before backups, and for settings/profile changes).
+- Keep the main thread light, it's all of the user's data: a save compares foods and the synced parts as values with
+  the last save's copy (`itemSnaps`, `lastCloud`; unchanged foods share storage, so it's quick), never by encoding
+  them. The JSON text is made once off the main thread (`EncodedData`, used by the file write and the engine), and
+  the upload's text too (`cloudParts()` is async). Set screen state from the engine only when it changed
+  (`refreshOverview`): setting an equal value still redraws every screen that reads it.
 - Undo: `remember(label)` snapshots `food`, `entries` and `water` and shows the label in the undo banner; `undo()`
   puts the snapshot back. Changes outside those three need their own `undoAction` (see `mergeFoods`, `tick`).
 - `changeKind`/`changeCount` drive haptics and the tick sound; `rowsChange` animates the Diary list.
@@ -147,7 +152,11 @@ today hold planned food only. Planned food counts toward a day only on days stil
 ### Screens
 - Tabs: Diary, Progress, **+** (`AppTab.add`: never a tab, it asks the Diary for Add food), Foods, You. The + is a big
   green circle with a black + and no name (`AddButton` in `App/BrandTabBar.swift`), laid on the bar outside the glass
-  because the glass recolours anything inside it.
+  because the glass recolours anything inside it. The + tab has no name in SwiftUI (only the probe's `Add` for
+  VoiceOver); a name there came back on every tab switch and the + jumped.
+- RootView's body must not read values that change often: it rebuilds the `TabView`, which re-sends the system tab
+  bar its items (names came back mid-shrink, icons jumped). The bar's size is watched by `TabBarShrinkerHost`, and
+  haptics, the tick sound, widgets and Siri requests by `StoreEffects`.
 - Tab behaviour (re-tap goes back to the tab's main screen, fresh after an hour away or on a new day) is in
   `App/TabMemory.swift`.
 - Diary: day summary dial, weight and water tiles, meals (drag to reorder or move between meals, swipe for options),

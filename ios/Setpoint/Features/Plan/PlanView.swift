@@ -70,6 +70,10 @@ struct PlanView: View {
         .sheet(isPresented: $goalWeight) { GoalWeightSheet() }
         .sheet(isPresented: $measured) { MeasuredSheet() }
         .task {
+            // the numbers are kept current after every change, so with them already here, looking again waits until
+            // the screen has slid in (a change still waiting to be saved is written first, which took the slide's time)
+            if store.overview != nil { try? await Task.sleep(for: .milliseconds(450)) }
+            guard !Task.isCancelled else { return }
             await store.refreshOverview()
             // build-server screenshots: -open guest goes on to Someone else
             if page == nil, UserDefaults.standard.string(forKey: "open") == "guest" { openGuest = true }
