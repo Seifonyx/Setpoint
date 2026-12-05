@@ -4,6 +4,7 @@
 #     sh ci/run.sh tests     a test/<name> branch: build and test. Check run "tests".
 #     sh ci/run.sh release   main: build, test unless tested already or [quick], publish to AltStore. Check run
 #                            "release" (and "tests" when it tested).
+#     sh ci/run.sh shots     the screenshots of every screen for this commit (after a release), no check run.
 # Run by the push workflow's Mac job (.github/workflows/ios.yml) or by the keeper (ci/keeper.sh), from the checked-out
 # commit. Needs GH_TOKEN with checks and contents write.
 set -u
@@ -16,6 +17,25 @@ LOG=$TMP/run-$SHA.log
 RES=ios/out/results
 export BUILD_NO=$(git rev-list --count HEAD)
 branch=${BRANCH:-${GITHUB_REF_NAME:-$KIND}}
+
+# The screenshots of every screen, onto ios-preview and, for AltStore's page, the four it shows onto ios-latest. For
+# reading: a failure here fails nothing. Exits 3 when stopped for a waiting push (the keeper takes them again later).
+shots() {
+    { perl -e 'alarm shift; exec @ARGV or exit 127' 1500 bash ci/ci.sh shots 2>&1
+      pkill -f "xcrun simctl" 2>/dev/null; } | perl -MPOSIX -pe '$| = 1; print strftime("%H:%M:%S ", gmtime)'
+    S=ios/out/shots
+    if [ -e $S/stopped ]; then echo "screenshots stopped for a waiting push"; return 3; fi
+    if ls $S/*.png >/dev/null 2>&1; then
+        gh api "repos/$R/releases/tags/ios-preview" >/dev/null 2>&1 ||
+            gh release create ios-preview --prerelease --target "$SHA" -R "$R" --title "Setpoint for iPhone (preview, not released)"                 --notes "Screenshots of build 0.1.$BUILD_NO ($SHA)." >/dev/null 2>&1
+        gh release upload ios-preview $S/*.png --clobber -R "$R" >/dev/null 2>&1 || echo "could not add the screenshots to ios-preview"
+        store=""; for n in diary-light progress-light foods-light you-light; do [ -f $S/$n.png ] && store="$store $S/$n.png"; done
+        [ -n "$store" ] && { gh release upload ios-latest $store --clobber -R "$R" >/dev/null 2>&1 || echo "could not update AltStore's screenshots"; }
+        echo "screenshots of build 0.1.$BUILD_NO added to ios-preview and ios-latest"
+    fi
+    return 0
+}
+if [ "$KIND" = shots ]; then shots; exit $?; fi
 
 new_check() { # name -> id; each check run carries the run that made it (external_id), so one left open can be closed
     gh api -X POST "repos/$R/check-runs" -f name="$1" -f head_sha="$SHA" -f status=in_progress -f details_url="$URL" \
@@ -93,20 +113,10 @@ fi
 : > "$TMP/current-check"
 echo; cat "$TMP/summary.txt"
 
-# After a release (and its check run, so the phone doesn't wait for this): the screenshots of every screen, onto
-# ios-preview and, for AltStore's page, the four it shows onto ios-latest. For reading: a failure here fails nothing.
+# After a release (and its check run, so the phone doesn't wait for this): the screenshots. Under the keeper they wait
+# until no push is waiting (it runs `sh ci/run.sh shots` itself); on the push workflow's own Mac they're taken now.
 if [ "$st" = 0 ] && [ "$KIND" = release ]; then
-    { perl -e 'alarm shift; exec @ARGV or exit 127' 1500 bash ci/ci.sh shots 2>&1
-      pkill -f "xcrun simctl" 2>/dev/null; } | perl -MPOSIX -pe '$| = 1; print strftime("%H:%M:%S ", gmtime)'
-    S=ios/out/shots
-    if ls $S/*.png >/dev/null 2>&1; then
-        gh api "repos/$R/releases/tags/ios-preview" >/dev/null 2>&1 ||
-            gh release create ios-preview --prerelease --target "$SHA" -R "$R" --title "Setpoint for iPhone (preview, not released)" \
-                --notes "Screenshots of build 0.1.$BUILD_NO ($SHA)." >/dev/null 2>&1
-        gh release upload ios-preview $S/*.png --clobber -R "$R" >/dev/null 2>&1 || echo "could not add the screenshots to ios-preview"
-        store=""; for n in diary-light progress-light foods-light you-light; do [ -f $S/$n.png ] && store="$store $S/$n.png"; done
-        [ -n "$store" ] && { gh release upload ios-latest $store --clobber -R "$R" >/dev/null 2>&1 || echo "could not update AltStore's screenshots"; }
-        echo "screenshots of build 0.1.$BUILD_NO added to ios-preview and ios-latest"
-    fi
+    if [ -n "${KEEPER_SHOTS:-}" ]; then echo "$SHA" > "$KEEPER_SHOTS"; echo "screenshots: taken by the keeper when no push is waiting"
+    else shots; fi
 fi
 exit "$st"

@@ -9,6 +9,7 @@
 #   test/<name>  built and tested: check run "tests"
 #   main         built, tested unless tested already or [quick], published to AltStore: check run "release"
 # The simulators, XcodeGen and Xcode's build folders stay between pushes, so a run is the incremental build and the tests.
+# The screenshots after a release are taken when no push is waiting, and stopped when one comes (taken again later).
 #
 # A job lasts 6 hours at most. At RELAY_AT the keeper starts the next one and stops taking pushes once that one is in its
 # loop (or at STOP_AT); what it is doing then it finishes. After IDLE seconds with no push it ends (the next push starts
@@ -29,6 +30,10 @@ relayed=no relay_after=0 relay_waiting_since=0
 last_heads="" hot_until=0 last_scan=0 last_relay_look=0
 last_work=0   # seconds in, of the last push seen or worked on
 ended=relay
+# a release leaves its commit here for the screenshots (ci/run.sh); ci/ci.sh stops taking them when SHOTS_STOP exists
+export KEEPER_SHOTS="$RUNNER_TEMP/shots-due" SHOTS_STOP="$RUNNER_TEMP/shots-stop"
+: > "$KEEPER_SHOTS"
+shots_pid=""
 
 say() { echo "[keeper $(date -u +%H:%M:%S)] $*"; }
 elapsed() { echo $(( $(date +%s) - BEGAN )); }
@@ -88,6 +93,31 @@ on_stop() {
     exit 1
 }
 trap on_stop INT TERM
+
+# The screenshots: started in the background when nothing is waiting, from the released commit.
+shots_start() {
+    sha=$(cat "$KEEPER_SHOTS" 2>/dev/null)
+    [ -n "$sha" ] && [ -z "$shots_pid" ] || return 0
+    git fetch -q origin "$sha" && git checkout -qf --detach "$sha" && git clean -qfd || { : > "$KEEPER_SHOTS"; return 0; }
+    rm -f "$SHOTS_STOP" "$RUNNER_TEMP/shots-status"
+    say "screenshots of $sha"
+    { BRANCH=main sh ci/run.sh shots < /dev/null; echo $? > "$RUNNER_TEMP/shots-status"; } &
+    shots_pid=$!
+}
+# Done (or stopped: then they wait for the next quiet moment). With stop, a push wants the Mac: stop them and wait.
+shots_end() { # [stop]
+    [ -n "$shots_pid" ] || return 0
+    if [ "${1:-}" = stop ]; then
+        kill -0 "$shots_pid" 2>/dev/null && say "stopping the screenshots for a push"
+        : > "$SHOTS_STOP"
+    elif kill -0 "$shots_pid" 2>/dev/null; then return 0
+    fi
+    wait "$shots_pid" 2>/dev/null
+    shots_pid=""
+    if [ "$(cat "$RUNNER_TEMP/shots-status" 2>/dev/null)" = 3 ]; then say "screenshots stopped: taken again later"
+    else say "screenshots done"; : > "$KEEPER_SHOTS"; fi
+}
+kind_of() { case $1 in main) echo release ;; test/*) echo tests ;; *) echo none ;; esac; }
 
 process() { # sha branch
     sha=$1 branch=$2
@@ -160,13 +190,23 @@ while :; do
         if [ -n "$work" ]; then
             # a release before any tests, and one push at a time with a fresh look after each
             { printf '%s\n' "$work" | awk '$2 == "main"'; printf '%s\n' "$work" | awk '$2 != "main"'; } > "$RUNNER_TEMP/keeper-work"
+            # a push not taken yet: the screenshots make way for it
+            if [ -n "$shots_pid" ]; then
+                while read -r w_sha w_branch; do
+                    k=$(kind_of "$w_branch"); [ "$k" = none ] && continue
+                    taken "$w_sha" "$k" || { shots_end stop; break; }
+                done < "$RUNNER_TEMP/keeper-work"
+            fi
             did=no
-            while read -r w_sha w_branch; do
+            [ -z "$shots_pid" ] && while read -r w_sha w_branch; do
                 if process "$w_sha" "$w_branch" < /dev/null; then did=yes; break; fi
             done < "$RUNNER_TEMP/keeper-work"
             if [ $did = yes ]; then last_work=$(elapsed); continue; fi
         fi
     fi
+    shots_end
+    [ -z "$shots_pid" ] && shots_start
     sleep 10
 done
+shots_end stop
 echo "ended=$ended" >> "${GITHUB_OUTPUT:-/dev/null}"

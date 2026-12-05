@@ -222,7 +222,9 @@ it then publishes (`ci/publish.sh`): both .ipa files on the `ios-latest` release
 `main` as "SideStore source: build N" (so after a release your clone is behind: `git pull --rebase` before pushing).
 The build number is the commit count on main (`git rev-list --count HEAD`, version `0.1.N`).
 After a release, the screenshots of every screen (`ci/shots.txt`, `ci/ci.sh shots`) go onto `ios-preview`, and the
-four AltStore shows onto `ios-latest`; they don't hold up the release.
+four AltStore shows onto `ios-latest`; they don't hold up the release. On the keeper they don't hold up the next push
+either: it takes them (`sh ci/run.sh shots`) only when no push is waiting, and stops them when one comes (they're
+taken again at the next quiet moment).
 
 **The keeper** (`.github/workflows/keeper.yml`, `ci/keeper.sh`): GitHub takes 5 to 15 minutes to hand out a Mac, so
 a push starts a keeper that holds one Mac and builds each new push of `main` and `test/*` at once (the push workflow's

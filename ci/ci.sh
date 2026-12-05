@@ -180,6 +180,8 @@ step "simulator $SIM ready ($DEVTYPE, $RUNTIME)"
 if [ "$MODE" = shots ]; then
     look=dark; n=0
     grep -vE '^(#|$)' ../ci/shots.txt | while IFS='|' read -r name want wait demo args; do
+        # the keeper wants the Mac for a push: stop here (it takes them all again later)
+        if [ -n "${SHOTS_STOP:-}" ] && [ -e "$SHOTS_STOP" ]; then : > "$OUT/shots/stopped"; say "screenshots stopped: a push is waiting"; break; fi
         [ "$want" = "$look" ] || { limit 30 xcrun simctl ui "$SIM" appearance "$want"; look=$want; }
         d=""; [ "$demo" = yes ] && d="-demo YES"
         eval "set -- $d $args"
