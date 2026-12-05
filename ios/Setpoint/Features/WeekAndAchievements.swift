@@ -30,8 +30,11 @@ struct YouHighlights: View {
             }
         }
         .task(id: store.version) {
-            review = await store.engineRef.weekReview()
-            ach = await store.engineRef.achievements()
+            // only when something changed: setting the same again redrew the whole You page after every change
+            let r = await store.engineRef.weekReview()
+            if r != review { review = r }
+            let a = await store.engineRef.achievements()
+            if a != ach { ach = a }
         }
     }
     private func stat(_ v: String, _ l: LocalizedStringKey, _ icon: String, _ c: Color) -> some View {

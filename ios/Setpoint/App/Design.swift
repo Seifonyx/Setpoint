@@ -109,9 +109,11 @@ struct PaperBackground: View {
             ZStack {
                 Brand.bg
                 LinearGradient(colors: [tint(ctx.date), .clear], startPoint: .top, endPoint: .center)
+                // plain see-through grain, no blend mode: a blended layer behind every screen made the phone redraw it
+                // off-screen on every scroll and slide. The grain is grey noise, so at these strengths it looks the same
+                // as the multiply (light) and screen (dark) it replaces.
                 Image("Grain").resizable(resizingMode: .tile)
-                    .opacity(scheme == .dark ? 0.02 : 0.028)
-                    .blendMode(scheme == .dark ? .screen : .multiply)
+                    .opacity(scheme == .dark ? 0.018 : 0.027)
             }
         }
         .allowsHitTesting(false)

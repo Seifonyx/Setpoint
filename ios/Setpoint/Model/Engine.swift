@@ -28,15 +28,16 @@ actor Engine {
     nonisolated let staged = Staged()
     final class Staged: @unchecked Sendable {
         private let lock = NSLock()
-        private var value: (json: String, version: Int)?
-        func put(_ json: String, _ version: Int) { lock.lock(); value = (json, version); lock.unlock() }
-        func take() -> (json: String, version: Int)? { lock.lock(); defer { value = nil; lock.unlock() }; return value }
+        private var value: (json: EncodedData, version: Int)?
+        func put(_ json: EncodedData, _ version: Int) { lock.lock(); value = (json, version); lock.unlock() }
+        func take() -> (json: EncodedData, version: Int)? { lock.lock(); defer { value = nil; lock.unlock() }; return value }
     }
-    nonisolated func stage(_ json: String, version: Int) { staged.put(json, version) }
+    nonisolated func stage(_ json: EncodedData, version: Int) { staged.put(json, version) }
     private func takeStaged() {
-        guard let s = staged.take(), s.version > stateVersion else { return }
+        // written out as text here, off the main thread (unless the save file already did it)
+        guard let s = staged.take(), s.version > stateVersion, let data = s.json.data else { return }
         stateVersion = s.version
-        _ = sp.invokeMethod("setState", withArguments: [s.json])
+        _ = sp.invokeMethod("setState", withArguments: [String(decoding: data, as: UTF8.self)])
     }
     /// Takes in staged data now (call() does this before every job anyway).
     func applyStaged() { takeStaged() }
@@ -314,26 +315,42 @@ struct FoodInfo: Decodable, Sendable {
 
 struct Macros: Decodable, Equatable, Sendable { let kcal: Double; let protein: Double; let carbs: Double; let fat: Double; let g: Double }
 
+/// Your data, written out as JSON once, off the main thread, by whichever needs it first (the save file or the engine).
+/// Encoding everything on the main thread after every change held the app up for a moment with a lot of data.
+final class EncodedData: @unchecked Sendable {
+    private let value: [String: JSONValue]
+    private let lock = NSLock()
+    private var done = false
+    private var result: Data?
+    init(_ value: [String: JSONValue]) { self.value = value }
+    /// nil if it couldn't be encoded (then nothing is written or handed over).
+    var data: Data? {
+        lock.lock(); defer { lock.unlock() }
+        if !done { result = try? JSONEncoder().encode(JSONValue.object(value)); done = true }
+        return result
+    }
+}
+
 /// The Plan screens' numbers, straight from the web app's maths.
-struct Overview: Decodable, Sendable {
-    struct Energy: Decodable, Sendable {
-        struct Parts: Decodable, Sendable { let bmr: Double; let life: Double; let steps: Double; let train: Double }
+struct Overview: Decodable, Equatable, Sendable {
+    struct Energy: Decodable, Equatable, Sendable {
+        struct Parts: Decodable, Equatable, Sendable { let bmr: Double; let life: Double; let steps: Double; let train: Double }
         let tdee: Double; let source: String; let w: Double?; let calc: Double?; let level: String?; let parts: Parts?
     }
-    struct Measured: Decodable, Sendable {
+    struct Measured: Decodable, Equatable, Sendable {
         let ready: Bool; let calDays: Int; let days: Int?; let coverage: Double?; let partial: Int?; let span: Int; let needCal: Int; let needSpan: Int
         let intake: Double?; let rateKgWk: Double?; let tdee: Double?
     }
-    struct Pace: Decodable, Sendable { let dir: String; let kg: Double; let i: Int }
-    struct Plan: Decodable, Sendable {
+    struct Pace: Decodable, Equatable, Sendable { let dir: String; let kg: Double; let i: Int }
+    struct Plan: Decodable, Equatable, Sendable {
         let target: Double; let protein: Double; let carbs: Double; let fat: Double; let pace: Pace; let warn: String; let eta: String
         let etaISO: String?   // the day you reach your goal at this pace
         let ref: Double; let refWhy: String; let proteinPerKg: Double; let fatPerKg: Double; let kind: String; let custom: Bool
-        struct Ranges: Decodable, Sendable { let protein: [Double]; let fat: [Double] }
+        struct Ranges: Decodable, Equatable, Sendable { let protein: [Double]; let fat: [Double] }
         let ranges: Ranges?
     }
-    struct Training: Decodable, Sendable { let days: Int; let type: String; let minutes: Int; let intensity: String }
-    struct Profile: Decodable, Sendable { let sex: String?; let birthYear: Int?; let heightCm: Double?; let bodyFat: Double?; let steps: Int?; let training: Training? }
+    struct Training: Decodable, Equatable, Sendable { let days: Int; let type: String; let minutes: Int; let intensity: String }
+    struct Profile: Decodable, Equatable, Sendable { let sex: String?; let birthYear: Int?; let heightCm: Double?; let bodyFat: Double?; let steps: Int?; let training: Training? }
     let ready: Bool
     let kg: Double?
     let unit: String
@@ -341,7 +358,7 @@ struct Overview: Decodable, Sendable {
     let adjustKcal: Double?
     let tuneWhy: String?
     /// The last weekly adjustment, until it's undone or replaced.
-    struct Tune: Decodable, Sendable { let change: Double?; let goal: Bool?; let hold: Bool?; let at: Double? } // at: the day number it happened
+    struct Tune: Decodable, Equatable, Sendable { let change: Double?; let goal: Bool?; let hold: Bool?; let at: Double? } // at: the day number it happened
     let tune: Tune?
     let profile: Profile
     let age: Int?
@@ -380,13 +397,13 @@ struct NutrientData: Decodable, Sendable {
     let low: [Low]
 }
 
-struct WeekReview: Decodable, Sendable {
+struct WeekReview: Decodable, Equatable, Sendable {
     let start: String; let label: String; let n: Int; let kcal: Double; let protein: Double; let tg: Double?; let pg: Double?
     let best: String?; let onTarget: Int; let train: Int; let trainOn: Bool; let dw: Double?
 }
 
-struct Achievements: Decodable, Sendable {
-    struct Item: Decodable, Sendable { let t: String; let got: Bool; let p: String }
+struct Achievements: Decodable, Equatable, Sendable {
+    struct Item: Decodable, Equatable, Sendable { let t: String; let got: Bool; let p: String }
     let streak: Int
     let list: [Item]
 }

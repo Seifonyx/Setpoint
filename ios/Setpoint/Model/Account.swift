@@ -223,7 +223,7 @@ final class Account {
         let cloud = await engine.syncJoin(main.string("data") ?? "{}", months: months)
         let split = (main.number("split") ?? 0) > 0
         let took: () async throws -> Void = {
-            self.sentMonths = split ? store.monthSigs() : [:]
+            if split { self.sentMonths = await store.monthSigs() } else { self.sentMonths = [:] }
             if !split { try await self.push() } else { self.done() }
         }
         if fresh || dirty {
@@ -243,8 +243,8 @@ final class Account {
         guard let store, let s = try await validSession() else { return }
         guard let sent = sentMonths else { return try await pullNow(fresh: true) } // never upload months before merging once
         let at = store.syncValue("updatedAt")?.number ?? (Date().timeIntervalSince1970 * 1000).rounded()
-        let parts = store.cloudParts()
-        let sigs = parts.months.mapValues(Account.sig)
+        let parts = await store.cloudParts()
+        let sigs = parts.sigs
         let fs = Firestore(token: s.idToken), base = "users/\(s.uid)/setpoint/state"
         var writes: [(String, [String: Firestore.Value])] = [
             (base, ["app": .string("Setpoint"), "v": .int(Int64(store.schema)), "split": .int(2), "updatedAt": .int(Int64(at)), "data": .string(parts.main)])
@@ -336,7 +336,7 @@ final class Account {
         store?.setSync { $0["lastSync"] = .number((Date().timeIntervalSince1970 * 1000).rounded()); $0["dirty"] = .bool(false) }
     }
 
-    static func sig(_ text: String) -> String {
+    nonisolated static func sig(_ text: String) -> String {
         SHA256.hash(data: Data(text.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
     }
 }

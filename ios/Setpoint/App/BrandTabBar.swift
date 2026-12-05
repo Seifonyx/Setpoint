@@ -9,6 +9,13 @@ final class TabBarState {
     var compact = UserDefaults.standard.string(forKey: "bar") == "compact" // build-server screenshots
 }
 
+/// Watches the bar's size on its own, so a scroll that shrinks the bar redraws only this, not the whole app: redrawing
+/// RootView re-sent the tab bar all its items, which could put the names back halfway through shrinking.
+struct TabBarShrinkerHost: View {
+    @State private var state = TabBarState.shared
+    var body: some View { TabBarShrinker(compact: state.compact) }
+}
+
 /// Shrinks the system's own Liquid Glass tab bar in place while you scroll (like Instagram): the same bar, glass and
 /// touch feel, just smaller and with the names stepping aside; full size again when you scroll up or reach the top.
 /// It finds the tab bar the system draws and scales its glass platter, anchored to the bottom, so pages keep their usual spacing.
@@ -25,7 +32,11 @@ struct TabBarShrinker: UIViewRepresentable {
             super.didMoveToWindow(); shown = nil; tries = 0; settle()
             if window != nil { followAdd(fast: true) } else { link?.invalidate(); link = nil; green.removeFromSuperview() }
         }
-        func apply(_ compact: Bool) { want = compact; tries = 0; settle(); followAdd(fast: true) }
+        /// Only when the size really changes: every other redraw used to set the + following at full speed for a moment.
+        func apply(_ compact: Bool) {
+            guard compact != want || shown == nil else { return }
+            want = compact; tries = 0; settle(); followAdd(fast: true)
+        }
 
         /// The + in the middle: Setpoint's big green Add button, a green circle with a black + nearly as tall as the bar,
         /// with no name under it. The glass redraws everything inside it in one colour (white or black), so the button
@@ -35,10 +46,11 @@ struct TabBarShrinker: UIViewRepresentable {
         private var link: CADisplayLink?
         private weak var bar: UITabBar?
         private weak var addIcon: UIImageView?
+        private weak var addItem: UITabBarItem?
         private var fastUntil = Date.distantPast
         private var fast = false
-        private var looks = 0
-        /// Full speed for a moment after the bar changes size (so it keeps up with the animation), then a calm 30 a second.
+        private var lost = 0
+        /// Full speed while the bar moves or changes size (so it keeps up with the animation), then a calm 30 a second.
         private func followAdd(fast: Bool) {
             if fast { fastUntil = Date().addingTimeInterval(1.2) }
             self.fast = fast
@@ -54,15 +66,22 @@ struct TabBarShrinker: UIViewRepresentable {
             if bar?.window == nil { bar = tabBar() }
             guard let bar else { green.isHidden = true; return }
             if addIcon?.window == nil || addIcon?.isDescendant(of: bar) != true {
-                looks += 1
-                green.isHidden = true
-                guard looks % 10 == 1 else { return }   // the bar hasn't drawn its icons yet: look again shortly
+                // the bar redrew its icons (or hasn't drawn them yet): find the + again now. Until it's found the
+                // button stays where it was (hiding it at once made the + blink when switching tabs).
                 addIcon = Self.addIcon(in: bar, not: green)
-                guard addIcon != nil else { return }
+                guard addIcon != nil else {
+                    lost += 1
+                    if lost > 15 { green.isHidden = true }
+                    return
+                }
             }
+            lost = 0
             guard let icon = addIcon else { return }
             // the middle tab has no name (the button says it); VoiceOver still calls it Add
-            if let item = bar.items?.first(where: { String(describing: $0.image).contains("plus.circle.fill") }) {
+            if addItem == nil || bar.items?.contains(where: { $0 === addItem }) != true {
+                addItem = bar.items?.first { String(describing: $0.image).contains("plus.circle.fill") }
+            }
+            if let item = addItem {
                 if item.title != nil { item.title = nil }
                 if item.accessibilityLabel == nil { item.accessibilityLabel = String(localized: "Add") }
             }
@@ -73,7 +92,10 @@ struct TabBarShrinker: UIViewRepresentable {
             let glass = rect(Self.platter(bar).layer), mark = rect(icon.layer)
             let side = max(glass.height - 10, 24) // a 5 pt edge of glass all round, full or compact
             let r = CGRect(x: mark.midX - side / 2, y: glass.midY - side / 2, width: side, height: side)
-            if green.frame != r { green.frame = r }
+            if green.frame != r {
+                green.frame = r
+                if !fast { followAdd(fast: true) } // the bar is moving: keep up with it frame by frame
+            }
             let hide = icon.isHidden || icon.alpha < 0.01
             if green.isHidden != hide { green.isHidden = hide }
         }

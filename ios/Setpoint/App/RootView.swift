@@ -17,7 +17,6 @@ struct RootView: View {
     @State private var pending: Data?
     @State private var message: String?
     @Environment(\.scenePhase) private var phase
-    @AppStorage(DeviceSettings.haptics) private var haptics = true
     @State private var onboarding = false
     @AppStorage("checkInSeen") private var checkInSeen = ""
     private var weekReady: Bool { checkInSeen != CheckInView.weekKey && store.entries.count >= 3 && CheckInView.due }
@@ -96,20 +95,17 @@ struct RootView: View {
             // the system's own Liquid Glass tab bar; while you scroll down a page it shrinks in place (TabBarShrinker)
             Tab(value: AppTab.diary) { DiaryView(importing: $importing).id(tabs.id(.diary)) } label: { tabLabel("Diary", "book.pages", .diary) }
             Tab(value: AppTab.progress) { ProgressScreen().id(tabs.id(.progress)) } label: { tabLabel("Progress", "chart.bar", .progress) }
-            Tab(value: AppTab.add) { Color.clear } label: { tabLabel("Add", "plus.circle.fill", .add) }
+            // no name: the green button says it (a name here was put back on every tab switch, and the + jumped)
+            Tab(value: AppTab.add) { Color.clear } label: {
+                Image(systemName: "plus.circle.fill").environment(\.symbolVariants, .none).accessibilityLabel(Text("Add"))
+            }
             Tab(value: AppTab.foods) { FoodsView().id(tabs.id(.foods)) } label: { tabLabel("Foods", "fork.knife.circle", .foods) }
             Tab(value: AppTab.you) { YouView(importing: $importing).id(tabs.id(.you)) } label: { tabLabel("You", "person.crop.circle", .you) }
                 .badge(weekReady ? 1 : 0) // your weekly check-in is waiting
         }
-        .background(TabBarShrinker(compact: tabBar.compact))
+        .background(TabBarShrinkerHost())
         .onChange(of: tab) { tabBar.compact = false }
-        // one rule for haptics: logging something is a success, removing is a firm tap, changing is a light one
-        .sensoryFeedback(trigger: store.changeCount) { _, _ in
-            guard haptics else { return nil }
-            switch store.changeKind { case .add: return .success; case .remove: return .impact(weight: .medium); case .edit: return .selection }
-        }
-        .onChange(of: store.changeCount) { if store.changeKind == .add { Sounds.play(.tick) } }
-        .onChange(of: store.request) { _, r in if r != nil { tab = .diary } }
+        .modifier(StoreEffects(store: store, toDiary: { tab = .diary }))
         .modifier(LockCover())
         // Setpoint needs an account: nobody signed in means the welcome and sign-in screens, over everything
         .overlay { if needsAccount { AuthFlow().environment(account).transition(.opacity) } }
@@ -134,7 +130,6 @@ struct RootView: View {
             store.onWeighIns = { changes in Task { await Health.mirror(changes) } } // Settings › Save weigh-ins to Apple Health
             await store.start(); WidgetBridge.publish(store); await account.pull(fresh: false)
         }
-        .onChange(of: store.version) { WidgetBridge.publish(store) } // widgets and the Live Activity
         .onOpenURL { url in
             // From a widget: setpoint://add, ://scan or ://weight opens that; anything else just opens the diary.
             open(QuickAction(rawValue: url.host ?? ""))
@@ -228,6 +223,25 @@ private struct DialFlight: ViewModifier {
                 try? await Task.sleep(for: .seconds(1.5))
                 demoAuth = false; start()
             }
+    }
+}
+
+/// What every change sets off: the haptic, the tick sound, the widgets, and Siri's requests opening the Diary.
+/// Kept out of RootView.body: read there, each change redrew every tab and re-sent the tab bar its items.
+private struct StoreEffects: ViewModifier {
+    let store: Store
+    let toDiary: () -> Void
+    @AppStorage(DeviceSettings.haptics) private var haptics = true
+    func body(content: Content) -> some View {
+        content
+            // one rule for haptics: logging something is a success, removing is a firm tap, changing is a light one
+            .sensoryFeedback(trigger: store.changeCount) { _, _ in
+                guard haptics else { return nil }
+                switch store.changeKind { case .add: return .success; case .remove: return .impact(weight: .medium); case .edit: return .selection }
+            }
+            .onChange(of: store.changeCount) { if store.changeKind == .add { Sounds.play(.tick) } }
+            .onChange(of: store.request) { _, r in if r != nil { toDiary() } }
+            .onChange(of: store.version) { WidgetBridge.publish(store) } // widgets and the Live Activity
     }
 }
 
