@@ -234,6 +234,9 @@ four AltStore shows onto `ios-latest`; they don't hold up the release. On the ke
 either: it takes them (`sh ci/run.sh shots`) only when no push is waiting, and stops them when one comes (they're
 taken again at the next quiet moment).
 
+The keeper's simulator stays booted between pushes, so `ci.sh` takes the UI test runner off it before each run (once
+it ran the previous push's tests from the runner it already had).
+
 **The keeper** (`.github/workflows/keeper.yml`, `ci/keeper.sh`): GitHub takes 5 to 15 minutes to hand out a Mac, so
 a push starts a keeper that holds one Mac and builds each new push of `main` and `test/*` at once (the push workflow's
 own Mac job is then skipped). It ends after 45 minutes without a push, and hands over to a new one before its 6 hours

@@ -170,6 +170,9 @@ limit 30 xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState char
 limit 30 xcrun simctl ui "$SIM" appearance dark
 # one launch first: the first launch after booting can time out while the simulator settles
 limit 180 xcrun simctl install "$SIM" "$APP"
+# the keeper's simulator stays up between pushes, and once it ran the last push's tests from the runner it already had
+# (a new test was missing, an old one ran in its place): take the runner off so this build's is put on
+limit 30 xcrun simctl uninstall "$SIM" app.setpoint.ios.uitests.xctrunner 2>/dev/null || true
 step "app installed"
 limit 60 xcrun simctl launch "$SIM" $BUNDLE -demo YES >/dev/null 2>&1; sleep 5; limit 30 xcrun simctl terminate "$SIM" $BUNDLE 2>/dev/null
 step "simulator $SIM ready ($DEVTYPE, $RUNTIME)"
