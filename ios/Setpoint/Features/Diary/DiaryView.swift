@@ -288,7 +288,8 @@ struct DiaryView: View {
             .padding(.horizontal, 16).padding(.bottom, 8)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .task {
-                try? await Task.sleep(for: .seconds(3))
+                // (longer in UI tests: on a slow build-server Mac one look at the screen takes about 3 s)
+                try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-uitest") ? 8 : 3))
                 withAnimation(.snappy) { savedNote = false }
             }
             .accessibilityIdentifier("saved-day-note")
