@@ -86,10 +86,7 @@ struct NutrientSourcesView: View {
                 NavigationLink { FoodsHighInView(key: key, label: data?.label ?? "", unit: data?.unit ?? "", day: day) } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "arrow.up.forward.circle.fill").font(.title2).foregroundStyle(Brand.green)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Foods high in \(data?.label ?? "")").font(.brand(.body, .semibold)).foregroundStyle(Brand.ink)
-                            Text("The richest everyday foods, per serving or per 100 kcal").font(.brand(.footnote)).foregroundStyle(Brand.ink2)
-                        }
+                        Text("Foods high in \(data?.label ?? "")").font(.brand(.body, .semibold)).foregroundStyle(Brand.ink)
                     }
                     .padding(.vertical, 4)
                 }
@@ -225,8 +222,6 @@ struct FoodsHighInView: View {
         List {
             Section {
                 Picker("Rank by", selection: $by) { Text("Per serving").tag("serving"); Text("Per 100 kcal").tag("kcal") }.pickerStyle(.segmented)
-            } footer: {
-                Text(by == "kcal" ? "Most of it for the fewest calories." : "Most of it in one usual serving.")
             }
             .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             if let rows {
@@ -235,7 +230,7 @@ struct FoodsHighInView: View {
                     ForEach(rows) { r in
                         NavigationLink { AddFromList(foodID: r.hit.id, day: day) } label: { row(r) }
                     }
-                } footer: { Text("Everyday foods, plus ones you've logged or saved. Tap one to pick an amount.") }
+                }
             } else {
                 SkeletonRows(count: 6)
             }

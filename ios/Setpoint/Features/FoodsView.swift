@@ -52,7 +52,7 @@ struct FoodLists: View {
                 }
                 Section {
                     let mine = list("myFoods")
-                    if mine.isEmpty { Text("Foods you make show up here, like a protein shake or your mum's lasagna.").foregroundStyle(.secondary) }
+                    if mine.isEmpty { Text("Foods you make show up here.").foregroundStyle(.secondary) }
                     ForEach(mine.indices, id: \.self) { i in
                         let f = mine[i]
                         HStack(spacing: 8) {
@@ -101,7 +101,7 @@ struct FoodLists: View {
                 if meals.isEmpty {
                     Section {
                         EmptyState(art: .plate, title: "No meals yet",
-                                   message: "Build a meal from the foods you usually have together, then log it in one tap. Tap + to make one, or save one from the Diary (a meal's ⋯ › Save as meal).")
+                                   message: "Make one with +, or save a meal from the Diary.")
                     }
                 }
                 if !meals.isEmpty {
@@ -355,16 +355,12 @@ struct FoodsView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     card(.list(.mine), FoodType.mine.icon, FoodType.mine.color, "My foods",
-                         "Anything that isn't in the database, with its own serving and nutrition label.",
                          count("myFoods"), make: "New food") { newFood = true }
                     card(.list(.recipes), FoodType.recipe.icon, FoodType.recipe.color, "Recipes",
-                         "Cook once, log a serving: every ingredient is added up for you.",
                          count("recipes"), make: "New recipe", also: ("Import", "square.and.arrow.down", { importing = true })) { newRecipe = true }
                     card(.list(.meals), FoodType.meal.icon, FoodType.meal.color, "Meals",
-                         "Foods you often have together, logged in one tap.",
                          count("meals"), make: "New meal") { newMeal = true }
                     card(.savedDays, "calendar.badge.checkmark", Brand.amber, "Saved days",
-                         "A whole day of food, kept to log again in one go. Build one here, or save one from Plan my day.",
                          store.ios("savedDays")?.array?.count ?? 0, make: "New day") { newDay = true }
                     tools
                 }
@@ -406,22 +402,19 @@ struct FoodsView: View {
     }
 
     /// One of your own lists: tap the card to open it, or the button to make a new one straight away.
-    private func card(_ route: FoodsRoute, _ icon: String, _ color: Color, _ title: LocalizedStringKey, _ about: LocalizedStringKey,
+    private func card(_ route: FoodsRoute, _ icon: String, _ color: Color, _ title: LocalizedStringKey,
                       _ n: Int, make: LocalizedStringKey, also: (LocalizedStringKey, String, () -> Void)? = nil,
                       _ action: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             NavigationLink(value: route) {
-                HStack(alignment: .top, spacing: 14) {
+                HStack(alignment: .center, spacing: 14) {
                     Image(systemName: icon).font(.system(size: 22, weight: .semibold)).foregroundStyle(color)
                         .frame(width: 28, height: 28)
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(title).font(Brand.display(20, .bold)).foregroundStyle(Brand.ink)
-                            if n > 0 { Text("\(n)").font(Brand.num(18, .semibold)).monospacedDigit().foregroundStyle(Brand.ink2) }
-                            Spacer(minLength: 4)
-                            Image(systemName: "chevron.forward").font(.brand(.footnote, .bold)).foregroundStyle(Brand.ink2)
-                        }
-                        Text(about).font(.brand(.subheadline)).foregroundStyle(Brand.ink2).fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(title).font(Brand.display(20, .bold)).foregroundStyle(Brand.ink)
+                        if n > 0 { Text("\(n)").font(Brand.num(18, .semibold)).monospacedDigit().foregroundStyle(Brand.ink2) }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.forward").font(.brand(.footnote, .bold)).foregroundStyle(Brand.ink2)
                     }
                 }
                 .contentShape(.rect)
@@ -455,27 +448,26 @@ struct FoodsView: View {
     /// What Setpoint does for you with your foods: two tiles side by side, under the cards for what you keep.
     private var tools: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Done for you").font(Brand.display(17, .bold)).foregroundStyle(Brand.ink2)
-                .padding(.leading, 4).padding(.top, 10)
-                .accessibilityAddTraits(.isHeader)
             HStack(alignment: .top, spacing: 12) {
                 NavigationLink { RepeatingView() } label: {
                     let n = repeating.count
                     tile("Repeating", "repeat", Brand.blue,
-                         n > 0 ? LocalizedStringKey("\(n) foods on repeat") : "Logged for you on the days you pick")
+                         n > 0 ? LocalizedStringKey("\(n) foods on repeat") : nil)
                 }
                 .accessibilityIdentifier("tile-repeating")
                 NavigationLink { DayPlannerView() } label: {
-                    tile("Plan my day", "calendar.day.timeline.left", Brand.green, "A balanced day for your targets")
+                    tile("Plan my day", "calendar.day.timeline.left", Brand.green, nil)
                 }
                 .accessibilityIdentifier("tile-planner")
             }
             .buttonStyle(.plain)
+            .fixedSize(horizontal: false, vertical: true) // both tiles as tall as the taller one
         }
+        .padding(.top, 8)
     }
 
-    /// One tile: its icon in a soft round badge, then its name and what it's doing now.
-    private func tile(_ title: LocalizedStringKey, _ icon: String, _ color: Color, _ status: LocalizedStringKey) -> some View {
+    /// One tile: its icon in a soft round badge, then its name and (Repeating) how many foods repeat.
+    private func tile(_ title: LocalizedStringKey, _ icon: String, _ color: Color, _ status: LocalizedStringKey?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(color)
@@ -487,11 +479,12 @@ struct FoodsView: View {
             }
             Spacer(minLength: 18)
             Text(title).font(Brand.display(18, .bold)).foregroundStyle(Brand.ink).lineLimit(1).minimumScaleFactor(0.85)
-            Text(status).font(.brand(.footnote)).foregroundStyle(Brand.ink2)
-                .lineLimit(2, reservesSpace: true).fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 3)
+            if let status {
+                Text(status).font(.brand(.footnote)).foregroundStyle(Brand.ink2).lineLimit(1)
+                    .padding(.top, 3)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .brandCard(padding: 16)
         .contentShape(.rect)
     }

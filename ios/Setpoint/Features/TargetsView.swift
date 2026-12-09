@@ -33,8 +33,6 @@ struct TargetsView: View {
                     } label: { TileLabel("On your Today page", "star.fill", Brand.amber) }
                 }
                 .tint(.primary)
-            } footer: {
-                Text("A bar turns green once you reach the minimum, and red if you go over the maximum.")
             }
             if let d = data {
                 ForEach(order(d), id: \.key) { g in section(g, d.rows.filter { r in r.group == g.key }) }
@@ -101,9 +99,9 @@ struct TargetEditor: View {
                     NumberField(label: "Maximum", text: $maxText, unit: LocalizedStringKey(row.unit), placeholder: "–")
                 } footer: {
                     if row.plan {
-                        Text("The minimum comes from your plan, so it moves with your goal. Change it in Plan. You can set a maximum here.")
+                        Text("The minimum comes from your plan.")
                     } else {
-                        Text("Recommended for you: \(Self.rangeText(row.rec, unit: row.unit)). Leave a box empty for no minimum or no maximum.")
+                        Text("Recommended for you: \(Self.rangeText(row.rec, unit: row.unit)).")
                     }
                 }
                 if !row.plan && !["kcal"].contains(row.key) {

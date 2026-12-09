@@ -35,7 +35,7 @@ struct DiaryView: View {
                 if store.isEmpty {
                     Section {
                         EmptyState(art: .plate, title: "Your diary starts here",
-                                   message: "Log your first food or weigh-in. If you've used Setpoint before, sign in under You and your data comes back.",
+                                   message: "Log your first food or weigh-in.",
                                    action: (title: "Add food", run: { adding = AddJob(meal: mealNow) }))
                         Button("Import a backup file", systemImage: "square.and.arrow.down") { importing = true }
                             .font(.brand(.subheadline, .semibold)).frame(maxWidth: .infinity)
@@ -134,7 +134,7 @@ struct DiaryView: View {
                 TextField("Name", text: $dayName)
                 Button("Save") { saveDay() }
                 Button("Cancel", role: .cancel) {}
-            } message: { Text("It goes in Foods › Saved days, ready to add to any day in one tap.") }
+            } message: { Text("It goes in Foods › Saved days.") }
             .contentMargins(.bottom, selecting ? 130 : 64, for: .scrollContent) // room to scroll the last food clear of it (or of the Select bar)
             .sheet(isPresented: $weightSheet) { WeightSheet(day: day) }
             .sheet(isPresented: $waterSheet) { WaterSheet(day: day) }
@@ -761,7 +761,7 @@ struct FreshDay: View {
                 EmptyArtView(art: .sunrise).scaleEffect(0.8).frame(width: 84, height: 68)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(greeting).font(Brand.display(18, .bold)).foregroundStyle(Brand.ink)
-                    Text("Nothing logged yet. Tap to add your first food.").font(.brand(.subheadline)).foregroundStyle(Brand.ink2)
+                    Text("Nothing logged yet").font(.brand(.subheadline)).foregroundStyle(Brand.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)

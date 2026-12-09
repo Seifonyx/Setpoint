@@ -44,9 +44,7 @@ struct MealEditor: View {
                     }
                     .onMove { items.move(fromOffsets: $0, toOffset: $1) } // press, hold and drag to reorder
                     Button { picking = true } label: { Label("Add a food", systemImage: "plus.circle.fill").foregroundStyle(Brand.green).fontWeight(.semibold) }
-                } header: { Text("Foods") } footer: {
-                    Text("Tap a food to change its amount, swipe to remove it, or hold and drag to reorder.")
-                }
+                } header: { Text("Foods") }
                 if meal != nil {
                     Section { Button("Delete meal", role: .destructive) { confirmDelete = true }.foregroundStyle(Brand.danger) }
                 }

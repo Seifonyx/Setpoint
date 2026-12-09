@@ -87,8 +87,6 @@ struct YouView: View {
                     NavigationLink { ExportView() } label: { TileLabel("Export to a spreadsheet", "tablecells", Brand.green) }
                 } header: {
                     Text("Your data")
-                } footer: {
-                    Text("A backup is one file with everything in it, to restore from. Keep it in Files or iCloud Drive. A spreadsheet export is for reading your data in Numbers or Excel.")
                 }
                 Section {} footer: {
                     Text(verbatim: "Setpoint \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · "

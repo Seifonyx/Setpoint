@@ -931,16 +931,6 @@
         }
       }
     },
-    "A backup is one file with everything in it, to restore from. Keep it in Files or iCloud Drive. A spreadsheet export is for reading your data in Numbers or Excel.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "النسخة الاحتياطية ملف واحد فيه كل حاجة، ترجّع منه بياناتك. خليه في Files أو iCloud Drive. التصدير لجدول بيانات عشان تقرا بياناتك في Numbers أو Excel."
-          }
-        }
-      }
-    },
     "A backup is one file with everything in it. Keep it in Files or iCloud Drive.": {
       "localizations": {
         "ar": {
@@ -951,32 +941,12 @@
         }
       }
     },
-    "A balanced day for your targets": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يوم متوازن على قد أهدافك"
-          }
-        }
-      }
-    },
     "A balanced day for your targets, rich in vitamins, built from what you eat": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "يوم متوازن حسب أهدافك، غني بالفيتامينات، مبني على ما تأكله"
-          }
-        }
-      }
-    },
-    "A bar turns green once you reach the minimum, and red if you go over the maximum.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الشريط بيخضرّ لما توصل للحد الأدنى، وبيحمرّ لو عدّيت الحد الأقصى."
           }
         }
       }
@@ -1111,16 +1081,6 @@
         }
       }
     },
-    "A starting point from your targets. Everything goes in as planned, so you can swap foods and tick them off as you eat.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نقطة بداية حسب أهدافك. كل شيء يُضاف كمخطَّط، فتقدر تبدّل الأطعمة وتعلّمها كمأكولة وأنت تأكل."
-          }
-        }
-      }
-    },
     "A to Z": {
       "localizations": {
         "ar": {
@@ -1141,16 +1101,6 @@
         }
       }
     },
-    "A whole day of food, kept to log again in one go. Build one here, or save one from Plan my day.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يوم أكل كامل محفوظ، تسجله تاني مرة واحدة. اعمله هنا، أو احفظه من «خطّط يومي»."
-          }
-        }
-      }
-    },
     "About %@ kcal a day goes in by itself": {
       "localizations": {
         "ar": {
@@ -1161,12 +1111,12 @@
         }
       }
     },
-    "About %@ kcal a serving. Tap an ingredient to swap it for another food.": {
+    "About %@ kcal a serving.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "حوالي %@ سعرة للحصة. دوس على أي مكوّن عشان تبدّله بأكلة تانية."
+            "value": "حوالي %@ سعرة للحصة."
           }
         }
       }
@@ -1417,16 +1367,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ضيف الجنس والعمر والوزن والطول"
-          }
-        }
-      }
-    },
-    "Add the foods you have most days, like your morning coffee or the same lunch. They go into your diary by themselves on the days you choose.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أضف الأطعمة التي تأكلها معظم الأيام، مثل قهوة الصباح أو نفس الغداء. تُضاف إلى يومياتك تلقائيًا في الأيام التي تختارها."
           }
         }
       }
@@ -1771,16 +1711,6 @@
         }
       }
     },
-    "Anything that isn't in the database, with its own serving and nutrition label.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أي أكل مش موجود في قاعدة البيانات، بحصته وقيمه الغذائية."
-          }
-        }
-      }
-    },
     "App": {
       "localizations": {
         "ar": {
@@ -2091,32 +2021,22 @@
         }
       }
     },
-    "Build %lld is ready. Tap Update to install it with AltStore.": {
+    "Build %lld is ready.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "النسخة %lld جاهزة. دوس تحديث وAltStore هينزّلها."
+            "value": "النسخة %lld جاهزة."
           }
         }
       }
     },
-    "Build a day with +, or save one from Plan my day or your Diary (⋯ › Save as a day). Then add it to any day in one go.": {
+    "Build one with +, or save one from Plan my day or the Diary.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اعمل يوم بـ +، أو احفظ يوم من «خطّط يومي» أو اليوميات (⋯ › احفظه كيوم). وبعدها ضيفه لأي يوم مرة واحدة."
-          }
-        }
-      }
-    },
-    "Build a meal from the foods you usually have together, then log it in one tap. Tap + to make one, or save one from the Diary (a meal's ⋯ › Save as meal).": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ابنِ وجبة من الأطعمة التي تأكلها معًا عادةً، ثم سجّلها بضغطة واحدة. اضغط + لإنشاء واحدة، أو احفظها من اليوميات (⋯ في الوجبة › حفظ كوجبة)."
+            "value": "اعمل واحد بـ +، أو احفظ واحد من «خطّط يومي» أو اليوميات."
           }
         }
       }
@@ -2351,6 +2271,16 @@
         }
       }
     },
+    "Check the amounts: a photo can't weigh food.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "راجع الكميات: الصورة مش بتوزن الأكل."
+          }
+        }
+      }
+    },
     "Check the cooked weight": {
       "localizations": {
         "ar": {
@@ -2501,12 +2431,12 @@
         }
       }
     },
-    "Closer to your calories and macros scores higher. It's a guide, not a grade on you.": {
+    "Closer to your calories and macros scores higher.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "كل ما تقرب من سعراتك والماكروز التقييم بيعلى. ده دليل، مش حكم عليك."
+            "value": "كل ما تقرب من سعراتك والماكروز التقييم بيعلى."
           }
         }
       }
@@ -2587,16 +2517,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "المتابعة بجوجل"
-          }
-        }
-      }
-    },
-    "Cook once, log a serving: every ingredient is added up for you.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اطبخ مرة وسجّل حصة: كل المكونات بتتحسب لوحدها."
           }
         }
       }
@@ -2717,16 +2637,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "نسخ الوجبة"
-          }
-        }
-      }
-    },
-    "Copy the link from the recipe's page. Setpoint reads its ingredients and finds each one; you check them before saving.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "انسخ رابط صفحة الوصفة. Setpoint هيقرا المكونات ويلاقي كل واحدة، وانت تراجعهم قبل الحفظ."
           }
         }
       }
@@ -3091,6 +3001,16 @@
         }
       }
     },
+    "Days still to come get them as planned.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأيام الجاية بتتضاف فيها متخططة."
+          }
+        }
+      }
+    },
     "Days with food logged": {
       "localizations": {
         "ar": {
@@ -3357,16 +3277,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "تم"
-          }
-        }
-      }
-    },
-    "Done for you": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بيتعمل لك"
           }
         }
       }
@@ -3731,32 +3641,12 @@
         }
       }
     },
-    "Everyday foods, plus ones you've logged or saved. Tap one to pick an amount.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أكلات يومية، وكمان اللي سجلتها أو حفظتها. اضغط على واحدة عشان تختار الكمية."
-          }
-        }
-      }
-    },
     "Everything": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "كل حاجة"
-          }
-        }
-      }
-    },
-    "Everything goes in as planned, so you can tick foods off as you eat.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كل الأكل بيتضاف متخطط، وتعلّم عليه وانت بتاكل."
           }
         }
       }
@@ -4191,6 +4081,16 @@
         }
       }
     },
+    "Foods you have most days go into your diary by themselves, on the days you pick.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأكلات اللي بتاكلها معظم الأيام بتدخل اليوميات لوحدها، في الأيام اللي تختارها."
+          }
+        }
+      }
+    },
     "Foods you log by name only (quick adds) don't count here. Faded rows have little data for the day.": {
       "localizations": {
         "ar": {
@@ -4201,22 +4101,12 @@
         }
       }
     },
-    "Foods you make show up here, like a protein shake or your mum's lasagna.": {
+    "Foods you make show up here.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الأكلات اللي بتعملها بتظهر هنا، زي شيك البروتين أو مكرونة مامتك."
-          }
-        }
-      }
-    },
-    "Foods you often have together, logged in one tap.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أكلات بتاكلها مع بعض كتير، تتسجل بضغطة واحدة."
+            "value": "الأكلات اللي بتعملها بتظهر هنا."
           }
         }
       }
@@ -4241,12 +4131,12 @@
         }
       }
     },
-    "For bloating, a salty meal or travel. It stays in your history.": {
+    "For this day only.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "للانتفاخ أو أكلة مالحة أو سفر. بتفضل في سجلك."
+            "value": "لليوم ده بس."
           }
         }
       }
@@ -4871,12 +4761,22 @@
         }
       }
     },
-    "It goes in Foods › Saved days, ready to add to any day in one tap.": {
+    "It goes in Foods › Meals.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هيتحفظ في الأطعمة › الأيام المحفوظة، جاهز تضيفه لأي يوم بضغطة واحدة."
+            "value": "هيتحفظ في الأطعمة › الوجبات."
+          }
+        }
+      }
+    },
+    "It goes in Foods › Saved days.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هيتحفظ في الأطعمة › الأيام المحفوظة."
           }
         }
       }
@@ -4887,6 +4787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "بيتعلّم من سجلك وأوزانك، وبيتعدل مرة في الأسبوع."
+          }
+        }
+      }
+    },
+    "It stays in your history.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بتفضل في سجلك."
           }
         }
       }
@@ -5017,16 +4927,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "آخر تغيير"
-          }
-        }
-      }
-    },
-    "Leans towards the foods you eat, at your usual amounts": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يميل إلى الأطعمة التي تأكلها، بكمياتك المعتادة"
           }
         }
       }
@@ -5331,16 +5231,6 @@
         }
       }
     },
-    "Log these foods again in one tap from Add food › Meals.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سجّل الأكلات دي تاني بضغطة من إضافة أكل › الوجبات."
-          }
-        }
-      }
-    },
     "Log today's food": {
       "localizations": {
         "ar": {
@@ -5371,12 +5261,12 @@
         }
       }
     },
-    "Log your first food or weigh-in. If you've used Setpoint before, sign in under You and your data comes back.": {
+    "Log your first food or weigh-in.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "سجّل أول طعام أو وزن. إن استخدمت Setpoint من قبل، سجّل الدخول من «أنت» وستعود بياناتك."
+            "value": "سجّل أول أكلة أو وزن."
           }
         }
       }
@@ -5417,16 +5307,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "اتسجّلت %lld مرة"
-          }
-        }
-      }
-    },
-    "Logged for you on the days you pick": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بتتسجل لك في الأيام اللي تختارها"
           }
         }
       }
@@ -5611,6 +5491,16 @@
         }
       }
     },
+    "Make one with +, or save a meal from the Diary.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعمل واحدة بـ +، أو احفظ وجبة من اليوميات."
+          }
+        }
+      }
+    },
     "Make recipes in Foods › Recipes.": {
       "localizations": {
         "ar": {
@@ -5781,12 +5671,12 @@
         }
       }
     },
-    "Measure your waist and more every few weeks. They often move when the scale doesn't.": {
+    "Measure your waist and more every few weeks.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قيس وسطك وغيره كل كام أسبوع. ساعات بيتغيروا والميزان ثابت."
+            "value": "قيس وسطك وغيره كل كام أسبوع."
           }
         }
       }
@@ -5977,26 +5867,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "الأكثر تكرارًا"
-          }
-        }
-      }
-    },
-    "Most of it for the fewest calories.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أكتر كمية بأقل سعرات."
-          }
-        }
-      }
-    },
-    "Most of it in one usual serving.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أكتر كمية في الحصة المعتادة."
           }
         }
       }
@@ -7181,6 +7051,16 @@
         }
       }
     },
+    "Paste a link to a recipe page.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصق رابط صفحة وصفة."
+          }
+        }
+      }
+    },
     "Paste the ingredients instead": {
       "localizations": {
         "ar": {
@@ -7311,22 +7191,12 @@
         }
       }
     },
-    "Photos show changes the scale misses. They stay on this iPhone and go into your backups.": {
+    "Photos stay on this iPhone and go into your backups.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الصور بتبيّن تغييرات الميزان مش بيشوفها. بتفضل على الآيفون ده وبتدخل في النسخ الاحتياطية."
-          }
-        }
-      }
-    },
-    "Pick one day or several. Days still to come get them as planned, to tick off when you eat them.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اختار يوم أو كذا يوم. الأيام الجاية بتتضاف فيها متخططة، وتعلّم عليها لما تاكلها."
+            "value": "الصور بتفضل على الآيفون ده وبتدخل في النسخ الاحتياطية."
           }
         }
       }
@@ -7797,22 +7667,12 @@
         }
       }
     },
-    "Recognised on this iPhone. Check the amounts: a photo can't weigh food.": {
+    "Recommended for you: %@.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تم التعرّف على هذا الآيفون. راجع الكميات: الصورة لا تزن الطعام."
-          }
-        }
-      }
-    },
-    "Recommended for you: %@. Leave a box empty for no minimum or no maximum.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المناسب ليك: %@. سيب الخانة فاضية لو مش عايز حد أدنى أو أقصى."
+            "value": "المناسب ليك: %@."
           }
         }
       }
@@ -7993,16 +7853,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "أكلات متكررة"
-          }
-        }
-      }
-    },
-    "Repeating foods go in by themselves each day": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الأطعمة المتكرّرة تُضاف تلقائيًا كل يوم"
           }
         }
       }
@@ -8253,16 +8103,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "الأيام المحفوظة تبقى على هذا الآيفون، جاهزة لإضافتها لأي يوم."
-          }
-        }
-      }
-    },
-    "Saved days sync with your account, ready to add to any day.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الأيام المحفوظة تتزامن مع حسابك، جاهزة لإضافتها لأي يوم."
           }
         }
       }
@@ -8733,16 +8573,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "اظهر كلمة السر"
-          }
-        }
-      }
-    },
-    "Shows today's calories left on the Lock Screen and in the Dynamic Island, and updates as you log. For widgets, touch and hold your Home Screen and tap Edit.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يعرض السعرات المتبقية اليوم على شاشة القفل وفي الجزيرة التفاعلية، ويتحدّث كلما سجّلت. لإضافة الأدوات، المس الشاشة الرئيسية مطوّلًا ثم اضغط تعديل."
           }
         }
       }
@@ -9267,16 +9097,6 @@
         }
       }
     },
-    "Tap + to put a day in your diary. Tap a day to change it, or swipe right to put it on today.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "دوس + عشان تحط اليوم في اليوميات. دوس على يوم عشان تغيّره، أو اسحبه يمين عشان تحطه النهارده."
-          }
-        }
-      }
-    },
     "Tap a food in your Diary and choose Repeat to have it added for you, like your morning coffee.": {
       "localizations": {
         "ar": {
@@ -9287,52 +9107,12 @@
         }
       }
     },
-    "Tap a food to change it, swipe to remove, or add another. For this day only.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اضغط على طعام لتغييره، واسحب لإزالته، أو أضف غيره. لهذا اليوم فقط."
-          }
-        }
-      }
-    },
-    "Tap a food to change its amount, or swipe to remove it.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اضغط على أكلة عشان تغيّر كميتها، أو اسحبها عشان تشيلها."
-          }
-        }
-      }
-    },
-    "Tap a food to change its amount, swipe to remove it, or hold and drag to reorder.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اضغط على أكلة عشان تغيّر كميتها، اسحبها عشان تشيلها، أو دوس عليها كتير واسحبها عشان ترتّب."
-          }
-        }
-      }
-    },
     "Tap a food to change its amount, swipe to remove it. Logging the meal adds each food to your diary.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "اضغط على طعام لتغيير كميته، واسحب لإزالته. تسجيل الوجبة يضيف كل طعام إلى يومياتك."
-          }
-        }
-      }
-    },
-    "Tap an ingredient to change it, swipe to remove. For this day only.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اضغط على مكوّن لتغييره، واسحب لإزالته. لهذا اليوم فقط."
           }
         }
       }
@@ -9487,22 +9267,12 @@
         }
       }
     },
-    "The minimum comes from your plan, so it moves with your goal. Change it in Plan. You can set a maximum here.": {
+    "The minimum comes from your plan.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الحد الأدنى جاي من خطتك، فبيتغير مع هدفك. غيّره من الخطة. تقدر تحط حد أقصى هنا."
-          }
-        }
-      }
-    },
-    "The richest everyday foods, per serving or per 100 kcal": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أغنى الأكلات اليومية، لكل حصة أو لكل ١٠٠ سعرة"
+            "value": "الحد الأدنى جاي من خطتك."
           }
         }
       }
@@ -9533,16 +9303,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "دي للآيفون ده بس."
-          }
-        }
-      }
-    },
-    "These are for this iPhone only. Sounds: a soft tick when you log, a chime when you hit a target.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذه لهذا الآيفون فقط. الأصوات: نقرة خفيفة عند التسجيل، ورنّة عند بلوغ الهدف."
           }
         }
       }
@@ -9727,12 +9487,12 @@
         }
       }
     },
-    "Three files: your weigh-ins, your daily totals, and every food you logged. They open in Numbers, Excel or Google Sheets.": {
+    "Three files: your weigh-ins, your daily totals and every food you logged.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تلات ملفات: وزناتك، ومجموع كل يوم، وكل أكلة سجلتها. بيتفتحوا في Numbers أو Excel أو Google Sheets."
+            "value": "تلات ملفات: وزناتك، ومجموع كل يوم، وكل أكلة سجلتها."
           }
         }
       }
@@ -9843,6 +9603,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اليوم"
+          }
+        }
+      }
+    },
+    "Today's calories left, on the Lock Screen and in the Dynamic Island.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السعرات الباقية النهارده، على شاشة القفل وفي الجزيرة التفاعلية."
           }
         }
       }
@@ -10517,12 +10287,12 @@
         }
       }
     },
-    "Weigh-ins from your smart scale and your average steps. Once connected, new ones come in by themselves when you open Setpoint.": {
+    "Weigh-ins from your smart scale, and your average steps.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أوزانك من الميزان الذكي ومتوسط خطواتك. بعد ما توصّله، الجديد بيدخل لوحده لما تفتح Setpoint."
+            "value": "أوزانك من الميزان الذكي، ومتوسط خطواتك."
           }
         }
       }

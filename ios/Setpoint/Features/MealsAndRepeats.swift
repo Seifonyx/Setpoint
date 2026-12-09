@@ -75,7 +75,7 @@ struct RepeatingView: View {
                 week
                 if repeats.isEmpty {
                     EmptyState(art: .repeating, title: "Nothing repeats yet",
-                               message: "Add the foods you have most days, like your morning coffee or the same lunch. They go into your diary by themselves on the days you choose.",
+                               message: "Foods you have most days go into your diary by themselves, on the days you pick.",
                                action: (title: "Add a repeating food", run: { picking = true }))
                         .brandCard()
                 }
@@ -107,8 +107,9 @@ struct RepeatingView: View {
         return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Your week").font(Brand.display(20, .bold))
-                Text(avg > 0 ? LocalizedStringKey("About \(Fmt.kcal(avg)) kcal a day goes in by itself") : LocalizedStringKey("Repeating foods go in by themselves each day"))
-                    .font(.brand(.subheadline)).foregroundStyle(Brand.ink2)
+                if avg > 0 {
+                    Text("About \(Fmt.kcal(avg)) kcal a day goes in by itself").font(.brand(.subheadline)).foregroundStyle(Brand.ink2)
+                }
             }
             HStack(alignment: .bottom, spacing: 8) {
                 ForEach(order, id: \.self) { d in

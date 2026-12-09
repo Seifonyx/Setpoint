@@ -64,7 +64,6 @@ struct DayEditor: View {
                     } header: { Text(m.name) }
                 }
                 if loading { Section { SkeletonRows(count: 3) } }
-                Section {} footer: { Text("Tap a food to change its amount, or swipe to remove it.") }
                 if day != nil {
                     Section {
                         Button { Task { await addToDiary() } } label: { Label("Add to diary", systemImage: "calendar.badge.plus") }

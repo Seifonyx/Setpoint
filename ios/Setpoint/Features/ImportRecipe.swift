@@ -89,7 +89,7 @@ struct ImportRecipeSheet: View {
                 .disabled(link.trimmingCharacters(in: .whitespaces).isEmpty || working)
             } footer: {
                 if let error { Text(error).foregroundStyle(Brand.danger) }
-                else { Text("Copy the link from the recipe's page. Setpoint reads its ingredients and finds each one; you check them before saving.") }
+                else { Text("Paste a link to a recipe page.") }
             }
             Section {
                 Button("Paste the ingredients instead", systemImage: "list.bullet") { withAnimation { pasting = true; error = nil } }
@@ -161,7 +161,7 @@ struct ImportRecipeSheet: View {
             Text("\(n) of \(rows.count) ingredients")
         } footer: {
             let k = rows.filter { $0.on }.reduce(0) { $0 + $1.kcal }
-            Text("About \(Fmt.kcal(k / Double(max(servings, 1)))) kcal a serving. Tap an ingredient to swap it for another food.")
+            Text("About \(Fmt.kcal(k / Double(max(servings, 1)))) kcal a serving.")
         }
     }
 

@@ -125,7 +125,7 @@ struct DayScoreSheet: View {
                             Text(p.note).font(.brand(.caption)).foregroundStyle(.secondary)
                         }
                     }
-                } footer: { Text("Closer to your calories and macros scores higher. It's a guide, not a grade on you.") }
+                } footer: { Text("Closer to your calories and macros scores higher.") }
             }
             .brandList()
             .navigationTitle("Day score")

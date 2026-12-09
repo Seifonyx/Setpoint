@@ -206,7 +206,7 @@ struct FoodDetailSheet: View {
                 Label("Add a food", systemImage: "plus.circle.fill").foregroundStyle(Brand.green).fontWeight(.semibold)
             }
             .accessibilityIdentifier("meal-add-food")
-        } header: { Text("In this meal") } footer: { Text("Tap a food to change it, swipe to remove, or add another. For this day only.") }
+        } header: { Text("In this meal") } footer: { Text("For this day only.") }
     }
 
     /// The food chosen in the picker goes into the meal, then its amount opens so you can set how much.
@@ -236,7 +236,7 @@ struct FoodDetailSheet: View {
                 Button("Use the saved recipe", systemImage: "arrow.uturn.backward") { resetRecipe = true; recipeEdited = false; Task { await loadRecipe(saved: true) } }
                     
             }
-        } header: { Text("Ingredients") } footer: { Text("Tap an ingredient to change it, swipe to remove. For this day only.") }
+        } header: { Text("Ingredients") } footer: { Text("For this day only.") }
     }
 
     /// Vitamins, minerals and fiber in this amount, as a share of your daily targets (most covered first).

@@ -104,7 +104,7 @@ struct PlateSheet: View {
                             .opacity(f.on ? 1 : 0.55)
                         }
                     } header: { Text("On your plate") } footer: {
-                        Text("Recognised on this iPhone. Check the amounts: a photo can't weigh food.")
+                        Text("Check the amounts: a photo can't weigh food.")
                     }
                 }
                 Section {

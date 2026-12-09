@@ -15,7 +15,7 @@ struct ExportView: View {
                     Text("Last 30 days").tag(30); Text("Last 90 days").tag(90); Text("Last year").tag(365); Text("Everything").tag(0)
                 }
             } footer: {
-                Text("Three files: your weigh-ins, your daily totals, and every food you logged. They open in Numbers, Excel or Google Sheets.")
+                Text("Three files: your weigh-ins, your daily totals and every food you logged.")
             }
             Section {
                 if files.isEmpty {

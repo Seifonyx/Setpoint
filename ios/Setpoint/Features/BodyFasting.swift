@@ -108,7 +108,7 @@ struct BodySection: View {
     var body: some View {
         let ms = rows
         Section {
-            if ms.isEmpty { Text("Measure your waist and more every few weeks. They often move when the scale doesn't.").foregroundStyle(.secondary) }
+            if ms.isEmpty { Text("Measure your waist and more every few weeks.").foregroundStyle(.secondary) }
             ForEach(Self.parts, id: \.0) { key, name in
                 let vals = ms.compactMap { m in m[key]?.number.map { (m["date"]?.string ?? "", $0) } }
                 if let last = vals.last {

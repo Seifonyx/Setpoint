@@ -36,7 +36,7 @@ struct WeightSheet: View {
                 Section {
                     Toggle("Exclude from trend", isOn: $excluded)
                 } footer: {
-                    Text("For bloating, a salty meal or travel. It stays in your history.")
+                    Text("It stays in your history.")
                 }
                 if store.entry(day) != nil {
                     Section {
@@ -161,7 +161,7 @@ struct CopyDaySheet: View {
                     MultiDatePicker("Copy to", selection: $days)
                         .tint(Brand.green)
                 } footer: {
-                    Text("Pick one day or several. Days still to come get them as planned, to tick off when you eat them.")
+                    Text("Days still to come get them as planned.")
                 }
             }
             .brandList()

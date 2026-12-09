@@ -71,7 +71,7 @@ struct UpdateBanner: View {
             Image(systemName: "arrow.down.circle.fill").font(.brand(.title3)).foregroundStyle(Brand.green)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Update available").font(.brand(.subheadline, .semibold))
-                Text("Build \(build) is ready. Tap Update to install it with AltStore.")
+                Text("Build \(build) is ready.")
                     .font(.brand(.subheadline)).foregroundStyle(.secondary)
                 HStack(spacing: 10) {
                     Button("Update") { UpdateCheck.shared.install() }

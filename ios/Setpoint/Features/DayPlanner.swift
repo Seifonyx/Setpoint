@@ -32,19 +32,10 @@ struct DayPlannerView: View {
                 if let p = shown {
                     summary(p)
                     if savedDay == nil {
-                        Toggle(isOn: $mine) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Learn from my logs").font(.brand(.body, .semibold))
-                                Text("Leans towards the foods you eat, at your usual amounts").font(.brand(.footnote)).foregroundStyle(Brand.ink2)
-                            }
-                        }
-                        
-                        .brandCard(padding: 14)
+                        Toggle(isOn: $mine) { Text("Learn from my logs").font(.brand(.body, .semibold)) }
+                            .brandCard(padding: 14)
                     }
                     VStack(spacing: 14) { ForEach(p.meals) { m in timelineRow(m) } } // the day, as a timeline
-                    Text(savedDay == nil ? "A starting point from your targets. Everything goes in as planned, so you can swap foods and tick them off as you eat."
-                         : "Everything goes in as planned, so you can tick foods off as you eat.")
-                        .font(.brand(.footnote)).foregroundStyle(Brand.ink2).multilineTextAlignment(.center).padding(.horizontal, 12)
                 } else if target == nil {
                     EmptyState(art: .target, title: "Set your targets first",
                                message: "Setpoint plans a day around your calories, protein, carbs and fat. Set them in You › Plan.").brandCard()
@@ -65,7 +56,7 @@ struct DayPlannerView: View {
             TextField("Name", text: $name)
             Button("Save") { save() }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("Saved days sync with your account, ready to add to any day.") }
+        }
         .task(id: taskKey) { await replan() }
         .sensoryFeedback(.selection, trigger: seeds)
         .sensoryFeedback(.success, trigger: saved) { _, b in b }
@@ -426,7 +417,7 @@ struct SavedDaysView: View {
             if days.isEmpty {
                 Section {
                     EmptyState(icon: "calendar.badge.checkmark", title: "No saved days yet",
-                               message: "Build a day with +, or save one from Plan my day or your Diary (⋯ › Save as a day). Then add it to any day in one go.",
+                               message: "Build one with +, or save one from Plan my day or the Diary.",
                                color: Brand.amber)
                 }
             } else {
@@ -451,9 +442,7 @@ struct SavedDaysView: View {
                                 Button("Delete", systemImage: "trash", role: .destructive) { withAnimation(.snappy) { SavedDays.delete(d.id, store) } }
                             }
                     }
-                } header: { Text("Saved days") } footer: {
-                    Text("Tap + to put a day in your diary. Tap a day to change it, or swipe right to put it on today.")
-                }
+                } header: { Text("Saved days") }
             }
         }
         .brandList()

@@ -448,7 +448,7 @@ struct MealDialogs: ViewModifier {
                         store.saveMeal(n, items: store.items(day).filter { store.mealKey(of: $0) == m.key && !$0.isDailyTotal })
                     }
                 }
-            } message: { Text("Log these foods again in one tap from Add food › Meals.") }
+            } message: { Text("It goes in Foods › Meals.") }
     }
 }
 

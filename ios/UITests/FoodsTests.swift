@@ -11,11 +11,17 @@ final class FoodsCards: UITest {
         app.swipeUp(velocity: .slow); settle(1)
         let tiles = el(app, "tile-repeating").exists && el(app, "tile-planner").exists
         check(tiles, "Foods shows the Repeating and Plan my day tiles")
+        // the cards and tiles are their names, without a line explaining each
+        let filler = ["Done for you", "Cook once", "Foods you often have together", "A whole day of food", "A balanced day"]
+            .filter { app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", $0)).firstMatch.exists }
+        check(filler.isEmpty, "Foods has no explaining lines under its cards and tiles", filler.joined(separator: ", "))
         shot(app, "foods-cards")
         guard tiles else { return }
         el(app, "tile-planner").tap()
         check(app.buttons["Add to diary"].firstMatch.waitForExistence(timeout: 15) && running, "Plan my day opens with Add to diary")
         shot(app, "planner-open")
+        check(!app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'A starting point' OR label BEGINSWITH 'Leans towards'")).firstMatch.exists,
+              "Plan my day has no explaining lines")
         let save = el(app, "planner-save")
         check(save.exists, "Plan my day has Save day beside Add to diary")
         guard save.exists else { return }

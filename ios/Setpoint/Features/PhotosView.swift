@@ -97,7 +97,7 @@ struct PhotosSection: View {
 
     var body: some View {
         Section {
-            if lib.photos.isEmpty { Text("Photos show changes the scale misses. They stay on this iPhone and go into your backups.").foregroundStyle(.secondary) }
+            if lib.photos.isEmpty { Text("Photos stay on this iPhone and go into your backups.").foregroundStyle(.secondary) }
             else {
                 LazyVGrid(columns: cols, spacing: 6) {
                     ForEach(lib.photos) { p in

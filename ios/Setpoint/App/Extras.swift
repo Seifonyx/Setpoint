@@ -173,16 +173,16 @@ struct DeviceSettingsView: View {
                     }
                 })) { TileLabel("Save weigh-ins to Apple Health", "heart.text.square.fill", Brand.danger) }
             } header: { Text("Apple Health") } footer: {
-                Text(healthNote ?? String(localized: "Weigh-ins from your smart scale and your average steps. Once connected, new ones come in by themselves when you open Setpoint."))
+                Text(healthNote ?? String(localized: "Weigh-ins from your smart scale, and your average steps."))
             } }
             Section {
                 Toggle(isOn: $live) { TileLabel("Calories on the Lock Screen", "lock.iphone", Brand.ink2) }
-            } header: { Text("Lock Screen") } footer: { Text("Shows today's calories left on the Lock Screen and in the Dynamic Island, and updates as you log. For widgets, touch and hold your Home Screen and tap Edit.") }
+            } header: { Text("Lock Screen") } footer: { Text("Today's calories left, on the Lock Screen and in the Dynamic Island.") }
             Section {
                 Toggle(isOn: $lock) { TileLabel("Lock with Face ID", "faceid", Brand.green) }
                 Toggle(isOn: $haptics) { TileLabel("Haptics", "iphone.radiowaves.left.and.right", Brand.blue) }
                 Toggle(isOn: $sounds) { TileLabel("Sounds", "speaker.wave.2.fill", Brand.protein) }
-            } header: { Text("This iPhone") } footer: { Text("These are for this iPhone only. Sounds: a soft tick when you log, a chime when you hit a target.") }
+            } header: { Text("This iPhone") } footer: { Text("These are for this iPhone only.") }
             Section {
                 Button(role: .destructive) { confirmErase = true } label: { TileLabel("Erase all data on this iPhone", "trash.fill", Brand.danger).foregroundStyle(Brand.danger) }
                     .confirmationDialog("Erase everything on this iPhone?", isPresented: $confirmErase, titleVisibility: .visible) {
