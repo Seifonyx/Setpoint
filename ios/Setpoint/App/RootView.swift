@@ -20,7 +20,8 @@ struct RootView: View {
     @State private var onboarding = false
     @AppStorage("checkInSeen") private var checkInSeen = ""
     private var weekReady: Bool { checkInSeen != CheckInView.weekKey && store.entries.count >= 3 && CheckInView.due }
-    @State private var launching = !UIAccessibility.isReduceMotionEnabled // the dial draws itself on launch
+    // the dial draws itself on launch (not in UI tests: every test launches the app, and waited for it each time)
+    @State private var launching = !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.arguments.contains("-uitest")
     @State private var shotStory = UserDefaults.standard.string(forKey: "open") == "story"
     @State private var shotTarget = UserDefaults.standard.string(forKey: "open") == "target"
     @State private var tabBar = TabBarState.shared

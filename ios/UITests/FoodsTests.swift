@@ -20,6 +20,49 @@ final class FoodsCards: UITest {
     } }
 }
 
+/// Foods › Saved days works like Meals: the card's New day builds a day (a food in Breakfast, a name, Save) and it's
+/// listed with its calories; tapping it opens it to change. Planning isn't the card's main button any more: Plan my day
+/// sits beside New day and at the top of the list.
+final class SavedDaysBuild: UITest {
+    @MainActor func test() { checks {
+        let a = launch(["-tab", "foods"])
+        let new = a.buttons["New day"].firstMatch
+        check(new.waitForExistence(timeout: 15), "the Saved days card has New day")
+        check(el(a, "saved-days-plan").exists && !a.buttons["Plan a day"].exists, "the card has Plan my day beside it, and no Plan a day")
+        guard new.exists else { return }
+        new.tap()
+        let addB = el(a, "day-add-breakfast")
+        check(addB.waitForExistence(timeout: 8), "New day opens with each meal and Add a food")
+        let save = a.navigationBars.buttons["Save"].firstMatch
+        check(save.exists && !save.isEnabled, "Save waits for a name and a food")
+        guard addB.exists else { return }
+        addB.tap()
+        let pick = el(a, "pick-food")
+        if pick.waitForExistence(timeout: 10) { pick.tap() }
+        check(el(a, "day-food").waitForExistence(timeout: 6), "the picked food is in the day")
+        let name = a.textFields.firstMatch
+        if name.waitForExistence(timeout: 3) { name.tap(); name.typeText("Rest day") }
+        shot(a, "new-day")
+        check(save.isEnabled, "Save is on with a name and a food")
+        save.tap()
+        let card = a.staticTexts["Saved days"].firstMatch
+        check(card.waitForExistence(timeout: 6), "saving goes back to Foods")
+        card.tap()
+        let row = a.staticTexts["Rest day"].firstMatch
+        check(row.waitForExistence(timeout: 6), "Rest day is listed in Saved days")
+        check(el(a, "saved-days-planner").exists, "Plan my day is at the top of Saved days")
+        shot(a, "saved-days")
+        row.tap()
+        check(a.navigationBars["Edit day"].waitForExistence(timeout: 6) && el(a, "day-food").waitForExistence(timeout: 6),
+              "tapping it opens it with its food")
+        a.navigationBars.buttons["Cancel"].firstMatch.tap()
+        let planner = el(a, "saved-days-planner")
+        if planner.waitForExistence(timeout: 5) { planner.tap() }
+        check(a.buttons["Add to diary"].firstMatch.waitForExistence(timeout: 15) && running, "Plan my day opens from Saved days")
+        a.terminate()
+    } }
+}
+
 /// A recipe's ingredients: press, hold and drag the potatoes above the oil.
 final class RecipeReorder: UITest {
     @MainActor func test() { checks {
@@ -30,10 +73,14 @@ final class RecipeReorder: UITest {
         guard oil.exists, potato.exists else { shot(r, "recipe-missing"); return }
         if potato.frame.minY > r.frame.height - 200 { r.swipeUp(velocity: .slow); sleep(1) }
         shot(r, "recipe-0-start")
-        drag(potato, to: oil, dy: 0.0)
-        if y(potato) > y(oil) { note("the drag didn't take: once more"); sleep(2); drag(potato, to: oil, dy: 0.0) }
+        let p = spot(text: "Potato"), o = spot(text: "Sunflower")
+        @MainActor func ys() -> (Int, Int) { let l = look(r); return (l.text("Potato").map { Int($0.midY) } ?? -1, l.text("Sunflower").map { Int($0.midY) } ?? -1) }
+        drag(p, to: o, dy: 0.0)
+        let first = ys()
+        if first.0 > first.1 { note("the drag didn't take: once more"); sleep(1); drag(p, to: o, dy: 0.0) }
         shot(r, "recipe-1-reorder")
-        check(y(potato) >= 0 && y(potato) < y(oil), "dragging the potatoes above the oil", "potato \(y(potato)) oil \(y(oil))")
+        let (py, oy) = ys()
+        check(py >= 0 && py < oy, "dragging the potatoes above the oil", "potato \(py) oil \(oy)")
         r.terminate()
     } }
 }

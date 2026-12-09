@@ -262,7 +262,20 @@
   function dayAsPlanNow(o) {
     var keep = o.ids && o.ids.length ? o.ids : null;
     var list = (state.food[o.date] || []).filter(function (it) { return !isDailyTotal(it) && (!keep || keep.indexOf(it.id) >= 0); });
+    return planOfItems(list, o.date, o.target);
+  }
+  // A day you built yourself (Foods › Saved days › New day): the foods you picked, each with its meal, as a saved day.
+  function dayFromItemsNow(o) {
+    var n = 0;
+    var list = (o.items || []).filter(function (it) { return it && it.name != null; }).map(function (it) {
+      return Object.assign({}, it, { id: it.id || 'b' + (n++) });
+    });
+    return planOfItems(list, o.date || todayISO(), o.target);
+  }
+  // Foods (as logged) grouped into the day's meals, with totals and the vitamins and minerals they cover.
+  function planOfItems(list, date, target) {
     if (!list.length) return null;
+    var o = { date: date, target: target };
     var nt = nutTargets(o.date), goal = {}, have = {};
     MICRO_KEYS.forEach(function (k) { goal[k] = nt[k] && nt[k].goal ? nt[k].goal : null; have[k] = 0; });
     var byMeal = {};

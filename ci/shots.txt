@@ -40,6 +40,9 @@ food-editor-light|light|3|yes|-tab diary -sheet food
 search-light|light|3|yes|-tab diary -sheet add -search chicken
 newfood-dark|dark|3|yes|-tab foods -open newfood
 newmeal-dark|dark|3|yes|-tab foods -open newmeal
+newday-dark|dark|3|yes|-tab foods -open newday
+saveddays-dark|dark|3|yes|-tab foods -open saveddays
+saveddays-dark-ar|dark|3|yes|-tab foods -open saveddays -AppleLanguages "(ar)" -AppleLocale ar_EG
 settings-dark|dark|3|yes|-tab you -open settings
 story-dark|dark|5|yes|-tab diary -open story
 target-dark|dark|3|yes|-tab diary -open target

@@ -106,6 +106,13 @@ actor Engine {
         guard let d = try? JSONSerialization.data(withJSONObject: o), let txt = String(data: d, encoding: .utf8) else { return nil }
         return decode(DayPlanResult.self, "dayAsPlan", [txt])
     }
+    /// A day you built yourself (Foods › Saved days › New day): the foods you picked, each with its "meal", as a saved day.
+    func dayFromItems(_ items: [[String: JSONValue]], date: String, target: DayPlan?) -> DayPlanResult? {
+        var o: [String: JSONValue] = ["date": .string(date), "items": .array(items.map { .object($0) })]
+        if let t = target { o["target"] = .object(["kcal": .number(t.kcal), "p": .number(t.protein), "c": .number(t.carbs), "f": .number(t.fat)]) }
+        guard let s = text(o) else { return nil }
+        return decode(DayPlanResult.self, "dayFromItems", [s])
+    }
     func savedMeals() -> [SavedMeal] { decode([SavedMeal].self, "savedMeals") ?? [] }
     func food(_ id: String, meal: String) -> FoodInfo? { decode(FoodInfo.self, "food", [id, meal]) }
     func macros(_ id: String, qty: Double, unit: String) -> Macros? { decode(Macros.self, "macros", [id, qty, unit]) }

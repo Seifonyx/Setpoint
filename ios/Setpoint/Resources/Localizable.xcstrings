@@ -1141,6 +1141,16 @@
         }
       }
     },
+    "A whole day of food, kept to log again in one go. Build one, or let Plan my day build it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يوم أكل كامل محفوظ، تسجله تاني مرة واحدة. اعمله بنفسك، أو خلّي «خطّط يومي» يعمله."
+          }
+        }
+      }
+    },
     "About %@ kcal a day goes in by itself": {
       "localizations": {
         "ar": {
@@ -1427,6 +1437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "أضف الوزن إن أردت تسجيله بالجرامات أيضًا."
+          }
+        }
+      }
+    },
+    "Add to day": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضيف لليوم"
           }
         }
       }
@@ -2067,6 +2087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "النسخة %lld جاهزة. دوس تحديث وAltStore هينزّلها."
+          }
+        }
+      }
+    },
+    "Build a day with +, or save one from your Diary (⋯ › Save as a day). Then add it to any day in one go.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعمل يوم بـ +، أو احفظ يوم من اليوميات (⋯ › احفظه كيوم). وبعدها ضيفه لأي يوم مرة واحدة."
           }
         }
       }
@@ -3101,12 +3131,32 @@
         }
       }
     },
+    "Delete day": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف اليوم"
+          }
+        }
+      }
+    },
     "Delete meal": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "حذف الوجبة"
+          }
+        }
+      }
+    },
+    "Delete this day?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف اليوم ده؟"
           }
         }
       }
@@ -3427,6 +3477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "عدّل نسخة من الوصفة"
+          }
+        }
+      }
+    },
+    "Edit day": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعديل اليوم"
           }
         }
       }
@@ -5051,6 +5111,16 @@
         }
       }
     },
+    "Let it build a balanced day for your targets, then save it here.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلّيه يعملك يوم متوازن على قد أهدافك، وبعدين احفظه هنا."
+          }
+        }
+      }
+    },
     "Let's go": {
       "localizations": {
         "ar": {
@@ -6117,6 +6187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "الأوزان الجديدة واللي بتعدّلها بتتحفظ في Apple Health."
+          }
+        }
+      }
+    },
+    "New day": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يوم جديد"
           }
         }
       }
@@ -7287,26 +7367,6 @@
         }
       }
     },
-    "Plan a day": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خطّط ليوم"
-          }
-        }
-      }
-    },
-    "Plan a day, or save one from your Diary (⋯ › Save as a day). Then add it to any day in one tap.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خطّط ليوم، أو احفظ يوم من اليوميات (⋯ › احفظه كيوم). وبعدها ضيفه لأي يوم بضغطة واحدة."
-          }
-        }
-      }
-    },
     "Plan my day": {
       "localizations": {
         "ar": {
@@ -7847,16 +7907,6 @@
         }
       }
     },
-    "Rename": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "غيّر الاسم"
-          }
-        }
-      }
-    },
     "Repeat": {
       "localizations": {
         "ar": {
@@ -8163,16 +8213,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "اتحفظ %@ %@ للنهارده."
-          }
-        }
-      }
-    },
-    "Saved %@ · %lld foods": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اتحفظ %1$@ · %2$lld أكلات"
           }
         }
       }
@@ -9197,12 +9237,12 @@
         }
       }
     },
-    "Tap + to put a whole day on today as planned food. Tick foods off as you eat.": {
+    "Tap a day to change it or add it to your diary. Swipe right to put it on today.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "دوس + عشان تحط اليوم كله على النهارده كأكل متخطط، وعلّم عليه وانت بتاكل."
+            "value": "اضغط على يوم عشان تعدّله أو تضيفه لليوميات. اسحبه للشمال عشان تحطه على النهارده."
           }
         }
       }
@@ -9223,6 +9263,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اضغط على طعام لتغييره، واسحب لإزالته، أو أضف غيره. لهذا اليوم فقط."
+          }
+        }
+      }
+    },
+    "Tap a food to change its amount, or swipe to remove it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط على أكلة عشان تغيّر كميتها، أو اسحبها عشان تشيلها."
           }
         }
       }
@@ -10657,16 +10707,6 @@
         }
       }
     },
-    "Whole days you planned and kept, to log again in one go.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أيام كاملة خطّطتها وحفظتها، تسجلها تاني مرة واحدة."
-          }
-        }
-      }
-    },
     "Workouts": {
       "localizations": {
         "ar": {
@@ -11293,6 +11333,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "سم"
+          }
+        }
+      }
+    },
+    "e.g. A training day": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مثلًا: يوم تمرين"
           }
         }
       }

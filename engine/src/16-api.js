@@ -297,6 +297,7 @@
     planDay: function (txt) { return J(planDayNow(JSON.parse(txt))); },
     // A day (or some of its foods) from the Diary as a saved day: opts {date, ids, target: {kcal, p, c, f}}.
     dayAsPlan: function (txt) { return J(dayAsPlanNow(JSON.parse(txt))); },
+    dayFromItems: function (txt) { return J(dayFromItemsNow(JSON.parse(txt))); },
     favorites: function (meal) { return J(state.favs.map(getFood).filter(Boolean).map(function (f) { return row(f, meal); })); },
     myFoods: function (meal) { return J(state.myFoods.map(customFood).map(function (f) { return row(f, meal); })); },
     recipes: function (meal) { return J(state.recipes.map(recipeFood).filter(Boolean).map(function (f) { return row(f, meal); })); },

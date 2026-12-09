@@ -49,10 +49,11 @@ ios/                      the iPhone app
                           Models (FoodItem, WeighIn, DayPlan…), Format (Day dates, Fmt numbers), JSONValue
   Setpoint/Features/      screens: Diary/ (DiaryView, MealSection, FoodDetailSheet, Sheets), AddFood/ (AddFoodSheet,
                           FoodAmountView, UnitPicker, barcode, label scan, plate photo, voice), Plan/ (PlanView,
-                          PlanSheets, PlanOptions, GuestPlanView), FoodsView, DayPlanner, MealsAndRepeats,
-                          MealEditor, RecipeEditor, ImportRecipe, ProgressScreen, BodyFasting, PhotosView, YouView,
-                          AccountView, AuthFlow, Onboarding, Coaching, WeekStory, WeekAndAchievements, Ramadan,
-                          TargetsView, TargetExplainer, NutrientsView, Duplicates, ExportView, LegalView
+                          PlanSheets, PlanOptions, GuestPlanView), FoodsView, DayPlanner (Plan my day, Saved days),
+                          DayEditor (build a saved day), MealsAndRepeats, MealEditor, RecipeEditor, ImportRecipe,
+                          ProgressScreen, BodyFasting, PhotosView, YouView, AccountView, AuthFlow, Onboarding, Coaching,
+                          WeekStory, WeekAndAchievements, Ramadan, TargetsView, TargetExplainer, NutrientsView,
+                          Duplicates, ExportView, LegalView
   Setpoint/Shared/        code shared with the widget extension (WidgetShared, QuickActions)
   Setpoint/Resources/     Localizable.xcstrings, Demo.json (screenshot data), Legal.json, Fonts, Sounds, assets.
                           engine.js and foods.json here are build outputs (gitignored)
@@ -163,6 +164,10 @@ today hold planned food only. Planned food counts toward a day only on days stil
   ⋯ menu (Select, Refeed day, Training day, Plan tomorrow like today, Copy this day, Save as a day, Share day),
   undo banner. Planned foods show a tick circle.
 - Plan (from You): target, macros, goal and pace, expenditure, training days, flexible week, Ramadan, Someone else.
+- Foods: cards for My foods, Recipes, Meals and Saved days, each with its New button. Saved days is a list like Meals:
+  New day (`DayEditor`) builds one meal by meal, tapping one opens it to change or add to the diary, swiping right puts
+  it on today. Planning isn't its main button: Plan my day sits beside New day and at the top of the list. A saved day
+  is a `DayPlanResult` in `ios.savedDays`; the engine's `dayFromItems` / `dayAsPlan` turn foods into one.
 
 ### Other parts
 - Widgets and Live Activity: `App/WidgetBridge.swift` writes today's summary to the shared app group; water added and
@@ -199,6 +204,11 @@ Everything Apple-side runs on GitHub Actions (`.github/workflows/ios.yml`, scrip
   run. A push that changes only the food list runs the engine checks, not the UI tests.
 - Each UI test has 90 s (Xcode rounds up to 2 min) and is run once more if it fails, so a simulator hiccup doesn't
   block a release but a real failure (twice) does. There are no timing tests; one would run alone after the others.
+- Keep tests quick. Every element query (`el`, `y`, `.exists`) makes XCUITest read the whole screen again, 1 to 4 s on
+  the Diary: when you need several places, take one `look(app)` and read them from it, and press by `point(app, frame)`
+  (pressing an element made XCUITest find it again several times per drag; `drag` takes `spot("id")`s). Wait for what
+  you need (`waitForExistence`), not a fixed `settle`/`sleep`: taps and swipes already wait for the app to go idle.
+  `launch` passes `-uitest`, which skips the opening dial animation.
 
 How a run goes (`ci/run.sh` → `ci/ci.sh`, one job on one Mac): engine build and checks, XcodeGen (pinned, cached), the
 simulator build, the simulator booted (then the iPhone build starts in the background, at low priority: compiling

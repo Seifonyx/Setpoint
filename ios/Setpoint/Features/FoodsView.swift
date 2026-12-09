@@ -307,6 +307,8 @@ struct FoodsView: View {
     @State private var newFood = false
     @State private var newRecipe = false
     @State private var newMeal = false
+    @State private var newDay = false
+    @State private var openSaved = false            // build-server screenshots
     @State private var importing = UserDefaults.standard.string(forKey: "open") == "importrecipe" // build-server screenshots
     @State private var imported: Imported?
     struct Imported: Identifiable { let id = UUID(); let recipe: [String: JSONValue] }
@@ -331,8 +333,9 @@ struct FoodsView: View {
                          "Foods you often have together, logged in one tap.",
                          count("meals"), make: "New meal") { newMeal = true }
                     card(.savedDays, "calendar.badge.checkmark", Brand.amber, "Saved days",
-                         "Whole days you planned and kept, to log again in one go.",
-                         store.ios("savedDays")?.array?.count ?? 0, make: "Plan a day") { openPlanner = true }
+                         "A whole day of food, kept to log again in one go. Build one, or let Plan my day build it.",
+                         store.ios("savedDays")?.array?.count ?? 0, make: "New day",
+                         also: ("Plan my day", "calendar.day.timeline.left", { openPlanner = true })) { newDay = true }
                     tools
                 }
                 .padding(.horizontal, 16)
@@ -352,6 +355,7 @@ struct FoodsView: View {
             .navigationDestination(isPresented: $openRepeating) { RepeatingView() }
             .navigationDestination(item: $shotList) { FoodLists(kind: $0) }
             .navigationDestination(isPresented: $openDups) { DuplicatesView() }
+            .navigationDestination(isPresented: $openSaved) { SavedDaysView() }
             .sheet(isPresented: $newFood) { CustomFoodSheet(food: nil) }
             .sheet(isPresented: $newRecipe) { RecipeEditor(recipe: nil) }
             // imported: the import sheet closes, then the recipe opens in the editor to save
@@ -360,12 +364,13 @@ struct FoodsView: View {
             }
             .sheet(item: $imported) { RecipeEditor(recipe: $0.recipe) }
             .sheet(isPresented: $newMeal) { MealEditor(meal: nil) }
-            .task { // build-server screenshots: -open planner / repeating / recipe / mine / dups / newfood / newmeal
+            .sheet(isPresented: $newDay) { DayEditor(day: nil) }
+            .task { // build-server screenshots: -open planner / repeating / recipe / mine / dups / newfood / newmeal / newday / saveddays
                 SavedDays.moveOld(store)
                 let o = UserDefaults.standard.string(forKey: "open")
                 openPlanner = o == "planner"; openRepeating = o == "repeating"
                 shotList = o == "recipe" ? .recipes : o == "mine" ? .mine : nil
-                newFood = o == "newfood"; newMeal = o == "newmeal"; openDups = o == "dups"
+                newFood = o == "newfood"; newMeal = o == "newmeal"; newDay = o == "newday"; openDups = o == "dups"; openSaved = o == "saveddays"
             }
         }
     }
@@ -401,14 +406,14 @@ struct FoodsView: View {
                 }
                 .buttonStyle(.plain)
                 if let also {
-                    // a second way in (Import a recipe): the same shape, quieter
+                    // a second way in (Import a recipe, Plan my day): the same shape, quieter
                     Button(action: also.2) {
                         Label(also.0, systemImage: also.1).font(.brand(.subheadline, .semibold)).foregroundStyle(Brand.ink)
                             .padding(.horizontal, 16).padding(.vertical, 9)
                             .overlay(Capsule().strokeBorder(Brand.line, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityIdentifier("import-recipe")
+                    .accessibilityIdentifier(route == .savedDays ? "saved-days-plan" : "import-recipe")
                 }
             }
             .padding(.leading, 42)
