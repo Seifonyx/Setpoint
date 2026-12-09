@@ -197,20 +197,13 @@ final class RefeedDay: UITest {
 }
 
 /// A logged meal (yesterday's Yogurt bowl): changing a food's amount updates the total (1 → 2 bananas once kept the old
-/// total), Add a food puts another food in, and the Diary shows the new total after saving.
+/// total), and the Diary shows the new total after saving. (Adding a food is MealAddFood: together they ran past the 2
+/// minutes a test has on a slow build-server Mac.)
 final class MealAmountChange: UITest {
     @MainActor func test() { checks {
         let ml = launch(["-tab", "diary"])
-        @MainActor func kcal() -> Int { Int((label(el(ml, "detail-kcal")) ?? "").filter(\.isNumber)) ?? -1 }
-        let back = ml.buttons["Previous day"].firstMatch
-        if back.waitForExistence(timeout: 15) { back.tap(); settle(1) }
-        let bowl = el(ml, "food-m1")
-        for _ in 0..<3 where !(bowl.exists && bowl.isHittable) { ml.swipeUp(velocity: .slow); sleep(1) }
-        check(bowl.exists && bowl.isHittable, "yesterday's Yogurt bowl is in the Diary")
-        guard bowl.exists && bowl.isHittable else { shot(ml, "meal-missing"); return }
-        bowl.tap()
-        _ = el(ml, "detail-kcal").waitForExistence(timeout: 5); settle(1)
-        let k0 = kcal()
+        guard openYogurtBowl(ml) else { return }
+        let old = label(el(ml, "detail-kcal")) ?? "", k0 = mealKcal(ml)
         let banana = el(ml, "meal-part-Banana")
         if banana.waitForExistence(timeout: 5) {
             banana.tap()
@@ -218,14 +211,31 @@ final class MealAmountChange: UITest {
             if amount.waitForExistence(timeout: 5) {
                 amount.tap()
                 amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "2")
-                settle(1); ml.buttons["Done"].firstMatch.tap(); settle(2)
+                ml.buttons["Done"].firstMatch.tap()
+                waitForChange(el(ml, "detail-kcal"), from: old, timeout: 5)
             }
         }
-        let k1 = kcal()
+        let k1 = mealKcal(ml)
         // 1 → 2 medium bananas: about 105 more (the unit stays "medium"; it once jumped to "cup, mashed")
         check((k0 + 95...k0 + 115).contains(k1), "1 → 2 bananas raises the meal's total by about 105", "\(k0) → \(k1) kcal")
+        shot(ml, "meal-adjust")
+        ml.buttons["Save"].firstMatch.tap()
+        _ = el(ml, "detail-kcal").waitForNonExistence(timeout: 5) // the meal closes, then the Diary row
+        let shown = ml.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", String(k1))).firstMatch.waitForExistence(timeout: 5)
+        check(shown && running, "the Diary shows the meal's new total after saving", "row: \(label(el(ml, "food-m1")) ?? "")")
+        shot(ml, "meal-saved")
+        ml.terminate()
+    } }
+}
+
+/// The same meal: Add a food puts another food in, with its calories in the total.
+final class MealAddFood: UITest {
+    @MainActor func test() { checks {
+        let ml = launch(["-tab", "diary"])
+        guard openYogurtBowl(ml) else { return }
+        let old = label(el(ml, "detail-kcal")) ?? "", k0 = mealKcal(ml)
         let add = el(ml, "meal-add-food")
-        for _ in 0..<2 where !(add.exists && add.isHittable) { ml.swipeUp(velocity: .slow); settle(1) }
+        for _ in 0..<2 where !(add.exists && add.isHittable) { ml.swipeUp(velocity: .slow) }
         if add.exists && add.isHittable {
             add.tap()
             let search = ml.searchFields.firstMatch
@@ -233,19 +243,36 @@ final class MealAmountChange: UITest {
             let pick = el(ml, "pick-food")
             if pick.waitForExistence(timeout: 8) {
                 pick.tap()
-                if el(ml, "part-amount").waitForExistence(timeout: 5) { settle(1); ml.buttons["Done"].firstMatch.tap(); settle(2) }
+                if el(ml, "part-amount").waitForExistence(timeout: 5) {
+                    ml.buttons["Done"].firstMatch.tap()
+                    waitForChange(el(ml, "detail-kcal"), from: old, timeout: 5)
+                }
             }
         }
-        let k2 = kcal()
-        let parts = ml.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'meal-part-'")).count
-        check(parts >= 3 && k2 > k1, "Add a food puts a third food in and its calories in the total", "\(parts) foods, \(k2) kcal")
-        shot(ml, "meal-adjust")
-        ml.buttons["Save"].firstMatch.tap(); settle(2)
-        let shown = ml.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", String(k2))).firstMatch.exists
-        check(shown && running, "the Diary shows the meal's new total after saving", "row: \(label(el(ml, "food-m1")) ?? "")")
-        shot(ml, "meal-saved")
+        let k1 = mealKcal(ml)
+        let parts = look(ml).items.filter { $0.id.hasPrefix("meal-part-") }.count
+        check(parts >= 3 && k1 > k0, "Add a food puts a third food in and its calories in the total", "\(parts) foods, \(k0) → \(k1) kcal")
+        shot(ml, "meal-add-food")
         ml.terminate()
     } }
+}
+
+extension UITest {
+    /// Yesterday's Yogurt bowl (a meal logged as one entry), opened. False (and a failed check) if it never showed.
+    @MainActor func openYogurtBowl(_ ml: XCUIApplication) -> Bool {
+        let back = ml.buttons["Previous day"].firstMatch
+        if back.waitForExistence(timeout: 15) { back.tap() }
+        let bowl = el(ml, "food-m1")
+        _ = bowl.waitForExistence(timeout: 5)
+        for _ in 0..<3 where !(bowl.exists && bowl.isHittable) { ml.swipeUp(velocity: .slow) }
+        check(bowl.exists && bowl.isHittable, "yesterday's Yogurt bowl is in the Diary")
+        guard bowl.exists && bowl.isHittable else { shot(ml, "meal-missing"); return false }
+        bowl.tap()
+        _ = el(ml, "detail-kcal").waitForExistence(timeout: 8); settle(1)
+        return true
+    }
+    /// The open meal's total calories.
+    @MainActor func mealKcal(_ ml: XCUIApplication) -> Int { Int((label(el(ml, "detail-kcal")) ?? "").filter(\.isNumber)) ?? -1 }
 }
 
 /// Tapping the tab you're on goes back (the Diary to today, You to its main screen); the middle + opens Add food. Also
