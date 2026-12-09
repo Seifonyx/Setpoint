@@ -45,8 +45,8 @@ final class SavedDaysBuild: UITest {
         let a = launch(["-tab", "foods"])
         let new = a.buttons["New day"].firstMatch
         check(new.waitForExistence(timeout: 15), "the Saved days card has New day")
-        check(!a.buttons["Plan a day"].exists && !a.buttons.containing(NSPredicate(format: "label == 'Plan my day'")).firstMatch.exists,
-              "the card has only New day, no Plan my day")
+        // (the Plan my day tile further down is its own way in, so look for the card's old button by its id)
+        check(!a.buttons["Plan a day"].exists && !el(a, "saved-days-plan").exists, "the card has only New day, no Plan my day")
         guard new.exists else { return }
         new.tap()
         let addB = el(a, "day-add-breakfast")
