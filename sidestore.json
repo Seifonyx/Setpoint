@@ -22,12 +22,12 @@
       ],
       "versions": [
         {
-          "version": "0.1.392",
-          "buildVersion": "392",
-          "date": "2026-12-09T15:42:53Z",
-          "localizedDescription": "Build 392.",
+          "version": "0.1.395",
+          "buildVersion": "395",
+          "date": "2026-12-09T19:57:30Z",
+          "localizedDescription": "Build 395.",
           "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/ios-latest/Setpoint.ipa",
-          "size": 11932321,
+          "size": 11930119,
           "minOSVersion": "26.0"
         }
       ],
