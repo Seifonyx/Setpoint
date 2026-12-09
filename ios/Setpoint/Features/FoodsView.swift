@@ -333,9 +333,8 @@ struct FoodsView: View {
                          "Foods you often have together, logged in one tap.",
                          count("meals"), make: "New meal") { newMeal = true }
                     card(.savedDays, "calendar.badge.checkmark", Brand.amber, "Saved days",
-                         "A whole day of food, kept to log again in one go. Build one, or let Plan my day build it.",
-                         store.ios("savedDays")?.array?.count ?? 0, make: "New day",
-                         also: ("Plan my day", "calendar.day.timeline.left", { openPlanner = true })) { newDay = true }
+                         "A whole day of food, kept to log again in one go. Build one here, or save one from Plan my day.",
+                         store.ios("savedDays")?.array?.count ?? 0, make: "New day") { newDay = true }
                     tools
                 }
                 .padding(.horizontal, 16)
@@ -406,14 +405,14 @@ struct FoodsView: View {
                 }
                 .buttonStyle(.plain)
                 if let also {
-                    // a second way in (Import a recipe, Plan my day): the same shape, quieter
+                    // a second way in (Import a recipe): the same shape, quieter
                     Button(action: also.2) {
                         Label(also.0, systemImage: also.1).font(.brand(.subheadline, .semibold)).foregroundStyle(Brand.ink)
                             .padding(.horizontal, 16).padding(.vertical, 9)
                             .overlay(Capsule().strokeBorder(Brand.line, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityIdentifier(route == .savedDays ? "saved-days-plan" : "import-recipe")
+                    .accessibilityIdentifier("import-recipe")
                 }
             }
             .padding(.leading, 42)

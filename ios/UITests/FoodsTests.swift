@@ -2,7 +2,8 @@ import XCTest
 
 // The Foods tab and Plan › Someone else, on demo data. One test per class (UITest.swift says why).
 
-/// Foods shows the Saved days card and the two tiles (Repeating, Plan my day), and Plan my day opens from its tile.
+/// Foods shows the Saved days card and the two tiles (Repeating, Plan my day). Plan my day opens from its tile, and
+/// its Save day button keeps the day in Saved days.
 final class FoodsCards: UITest {
     @MainActor func test() { checks {
         let app = launch(["-tab", "foods"])
@@ -14,21 +15,38 @@ final class FoodsCards: UITest {
         guard tiles else { return }
         el(app, "tile-planner").tap()
         check(app.buttons["Add to diary"].firstMatch.waitForExistence(timeout: 15) && running, "Plan my day opens with Add to diary")
-        settle(1)
         shot(app, "planner-open")
+        let save = el(app, "planner-save")
+        check(save.exists, "Plan my day has Save day beside Add to diary")
+        guard save.exists else { return }
+        // it turns on once the day is planned
+        _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: save)], timeout: 10)
+        save.tap()
+        let name = app.alerts.textFields.firstMatch
+        check(name.waitForExistence(timeout: 5), "Save day asks for a name")
+        guard name.exists else { return }
+        name.tap(); name.typeText("Planned day")
+        app.alerts.buttons["Save"].firstMatch.tap()
+        check(el(app, "planner-saved").waitForExistence(timeout: 5), "it says the day is saved to Saved days")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.swipeDown(velocity: .fast)
+        let card = app.staticTexts["Saved days"].firstMatch
+        if card.waitForExistence(timeout: 5) { card.tap() }
+        check(app.staticTexts["Planned day"].firstMatch.waitForExistence(timeout: 6), "the planned day is listed in Saved days")
         app.terminate()
     } }
 }
 
 /// Foods › Saved days works like Meals: the card's New day builds a day (a food in Breakfast, a name, Save) and it's
-/// listed with its calories; tapping it opens it to change. Planning isn't the card's main button any more: Plan my day
-/// sits beside New day and at the top of the list.
+/// listed with its calories; tapping it opens it to change. Plan my day isn't on the card or in the list (it has its
+/// own Save day).
 final class SavedDaysBuild: UITest {
     @MainActor func test() { checks {
         let a = launch(["-tab", "foods"])
         let new = a.buttons["New day"].firstMatch
         check(new.waitForExistence(timeout: 15), "the Saved days card has New day")
-        check(el(a, "saved-days-plan").exists && !a.buttons["Plan a day"].exists, "the card has Plan my day beside it, and no Plan a day")
+        check(!a.buttons["Plan a day"].exists && !a.buttons.containing(NSPredicate(format: "label == 'Plan my day'")).firstMatch.exists,
+              "the card has only New day, no Plan my day")
         guard new.exists else { return }
         new.tap()
         let addB = el(a, "day-add-breakfast")
@@ -50,15 +68,11 @@ final class SavedDaysBuild: UITest {
         card.tap()
         let row = a.staticTexts["Rest day"].firstMatch
         check(row.waitForExistence(timeout: 6), "Rest day is listed in Saved days")
-        check(el(a, "saved-days-planner").exists, "Plan my day is at the top of Saved days")
+        check(!el(a, "saved-days-planner").exists, "Saved days has no Plan my day row")
         shot(a, "saved-days")
         row.tap()
         check(a.navigationBars["Edit day"].waitForExistence(timeout: 6) && el(a, "day-food").waitForExistence(timeout: 6),
               "tapping it opens it with its food")
-        a.navigationBars.buttons["Cancel"].firstMatch.tap()
-        let planner = el(a, "saved-days-planner")
-        if planner.waitForExistence(timeout: 5) { planner.tap() }
-        check(a.buttons["Add to diary"].firstMatch.waitForExistence(timeout: 15) && running, "Plan my day opens from Saved days")
         a.terminate()
     } }
 }

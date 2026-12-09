@@ -1141,12 +1141,12 @@
         }
       }
     },
-    "A whole day of food, kept to log again in one go. Build one, or let Plan my day build it.": {
+    "A whole day of food, kept to log again in one go. Build one here, or save one from Plan my day.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يوم أكل كامل محفوظ، تسجله تاني مرة واحدة. اعمله بنفسك، أو خلّي «خطّط يومي» يعمله."
+            "value": "يوم أكل كامل محفوظ، تسجله تاني مرة واحدة. اعمله هنا، أو احفظه من «خطّط يومي»."
           }
         }
       }
@@ -2091,12 +2091,12 @@
         }
       }
     },
-    "Build a day with +, or save one from your Diary (⋯ › Save as a day). Then add it to any day in one go.": {
+    "Build a day with +, or save one from Plan my day or your Diary (⋯ › Save as a day). Then add it to any day in one go.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اعمل يوم بـ +، أو احفظ يوم من اليوميات (⋯ › احفظه كيوم). وبعدها ضيفه لأي يوم مرة واحدة."
+            "value": "اعمل يوم بـ +، أو احفظ يوم من «خطّط يومي» أو اليوميات (⋯ › احفظه كيوم). وبعدها ضيفه لأي يوم مرة واحدة."
           }
         }
       }
@@ -5107,16 +5107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "المدة"
-          }
-        }
-      }
-    },
-    "Let it build a balanced day for your targets, then save it here.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خلّيه يعملك يوم متوازن على قد أهدافك، وبعدين احفظه هنا."
           }
         }
       }
@@ -8187,6 +8177,16 @@
         }
       }
     },
+    "Save day": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احفظ اليوم"
+          }
+        }
+      }
+    },
     "Save this day": {
       "localizations": {
         "ar": {
@@ -8263,6 +8263,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اتحفظ في الأطعمة › الأيام المحفوظة"
+          }
+        }
+      }
+    },
+    "Saved to Saved days": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتحفظ في الأيام المحفوظة"
           }
         }
       }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Plan my day: a whole day of food for your targets, from engine/src/15-planner.js. It fills your vitamins and minerals
 /// first, learns from what you log, and keeps it sensible (one protein per meal, meat or fish at most twice a day).
-/// Add it to a day as planned food, or save it to use again.
+/// Add it to a day as planned food, or Save day to keep it in Foods › Saved days.
 struct DayPlannerView: View {
     @Environment(Store.self) private var store
     @AppStorage("plannerMine") private var mine = true
@@ -14,6 +14,7 @@ struct DayPlannerView: View {
     @State private var adding = false
     @State private var naming = false
     @State private var name = ""
+    @State private var saved = false
     /// A saved day you opened (shown as it was saved, not re-planned).
     var savedDay: SavedDay? = nil
 
@@ -57,13 +58,6 @@ struct DayPlannerView: View {
         .paperPage()
         .navigationTitle(savedDay?.name ?? String(localized: "Plan my day"))
         .navigationBarTitleDisplayMode(.large)
-        .toolbar {
-            if savedDay == nil {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save this day", systemImage: "bookmark") { name = ""; naming = true }.disabled(plan == nil)
-                }
-            }
-        }
         .safeAreaInset(edge: .bottom) { bottomBar }
         .hidesTabBar()
         .sheet(isPresented: $adding) { if let p = shown { AddPlanSheet(plan: p) } }
@@ -74,6 +68,18 @@ struct DayPlannerView: View {
         } message: { Text("Saved days sync with your account, ready to add to any day.") }
         .task(id: taskKey) { await replan() }
         .sensoryFeedback(.selection, trigger: seeds)
+        .sensoryFeedback(.success, trigger: saved) { _, b in b }
+        .overlay(alignment: .bottom) {
+            if saved {
+                Label("Saved to Saved days", systemImage: "checkmark.circle.fill")
+                    .font(.brand(.subheadline, .semibold)).foregroundStyle(Brand.ink)
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(.bottom, 74)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .accessibilityIdentifier("planner-saved")
+            }
+        }
     }
 
     // MARK: Pieces
@@ -232,6 +238,14 @@ struct DayPlannerView: View {
                 }
                 .buttonStyle(.glass)
                 .accessibilityLabel(Text("A new day"))
+                // keep this day in Foods › Saved days, to add to any day later
+                Button { name = ""; naming = true } label: {
+                    Label("Save day", systemImage: "bookmark").font(.brand(.subheadline, .semibold)).labelStyle(.titleAndIcon)
+                        .padding(.horizontal, 6).frame(minHeight: 50)
+                }
+                .buttonStyle(.glass)
+                .disabled(plan == nil)
+                .accessibilityIdentifier("planner-save")
             }
             Button { adding = true } label: {
                 Text("Add to diary").font(.brand(.headline)).frame(maxWidth: .infinity, minHeight: 50)
@@ -262,6 +276,11 @@ struct DayPlannerView: View {
         guard let p = plan else { return }
         let n = name.trimmingCharacters(in: .whitespaces)
         SavedDays.add(SavedDay(id: Ids.new(), name: n.isEmpty ? String(localized: "My day") : n, created: Date(), plan: p), store)
+        withAnimation(.snappy) { saved = true }
+        Task {
+            try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-uitest") ? 8 : 2.5))
+            withAnimation(.snappy) { saved = false }
+        }
     }
 }
 
@@ -390,11 +409,10 @@ struct AddPlanSheet: View {
 }
 
 /// Your saved days, from the Foods tab, listed like your meals and recipes: each with its meals and calories. Tap one to
-/// change it (or put it in your diary), swipe right to put it on today, + to build a new one. Plan my day, at the top,
-/// can build one for you; the Diary can save one too (⋯ › Save as a day).
+/// change it (or put it in your diary), swipe right to put it on today, + to build a new one. Plan my day (Save day)
+/// and the Diary (⋯ › Save as a day) can keep one here too.
 struct SavedDaysView: View {
     @Environment(Store.self) private var store
-    @State private var planning = false
     @State private var editing: DayJob?
     @State private var added: Set<String> = []
     struct DayJob: Identifiable { let id = UUID(); let day: SavedDay? }
@@ -402,16 +420,10 @@ struct SavedDaysView: View {
 
     var body: some View {
         List {
-            // the planner builds one for you: one way in, not the main action here
-            Section {
-                Button { planning = true } label: { plannerRow }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("saved-days-planner")
-            }
             if days.isEmpty {
                 Section {
                     EmptyState(icon: "calendar.badge.checkmark", title: "No saved days yet",
-                               message: "Build a day with +, or save one from your Diary (⋯ › Save as a day). Then add it to any day in one go.",
+                               message: "Build a day with +, or save one from Plan my day or your Diary (⋯ › Save as a day). Then add it to any day in one go.",
                                color: Brand.amber)
                 }
             } else {
@@ -443,7 +455,6 @@ struct SavedDaysView: View {
                 Button("New day", systemImage: "plus") { editing = DayJob(day: nil) }.buttonStyle(.glassProminent).tint(Brand.green)
             }
         }
-        .navigationDestination(isPresented: $planning) { DayPlannerView() }
         .sheet(item: $editing) { DayEditor(day: $0.day) }
         .sensoryFeedback(.success, trigger: added.count) { a, b in b > a }
         .overlay(alignment: .bottom) {
@@ -457,23 +468,6 @@ struct SavedDaysView: View {
                     .accessibilityIdentifier("saved-day-added")
             }
         }
-    }
-
-    /// Plan my day, as a row: what it does, and that what it makes can be kept here.
-    private var plannerRow: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "calendar.day.timeline.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(Brand.green)
-                .frame(width: 36, height: 36)
-                .background(Brand.green.opacity(0.14), in: Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Plan my day").font(.brand(.body, .semibold)).foregroundStyle(Brand.ink)
-                Text("Let it build a balanced day for your targets, then save it here.").font(.brand(.footnote)).foregroundStyle(Brand.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.forward").font(.brand(.footnote, .bold)).foregroundStyle(Brand.ink2)
-        }
-        .contentShape(.rect)
     }
 
     /// One day, like a meal in Meals: its icon, its name, the meals it fills, and its calories.

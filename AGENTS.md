@@ -34,7 +34,8 @@ take the idea and the layout, never its colours or style.
 - Food values are never made up: a blank means the label didn't say. Restaurant numbers live in
   `engine/src/06-food-database.js`.
 - The repo is LF-only (`.gitattributes`). Write files with LF endings.
-- Commit or push only when the owner asks. Pushing to `main` can release to the owner's phone (see Build and release).
+- Finish every change end to end without asking: commit it with its test, push it to a `test/<name>` branch, read
+  the run, fix what fails, and once it passes release it to `main` (see Build and release).
 
 ## Repo map
 
@@ -166,7 +167,7 @@ today hold planned food only. Planned food counts toward a day only on days stil
 - Plan (from You): target, macros, goal and pace, expenditure, training days, flexible week, Ramadan, Someone else.
 - Foods: cards for My foods, Recipes, Meals and Saved days, each with its New button. Saved days is a list like Meals:
   New day (`DayEditor`) builds one meal by meal, tapping one opens it to change or add to the diary, swiping right puts
-  it on today. Planning isn't its main button: Plan my day sits beside New day and at the top of the list. A saved day
+  it on today. Plan my day isn't on the card or in the list: it has its own Save day (bottom bar). A saved day
   is a `DayPlanResult` in `ios.savedDays`; the engine's `dayFromItems` / `dayAsPlan` turn foods into one.
 
 ### Other parts
