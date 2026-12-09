@@ -5311,16 +5311,6 @@
         }
       }
     },
-    "Log puts a day in your diary. Tap a day to change it, or swipe right to put it on today.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«سجّل» بيحط اليوم في اليوميات. دوس على يوم عشان تغيّره، أو اسحبه يمين عشان تحطه النهارده."
-          }
-        }
-      }
-    },
     "Log some food to see your averages here.": {
       "localizations": {
         "ar": {
@@ -9273,6 +9263,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "بتتزامن…"
+          }
+        }
+      }
+    },
+    "Tap + to put a day in your diary. Tap a day to change it, or swipe right to put it on today.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوس + عشان تحط اليوم في اليوميات. دوس على يوم عشان تغيّره، أو اسحبه يمين عشان تحطه النهارده."
           }
         }
       }

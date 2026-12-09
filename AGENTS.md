@@ -51,7 +51,7 @@ ios/                      the iPhone app
   Setpoint/Features/      screens: Diary/ (DiaryView, MealSection, FoodDetailSheet, Sheets), AddFood/ (AddFoodSheet,
                           FoodAmountView, UnitPicker, barcode, label scan, plate photo, voice), Plan/ (PlanView,
                           PlanSheets, PlanOptions, GuestPlanView), FoodsView, DayPlanner (Plan my day, Saved days),
-                          DayEditor (build a saved day), MealsAndRepeats, MealEditor, RecipeEditor, ImportRecipe,
+                          DayEditor (build a saved day), LogSheets (log from Foods' lists), MealsAndRepeats, MealEditor, RecipeEditor, ImportRecipe,
                           ProgressScreen, BodyFasting, PhotosView, YouView, AccountView, AuthFlow, Onboarding, Coaching,
                           WeekStory, WeekAndAchievements, Ramadan, TargetsView, TargetExplainer, NutrientsView,
                           Duplicates, ExportView, LegalView
@@ -154,7 +154,8 @@ today hold planned food only. Planned food counts toward a day only on days stil
 ### Screens
 - Tabs: Diary, Progress, **+** (`AppTab.add`: never a tab, it asks the Diary for Add food), Foods, You. The + is a big
   green circle with a white + (white on green, like every green button) and no name (`AddButton` in `App/BrandTabBar.swift`), laid on the bar outside the glass
-  because the glass recolours anything inside it. The + tab has no name in SwiftUI (only the probe's `Add` for
+  because the glass recolours anything inside it. It's placed by the glass (the middle of five equal tabs), never by the
+  system's own + icon, which the system hides for a moment while the highlight slides between tabs. The + tab has no name in SwiftUI (only the probe's `Add` for
   VoiceOver); a name there came back on every tab switch and the + jumped.
 - RootView's body must not read values that change often: it rebuilds the `TabView`, which re-sends the system tab
   bar its items (names came back mid-shrink, icons jumped). The bar's size is watched by `TabBarShrinkerHost`, and
@@ -171,9 +172,12 @@ today hold planned food only. Planned food counts toward a day only on days stil
   ⋯ menu (Select, Refeed day, Training day, Plan tomorrow like today, Copy this day, Save as a day, Share day),
   undo banner. Planned foods show a tick circle.
 - Plan (from You): target, macros, goal and pace, expenditure, training days, flexible week, Ramadan, Someone else.
+- Logging from a list is the round + at the end of the row (`AddRowButton` in `App/Components.swift`): Add food's
+  results, My foods and Recipes (the amount screen), Meals (which meal and day), Saved days (which day). After it, an
+  `AddedNote` says where it went.
 - Foods: cards for My foods, Recipes, Meals and Saved days, each with its New button. Saved days is a list like Meals:
   New day (`DayEditor`) builds one meal by meal, tapping one opens it to change or add to the diary, swiping right puts
-  it on today, and each row's Log button puts it on a day you pick. Plan my day isn't on the card or in the list: it
+  it on today, and each row's round + puts it on a day you pick. Plan my day isn't on the card or in the list: it
   has its own Save day (bottom bar). A saved day
   is a `DayPlanResult` in `ios.savedDays`; the engine's `dayFromItems` / `dayAsPlan` turn foods into one.
 

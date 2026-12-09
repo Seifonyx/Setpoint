@@ -149,7 +149,7 @@ final class SaveDay: UITest {
         if gym.exists { gym.swipeRight() }
         let add = d.buttons["Add to today"].firstMatch
         if add.waitForExistence(timeout: 5) { add.tap() }
-        check(el(d, "saved-day-added").waitForExistence(timeout: 5), "swiping it right adds it to today")
+        check(el(d, "added-note").waitForExistence(timeout: 5), "swiping it right adds it to today")
         shot(d, "saved-day-added")
         d.terminate()
     } }

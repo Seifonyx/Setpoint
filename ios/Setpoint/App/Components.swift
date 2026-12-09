@@ -221,3 +221,40 @@ struct BarIcon: View {
             .contentShape(.rect)
     }
 }
+
+/// The round + at the end of a row that puts that thing in your diary: the same button on Add food's results, your
+/// foods, recipes, meals and saved days (the Diary's meals use a smaller one in their headers).
+struct AddRowButton: View {
+    let label: Text
+    let action: () -> Void
+    init(_ label: Text, action: @escaping () -> Void) { self.label = label; self.action = action }
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "plus").font(.body.weight(.bold)).foregroundStyle(Brand.ink)
+                .frame(width: 34, height: 34).background(Brand.card2, in: Circle())
+                .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(label)
+    }
+}
+
+/// A short note at the bottom of a list after something went into your diary ("Added to today").
+struct AddedNote: ViewModifier {
+    let text: Text?
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if let text {
+                    Label { text } icon: { Image(systemName: "checkmark.circle.fill") }
+                        .font(.brand(.subheadline, .semibold)).foregroundStyle(Brand.ink)
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .glassEffect(.regular, in: .capsule)
+                        .padding(.bottom, 12)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .accessibilityIdentifier("added-note")
+                }
+            }
+            .animation(.snappy, value: text == nil)
+    }
+}

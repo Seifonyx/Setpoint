@@ -11,6 +11,11 @@ struct FoodLists: View {
     struct MealJob: Identifiable { let id = UUID(); let meal: [String: JSONValue]? }
     @State private var favorites: [FoodHit] = []
     @State private var dupGroups = 0
+    // the round + on a row: into the diary without leaving Foods
+    @State private var logFood: LogJob?
+    @State private var logMeal: LogJob?
+    @State private var added: String?               // the day it went on, for the note
+    struct LogJob: Identifiable { let id = UUID(); let ref: String; let name: String }
 
     private var title: LocalizedStringKey {
         switch kind { case .mine: "My foods"; case .recipes: "Recipes"; case .meals: "Meals"; case .favorites: "Favorites" }
@@ -50,16 +55,19 @@ struct FoodLists: View {
                     if mine.isEmpty { Text("Foods you make show up here, like a protein shake or your mum's lasagna.").foregroundStyle(.secondary) }
                     ForEach(mine.indices, id: \.self) { i in
                         let f = mine[i]
-                        Button { editing = EditFood(id: f["id"]?.string ?? "", food: f) } label: {
-                            HStack(spacing: 12) {
-                                FoodIcon(kind: "mine", size: 32)
-                                Text(f["name"]?.string ?? "").font(.brand(.body)).foregroundStyle(Brand.ink).lineLimit(2)
-                                Spacer(minLength: 8)
-                                Text(Fmt.kcal(f["kcal"]?.number ?? 0)).font(Brand.num(18, .semibold)).monospacedDigit().foregroundStyle(Brand.ink2)
+                        HStack(spacing: 8) {
+                            Button { editing = EditFood(id: f["id"]?.string ?? "", food: f) } label: {
+                                HStack(spacing: 12) {
+                                    FoodIcon(kind: "mine", size: 32)
+                                    Text(f["name"]?.string ?? "").font(.brand(.body)).foregroundStyle(Brand.ink).lineLimit(2)
+                                    Spacer(minLength: 8)
+                                    Text(Fmt.kcal(f["kcal"]?.number ?? 0)).font(Brand.num(18, .semibold)).monospacedDigit().foregroundStyle(Brand.ink2)
+                                }
+                                .contentShape(.rect)
                             }
-                            .contentShape(.rect)
+                            .buttonStyle(.plain)
+                            logButton(f, meal: false)
                         }
-                        .tint(.primary)
                         .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { remove("myFoods", id: f["id"]?.string ?? "") }.tint(Brand.danger) }
                     }
                 } header: { Text("My foods") }
@@ -69,19 +77,21 @@ struct FoodLists: View {
                 Section {
                     ForEach(recipes.indices, id: \.self) { i in
                         let r = recipes[i]
-                        Button { recipeEdit = EditFood(id: r["id"]?.string ?? "", food: r) } label: {
-                            HStack(spacing: 12) {
-                                FoodIcon(kind: "recipe")
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(r["name"]?.string ?? "").foregroundStyle(Brand.ink).lineLimit(2)
-                                    Text("\(Int(r["servings"]?.number ?? 1)) servings").font(.brand(.subheadline)).foregroundStyle(Brand.ink2)
+                        HStack(spacing: 8) {
+                            Button { recipeEdit = EditFood(id: r["id"]?.string ?? "", food: r) } label: {
+                                HStack(spacing: 12) {
+                                    FoodIcon(kind: "recipe")
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(r["name"]?.string ?? "").foregroundStyle(Brand.ink).lineLimit(2)
+                                        Text("\(Int(r["servings"]?.number ?? 1)) servings").font(.brand(.subheadline)).foregroundStyle(Brand.ink2)
+                                    }
+                                    Spacer(minLength: 8)
                                 }
-                                Spacer(minLength: 8)
-                                Text("\((r["items"]?.array ?? []).count)").foregroundStyle(.secondary)
+                                .contentShape(.rect)
                             }
-                            .contentShape(.rect)
+                            .buttonStyle(.plain)
+                            logButton(r, meal: false)
                         }
-                        .tint(.primary)
                         .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { remove("recipes", id: r["id"]?.string ?? "") }.tint(Brand.danger) }
                     }
                 } header: { Text("Recipes") }
@@ -98,19 +108,22 @@ struct FoodLists: View {
                     Section {
                         ForEach(meals.indices, id: \.self) { i in
                             let m = meals[i], items = (m["items"]?.array ?? []).compactMap { $0.object }
-                            Button { mealEdit = MealJob(meal: m) } label: {
-                                HStack(spacing: 12) {
-                                    FoodIcon(kind: "meal")
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(m["name"]?.string ?? "").lineLimit(1)
-                                        Text(items.compactMap { $0["name"]?.string }.joined(separator: ", ")).font(.brand(.subheadline)).foregroundStyle(Brand.ink2).lineLimit(1)
+                            HStack(spacing: 8) {
+                                Button { mealEdit = MealJob(meal: m) } label: {
+                                    HStack(spacing: 12) {
+                                        FoodIcon(kind: "meal")
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(m["name"]?.string ?? "").lineLimit(1)
+                                            Text(items.compactMap { $0["name"]?.string }.joined(separator: ", ")).font(.brand(.subheadline)).foregroundStyle(Brand.ink2).lineLimit(1)
+                                        }
+                                        Spacer()
+                                        Text(Fmt.kcal(items.reduce(0) { $0 + ($1["kcal"]?.number ?? 0) })).font(Brand.num(18, .semibold)).monospacedDigit().foregroundStyle(Brand.ink2)
                                     }
-                                    Spacer()
-                                    Text(Fmt.kcal(items.reduce(0) { $0 + ($1["kcal"]?.number ?? 0) })).font(Brand.num(18, .semibold)).monospacedDigit().foregroundStyle(Brand.ink2)
+                                    .contentShape(.rect)
                                 }
-                                .contentShape(.rect)
+                                .buttonStyle(.plain)
+                                logButton(m, meal: true)
                             }
-                            .buttonStyle(.plain)
                             .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { remove("meals", id: m["id"]?.string ?? "") }.tint(Brand.danger) }
                         }
                     }
@@ -154,11 +167,29 @@ struct FoodLists: View {
                 if kind == .favorites { favorites = await store.engineRef.list("favorites", meal: "snacks") }
             }
             .sheet(item: $editing) { e in CustomFoodSheet(food: e.food) }
+            .sheet(item: $logFood) { j in LogFoodSheet(foodID: j.ref) { showAdded(Day.today) } }
+            .sheet(item: $logMeal) { j in LogMealSheet(mealID: j.ref, name: j.name) { showAdded($0) } }
+            .modifier(AddedNote(text: added.map(addedText)))
             .sheet(item: $recipeEdit) { e in RecipeEditor(recipe: e.food) }
             .task { // build-server screenshots: -open recipe opens the first recipe
                 if kind == .recipes, UserDefaults.standard.string(forKey: "open") == "recipe", let r = list("recipes").first { recipeEdit = EditFood(id: r["id"]?.string ?? "", food: r) }
             }
             .sheet(item: $mealEdit) { j in MealEditor(meal: j.meal) }
+        }
+    }
+
+    /// The round + that puts it in your diary (a food or recipe: its amount first; a meal: which meal and day).
+    private func logButton(_ x: [String: JSONValue], meal: Bool) -> some View {
+        let job = LogJob(ref: x["id"]?.string ?? "", name: x["name"]?.string ?? "")
+        return AddRowButton(Text("Log \(job.name)")) { if meal { logMeal = job } else { logFood = job } }
+            .accessibilityIdentifier("log-row")
+    }
+    private func showAdded(_ day: String) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(350)) // once the sheet has gone
+            added = day
+            try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-uitest") ? 8 : 2))
+            added = nil
         }
     }
 }

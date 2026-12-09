@@ -417,7 +417,6 @@ struct AddPlanSheet: View {
 struct SavedDaysView: View {
     @Environment(Store.self) private var store
     @State private var editing: DayJob?
-    @State private var added: Set<String> = []
     @State private var logging: SavedDay?
     @State private var loggedTo: String?
     struct DayJob: Identifiable { let id = UUID(); let day: SavedDay? }
@@ -437,15 +436,9 @@ struct SavedDaysView: View {
                             Button { editing = DayJob(day: d) } label: { row(d) }
                                 .buttonStyle(.plain)
                                 .accessibilityIdentifier("saved-day")
-                            // log it from the list, without opening it and scrolling to Add to diary
-                            Button { logging = d } label: {
-                                Text("Log").font(.brand(.subheadline, .semibold)).foregroundStyle(Brand.green)
-                                    .padding(.horizontal, 14).padding(.vertical, 7)
-                                    .background(Brand.greenSoft, in: Capsule())
-                            }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel(Text("Log \(d.name)"))
-                            .accessibilityIdentifier("saved-day-log")
+                            // into the diary from the list, without opening it (the same round + as every list)
+                            AddRowButton(Text("Log \(d.name)")) { logging = d }
+                                .accessibilityIdentifier("saved-day-log")
                         }
                             .swipeActions(edge: .leading) {
                                 Button("Add to today", systemImage: "plus") { addToday(d) }.tint(Brand.green)
@@ -459,7 +452,7 @@ struct SavedDaysView: View {
                             }
                     }
                 } header: { Text("Saved days") } footer: {
-                    Text("Log puts a day in your diary. Tap a day to change it, or swipe right to put it on today.")
+                    Text("Tap + to put a day in your diary. Tap a day to change it, or swipe right to put it on today.")
                 }
             }
         }
@@ -474,19 +467,7 @@ struct SavedDaysView: View {
         .sheet(item: $logging) { d in
             AddPlanSheet(plan: d.plan) { day in note(day) }
         }
-        .sensoryFeedback(.success, trigger: added.count) { a, b in b > a }
-        .sensoryFeedback(.success, trigger: loggedTo) { _, b in b != nil }
-        .overlay(alignment: .bottom) {
-            if !added.isEmpty || loggedTo != nil {
-                Label(addedText, systemImage: "checkmark.circle.fill")
-                    .font(.brand(.subheadline, .semibold)).foregroundStyle(Brand.ink)
-                    .padding(.horizontal, 16).padding(.vertical, 10)
-                    .glassEffect(.regular, in: .capsule)
-                    .padding(.bottom, 12)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .accessibilityIdentifier("saved-day-added")
-            }
-        }
+        .modifier(AddedNote(text: loggedTo.map(addedText)))
     }
 
     /// One day, like a meal in Meals: its icon, its name, the meals it fills, and its calories.
@@ -508,27 +489,20 @@ struct SavedDaysView: View {
         .contentShape(.rect)
     }
 
-    private var addedText: LocalizedStringKey {
-        guard let d = loggedTo, d != Day.today else { return "Added to today" }
-        return "Added to \(Day.date(d).formatted(.dateTime.weekday(.wide).month().day()))"
-    }
-    /// After Log: which day it went on, for a moment.
-    private func note(_ day: String) {
+    /// After + or a swipe: which day it went on, for a moment.
+    private func note(_ day: String, wait: Bool = true) {
         Task {
-            try? await Task.sleep(for: .milliseconds(350)) // once the sheet has gone
-            withAnimation(.snappy) { loggedTo = day }
+            if wait { try? await Task.sleep(for: .milliseconds(350)) } // once the sheet has gone
+            loggedTo = day
             try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-uitest") ? 8 : 2))
-            withAnimation(.snappy) { loggedTo = nil }
+            if loggedTo == day { loggedTo = nil }
         }
     }
 
     private func addToday(_ d: SavedDay) {
         Task {
             let n = await SavedDays.log(d.plan.meals.filter { $0.on && !$0.items.isEmpty }, to: Day.today, store)
-            guard n > 0 else { return }
-            withAnimation(.snappy) { _ = added.insert(d.id) }
-            try? await Task.sleep(for: .seconds(2))
-            withAnimation(.snappy) { _ = added.remove(d.id) }
+            if n > 0 { note(Day.today, wait: false) }
         }
     }
 }

@@ -418,14 +418,7 @@ struct AddFoodSheet: View {
         }
     }
 
-    private func addButton(_ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "plus").font(.body.weight(.bold)).foregroundStyle(Brand.ink)
-                .frame(width: 34, height: 34).background(Brand.card2, in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Add"))
-    }
+    private func addButton(_ action: @escaping () -> Void) -> some View { AddRowButton(Text("Add"), action: action) }
 
 
     // MARK: Toolbar and tray

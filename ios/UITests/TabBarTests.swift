@@ -4,7 +4,8 @@ import UIKit
 // The tab bar and the screens it opens, on demo data. One test per class (UITest.swift says why).
 
 /// The bar shrinks while you scroll down, comes back full size when you switch tabs, keeps every tab's name, and the
-/// green + is drawn in the middle on every tab (it used to blink off while the bar redrew its icons).
+/// green + is drawn in the middle on every tab and never goes missing mid-switch (it used to blink off, showing the
+/// system's small plain +, while the glass highlight slid between tabs).
 final class TabBarShrinkAndPlus: UITest {
     @MainActor func test() { checks {
         let app = launch(["-tab", "diary"])
@@ -32,10 +33,19 @@ final class TabBarShrinkAndPlus: UITest {
             check(greenPlus(app), "on \(name) the green + shows in the middle of the bar")
         }
         shot(app, "tabbar-full")
+        // the app counts, frame by frame, when the system hid its own + mid-switch (that used to take the green
+        // button with it) and any frame the green button was missing while the bar was on screen
+        for name in ["Progress", "Foods", "Progress", "You", "Diary"] { app.tabBars.buttons[name].firstMatch.tap() }
+        let counts = (try? plusTab(app).snapshot())?.value as? String ?? ""
+        let parts = counts.split(separator: " ").compactMap { Int($0) }
+        check(parts.count == 2 && parts[1] == 0, "the green + never went missing while switching tabs", "system + hidden \(parts.first ?? -1) frames, green missing \(parts.last ?? -1)")
         app.terminate()
     } }
 
     @MainActor private func height(_ e: XCUIElement) -> CGFloat { (try? e.snapshot())?.frame.height ?? 0 }
+    @MainActor private func plusTab(_ app: XCUIApplication) -> XCUIElement {
+        app.tabBars.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Add food'")).firstMatch
+    }
 
     /// Looks at the screen itself around the + tab: most points of a small square there must be Setpoint's green (the
     /// + runs along the middle lines, so only the points off them are looked at).

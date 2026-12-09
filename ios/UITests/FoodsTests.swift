@@ -79,11 +79,42 @@ final class SavedDaysBuild: UITest {
             check(add.waitForExistence(timeout: 6), "Log asks which day")
             a.buttons["Tomorrow"].firstMatch.tap()
             if add.isEnabled { add.tap() }
-            check(el(a, "saved-day-added").waitForExistence(timeout: 6), "it says the day was added")
+            check(el(a, "added-note").waitForExistence(timeout: 6), "it says the day was added")
         }
         row.tap()
         check(a.navigationBars["Edit day"].waitForExistence(timeout: 6) && el(a, "day-food").waitForExistence(timeout: 6),
               "tapping it opens it with its food")
+        a.terminate()
+    } }
+}
+
+/// The round + on Foods' lists logs without leaving them: one of your foods (its amount screen, then Add) and a saved
+/// meal (which meal and day, then Add), each saying it's in.
+final class LogFromLists: UITest {
+    @MainActor func test() { checks {
+        let a = launch(["-tab", "foods", "-open", "mine"])
+        let plus = el(a, "log-row")
+        check(plus.waitForExistence(timeout: 15), "My foods has a + on each food")
+        guard plus.exists else { return }
+        plus.tap()
+        let add = a.navigationBars.buttons["Add"].firstMatch
+        check(add.waitForExistence(timeout: 8), "+ opens the food's amount, ready to add")
+        _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: add)], timeout: 8)
+        add.tap()
+        check(el(a, "added-note").waitForExistence(timeout: 6), "adding it says it's in today")
+        a.navigationBars.buttons.element(boundBy: 0).tap()
+        let meals = a.staticTexts["Meals"].firstMatch
+        if meals.waitForExistence(timeout: 6) { meals.tap() }
+        let mealPlus = el(a, "log-row")
+        check(mealPlus.waitForExistence(timeout: 8), "Meals has a + on each meal")
+        guard mealPlus.exists else { return }
+        mealPlus.tap()
+        let addMeal = a.navigationBars.buttons["Add"].firstMatch
+        check(addMeal.waitForExistence(timeout: 6) && a.buttons["Tomorrow"].firstMatch.exists, "+ asks which meal and day")
+        a.buttons["Tomorrow"].firstMatch.tap()
+        addMeal.tap()
+        check(el(a, "added-note").waitForExistence(timeout: 6), "the meal goes in and it says so")
+        shot(a, "log-from-meals")
         a.terminate()
     } }
 }

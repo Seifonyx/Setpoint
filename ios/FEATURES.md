@@ -11,7 +11,7 @@ What the app does, and what's still to come. (The web-parity checklist is finish
 - ✅ Day score
 - ✅ Repeating foods (Repeat on a logged food; Settings › Repeating foods), log a day as a total (weigh-in sheet)
 - ✅ Select (Diary ⋯): move, copy, mark eaten or planned, save as a day, delete
-- ✅ Saved days: a list in Foods like Meals; build one with New day (foods meal by meal), or keep one from Plan my day (Save day, beside Add to diary) or the Diary (⋯ › Save as a day); Log on each day puts it on a day you pick, tap to change it, swipe right to put it on today
+- ✅ Saved days: a list in Foods like Meals; build one with New day (foods meal by meal), or keep one from Plan my day (Save day, beside Add to diary) or the Diary (⋯ › Save as a day); the + on each day puts it on a day you pick, tap to change it, swipe right to put it on today
 
 ## Adding food
 - ✅ Search (Setpoint's own ranking, plus Open Food Facts online), recents, favorites, my foods, meals, recipes
@@ -39,7 +39,7 @@ What the app does, and what's still to come. (The web-parity checklist is finish
 - ✅ Weight factors (salt, carbs, fiber, big days, training vs next-morning weight)
 
 ## Foods
-- ✅ My foods and recipes (make, edit, delete), saved meals (delete), favorites (remove)
+- ✅ My foods and recipes (make, edit, delete), saved meals (delete), favorites (remove); the round + on each food, recipe and meal logs it without leaving Foods
 - ✅ Find duplicates (My foods › Possible duplicates, shown when there are any; merge with undo)
 
 ## You and settings

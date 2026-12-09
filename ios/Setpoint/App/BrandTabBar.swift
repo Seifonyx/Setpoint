@@ -41,15 +41,21 @@ struct TabBarShrinker: UIViewRepresentable {
         /// The + in the middle: Setpoint's big green Add button, a green circle with a white + nearly as tall as the bar,
         /// with no name under it. The glass redraws everything inside it in one colour (white or black), so the button
         /// sits on the bar just outside the glass, over the middle tab, and follows it every frame: it moves and shrinks
-        /// with the bar when it collapses, and taps go through to the tab underneath.
+        /// with the bar when it collapses, and taps go through to the tab underneath. It's placed by the glass itself
+        /// (the middle of five equal tabs), never by the system's own + icon: while a tab switch slides the glass
+        /// highlight along, the system hides that icon for a moment, and the button used to vanish with it (the small
+        /// plain + showed through for a few frames).
         private let green = AddButton()
         private var link: CADisplayLink?
         private weak var bar: UITabBar?
-        private weak var addIcon: UIImageView?
         private weak var addItem: UITabBarItem?
         private var fastUntil = Date.distantPast
         private var fast = false
-        private var lost = 0
+        /// UI tests, read from the + tab's value: frames the system hid its own + icon (what used to take the button
+        /// away), and frames the button was missing while the bar was on screen
+        private var iconHidden = 0, missing = 0
+        private weak var sysIcon: UIImageView?
+        private var seen = false
         /// Full speed while the bar moves or changes size (so it keeps up with the animation), then a calm 30 a second.
         private func followAdd(fast: Bool) {
             if fast { fastUntil = Date().addingTimeInterval(1.2) }
@@ -64,19 +70,7 @@ struct TabBarShrinker: UIViewRepresentable {
         fileprivate func tick() {
             if fast, Date() > fastUntil { followAdd(fast: false) }
             if bar?.window == nil { bar = tabBar() }
-            guard let bar else { green.isHidden = true; return }
-            if addIcon?.window == nil || addIcon?.isDescendant(of: bar) != true {
-                // the bar redrew its icons (or hasn't drawn them yet): find the + again now. Until it's found the
-                // button stays where it was (hiding it at once made the + blink when switching tabs).
-                addIcon = Self.addIcon(in: bar, not: green)
-                guard addIcon != nil else {
-                    lost += 1
-                    if lost > 15 { green.isHidden = true }
-                    return
-                }
-            }
-            lost = 0
-            guard let icon = addIcon else { return }
+            guard let bar else { green.isHidden = true; seen = false; return }
             // the middle tab has no name (the button says it); VoiceOver still calls it Add
             if addItem == nil || bar.items?.contains(where: { $0 === addItem }) != true {
                 addItem = bar.items?.first { String(describing: $0.image).contains("plus.circle.fill") }
@@ -86,23 +80,32 @@ struct TabBarShrinker: UIViewRepresentable {
                 if item.accessibilityLabel == nil { item.accessibilityLabel = String(localized: "Add") }
             }
             if green.superview !== bar { bar.addSubview(green) } else if bar.subviews.last !== green { bar.bringSubviewToFront(green) }
-            // where the icon is drawn right now (mid-animation too), in the bar's coordinates
+            // where the glass is drawn right now (mid-animation too), in the bar's coordinates
             let to = bar.layer.presentation() ?? bar.layer
             func rect(_ l: CALayer) -> CGRect { let p = l.presentation() ?? l; return to.convert(p.convert(p.bounds, to: nil), from: nil) }
-            let glass = rect(Self.platter(bar).layer), mark = rect(icon.layer)
+            let glass = rect(Self.platter(bar).layer)
+            guard glass.width > 0, glass.height > 0 else { return }
             let side = max(glass.height - 10, 24) // a 5 pt edge of glass all round, full or compact
-            let r = CGRect(x: mark.midX - side / 2, y: glass.midY - side / 2, width: side, height: side)
+            let r = CGRect(x: glass.midX - side / 2, y: glass.midY - side / 2, width: side, height: side)
             if green.frame != r {
                 green.frame = r
                 if !fast { followAdd(fast: true) } // the bar is moving: keep up with it frame by frame
             }
-            let hide = icon.isHidden || icon.alpha < 0.01
-            if green.isHidden != hide { green.isHidden = hide }
+            if Self.uiTest, let item = addItem {
+                if sysIcon?.window == nil { sysIcon = Self.plusIcon(in: bar, not: green) }
+                if let i = sysIcon, i.isHidden || i.alpha < 0.01 { iconHidden += 1 }
+                if seen && (green.isHidden || green.alpha < 0.01) { missing += 1 }
+                let v = "\(iconHidden) \(missing)"
+                if item.accessibilityValue != v { item.accessibilityValue = v }
+            }
+            if green.isHidden { green.isHidden = false }
+            seen = true
         }
-        private static func addIcon(in v: UIView, not green: UIView) -> UIImageView? {
+        private static let uiTest = ProcessInfo.processInfo.arguments.contains("-uitest")
+        private static func plusIcon(in v: UIView, not green: UIView) -> UIImageView? {
             if v === green { return nil }
             if let iv = v as? UIImageView, String(describing: iv.image).contains("plus.circle.fill") { return iv }
-            for c in v.subviews { if let f = addIcon(in: c, not: green) { return f } }
+            for c in v.subviews { if let f = plusIcon(in: c, not: green) { return f } }
             return nil
         }
         /// The display link holds its target strongly; this keeps the probe free to go.
