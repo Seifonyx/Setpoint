@@ -29,7 +29,7 @@ struct YouHighlights: View {
                 NavigationLink { AchievementsView(ach: a) } label: { Label("Achievements", systemImage: "trophy") }
             }
         }
-        .task(id: store.version) {
+        .taskWhenShown(.you, id: String(store.version)) {
             // only when something changed: setting the same again redrew the whole You page after every change
             let r = await store.engineRef.weekReview()
             if r != review { review = r }

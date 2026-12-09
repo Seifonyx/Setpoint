@@ -18,8 +18,8 @@ struct RootView: View {
     @State private var message: String?
     @Environment(\.scenePhase) private var phase
     @State private var onboarding = false
-    @AppStorage("checkInSeen") private var checkInSeen = ""
-    private var weekReady: Bool { checkInSeen != CheckInView.weekKey && store.entries.count >= 3 && CheckInView.due }
+    /// Your weekly check-in is waiting (the You tab's badge); set by WeekBadge, never worked out in this body.
+    @State private var weekReady = false
     // the dial draws itself on launch (not in UI tests: every test launches the app, and waited for it each time)
     @State private var launching = !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.arguments.contains("-uitest")
     @State private var shotStory = UserDefaults.standard.string(forKey: "open") == "story"
@@ -106,7 +106,9 @@ struct RootView: View {
         }
         .background(TabBarShrinkerHost())
         .onChange(of: tab) { tabBar.compact = false }
+        .onChange(of: tab, initial: true) { tabs.current = tab }
         .modifier(StoreEffects(store: store, toDiary: { tab = .diary }))
+        .modifier(WeekBadge(store: store, ready: $weekReady))
         .modifier(LockCover())
         // Setpoint needs an account: nobody signed in means the welcome and sign-in screens, over everything
         .overlay { if needsAccount { AuthFlow().environment(account).transition(.opacity) } }
@@ -243,6 +245,21 @@ private struct StoreEffects: ViewModifier {
             .onChange(of: store.changeCount) { if store.changeKind == .add { Sounds.play(.tick) } }
             .onChange(of: store.request) { _, r in if r != nil { toDiary() } }
             .onChange(of: store.version) { WidgetBridge.publish(store) } // widgets and the Live Activity
+    }
+}
+
+/// Whether the weekly check-in is waiting, for the You tab's badge. Worked out here, not in RootView.body: it reads
+/// your data (the week start in settings, the weigh-ins), so RootView redrew on every food you added or ticked, and each
+/// redraw re-sent the tab bar its items (names and icons jumped). RootView only hears when the answer changes.
+private struct WeekBadge: ViewModifier {
+    let store: Store
+    @Binding var ready: Bool
+    @AppStorage("checkInSeen") private var checkInSeen = ""
+    @Environment(\.scenePhase) private var phase // read so a new week is noticed when you come back
+    func body(content: Content) -> some View {
+        _ = phase
+        let now = checkInSeen != CheckInView.weekKey && store.entries.count >= 3 && CheckInView.due
+        return content.onChange(of: now, initial: true) { _, v in if ready != v { ready = v } }
     }
 }
 

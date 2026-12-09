@@ -15,6 +15,8 @@ final class TabMemory {
 
     /// Goes up to rebuild a tab from its main screen (used as the tab's identity).
     private(set) var generation: [AppTab: Int] = [:]
+    /// The tab on screen now (set by RootView). Tabs in the background wait for it before redoing their work.
+    var current: AppTab = AppTab(rawValue: UserDefaults.standard.string(forKey: "tab") ?? "") ?? .diary
     /// Goes up when the Diary's tab is tapped while it's already on its main screen: back to today.
     private(set) var diaryToday = 0
     /// Whether each tab is showing its main screen (not a screen pushed from it).
@@ -59,10 +61,33 @@ final class TabMemory {
 }
 
 extension View {
+    /// Like .task(id:), but only while the tab is on screen. A tab in the background used to redo its work after every
+    /// food you added or ticked on the Diary, and that work queued in the engine ahead of what the Diary was waiting
+    /// for. Opening the tab catches up, only if something changed while it was away.
+    func taskWhenShown(_ tab: AppTab, id: String, _ work: @escaping @MainActor @Sendable () async -> Void) -> some View {
+        modifier(TaskWhenShown(tab: tab, key: id, work: work))
+    }
     /// Marks a tab's main screen, so tapping its tab again knows whether there's a screen to go back from.
     func tabRoot(_ tab: AppTab) -> some View {
         let g = TabMemory.shared.id(tab)
         return onAppear { TabMemory.shared.shown(tab, generation: g, root: true) }
             .onDisappear { TabMemory.shared.shown(tab, generation: g, root: false) }
+    }
+}
+
+private struct TaskWhenShown: ViewModifier {
+    let tab: AppTab
+    let key: String
+    let work: @MainActor @Sendable () async -> Void
+    @State private var done: String?          // the key last worked for
+    @State private var tabs = TabMemory.shared
+    func body(content: Content) -> some View {
+        let shown = tabs.current == tab
+        // in the background the id stays the last key worked for, so changes made meanwhile start nothing
+        return content.task(id: shown ? key : (done ?? "")) {
+            guard shown, done != key else { return }
+            await work()
+            if !Task.isCancelled { done = key }
+        }
     }
 }

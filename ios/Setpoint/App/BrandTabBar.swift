@@ -38,7 +38,7 @@ struct TabBarShrinker: UIViewRepresentable {
             want = compact; tries = 0; settle(); followAdd(fast: true)
         }
 
-        /// The + in the middle: Setpoint's big green Add button, a green circle with a black + nearly as tall as the bar,
+        /// The + in the middle: Setpoint's big green Add button, a green circle with a white + nearly as tall as the bar,
         /// with no name under it. The glass redraws everything inside it in one colour (white or black), so the button
         /// sits on the bar just outside the glass, over the middle tab, and follows it every frame: it moves and shrinks
         /// with the bar when it collapses, and taps go through to the tab underneath.
@@ -114,7 +114,7 @@ struct TabBarShrinker: UIViewRepresentable {
                 probe.tick()
             }
         }
-        /// The green circle and its black +, drawn by hand so the glass can't recolour them.
+        /// The green circle and its white + (like every green button in the app), drawn by hand so the glass can't recolour them.
         final class AddButton: UIView {
             private let plus = UIImageView(image: UIImage(systemName: "plus", withConfiguration:
                 UIImage.SymbolConfiguration(weight: .bold))?.withRenderingMode(.alwaysTemplate))
@@ -123,7 +123,7 @@ struct TabBarShrinker: UIViewRepresentable {
                 backgroundColor = UIColor(Brand.green)
                 isUserInteractionEnabled = false
                 isAccessibilityElement = false
-                plus.tintColor = .black
+                plus.tintColor = UIColor(Brand.onGreen)
                 plus.contentMode = .scaleAspectFit
                 addSubview(plus)
                 layer.borderWidth = 0.5

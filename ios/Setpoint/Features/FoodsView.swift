@@ -149,7 +149,7 @@ struct FoodLists: View {
                     }
                 }
             }
-            .task(id: "\(store.version)|\(store.foodsReady)") {
+            .taskWhenShown(.foods, id: "\(store.version)|\(store.foodsReady)") {
                 if kind == .mine { dupGroups = await store.engineRef.dupGroups().count }
                 if kind == .favorites { favorites = await store.engineRef.list("favorites", meal: "snacks") }
             }

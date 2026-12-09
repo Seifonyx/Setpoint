@@ -153,12 +153,18 @@ today hold planned food only. Planned food counts toward a day only on days stil
 
 ### Screens
 - Tabs: Diary, Progress, **+** (`AppTab.add`: never a tab, it asks the Diary for Add food), Foods, You. The + is a big
-  green circle with a black + and no name (`AddButton` in `App/BrandTabBar.swift`), laid on the bar outside the glass
+  green circle with a white + (white on green, like every green button) and no name (`AddButton` in `App/BrandTabBar.swift`), laid on the bar outside the glass
   because the glass recolours anything inside it. The + tab has no name in SwiftUI (only the probe's `Add` for
   VoiceOver); a name there came back on every tab switch and the + jumped.
 - RootView's body must not read values that change often: it rebuilds the `TabView`, which re-sends the system tab
   bar its items (names came back mid-shrink, icons jumped). The bar's size is watched by `TabBarShrinkerHost`, and
-  haptics, the tick sound, widgets and Siri requests by `StoreEffects`.
+  haptics, the tick sound, widgets and Siri requests by `StoreEffects`, the You badge by `WeekBadge`. Anything that
+  reads `store.root` counts as changing often: every save replaces it (the check-in badge read it and redrew the bar
+  after every food).
+- Tabs stay alive in the background. A tab's screen that reloads from the engine on `store.version` uses
+  `.taskWhenShown(tab, id:)` (`App/TabMemory.swift`), not `.task(id:)`: in the background it waits, and catches up
+  when opened. Otherwise every food added on the Diary set off Progress' and You's sums too, queued in the engine ahead
+  of the Diary's own.
 - Tab behaviour (re-tap goes back to the tab's main screen, fresh after an hour away or on a new day) is in
   `App/TabMemory.swift`.
 - Diary: day summary dial, weight and water tiles, meals (drag to reorder or move between meals, swipe for options),
@@ -167,7 +173,8 @@ today hold planned food only. Planned food counts toward a day only on days stil
 - Plan (from You): target, macros, goal and pace, expenditure, training days, flexible week, Ramadan, Someone else.
 - Foods: cards for My foods, Recipes, Meals and Saved days, each with its New button. Saved days is a list like Meals:
   New day (`DayEditor`) builds one meal by meal, tapping one opens it to change or add to the diary, swiping right puts
-  it on today. Plan my day isn't on the card or in the list: it has its own Save day (bottom bar). A saved day
+  it on today, and each row's Log button puts it on a day you pick. Plan my day isn't on the card or in the list: it
+  has its own Save day (bottom bar). A saved day
   is a `DayPlanResult` in `ios.savedDays`; the engine's `dayFromItems` / `dayAsPlan` turn foods into one.
 
 ### Other parts

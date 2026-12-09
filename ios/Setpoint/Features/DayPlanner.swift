@@ -353,6 +353,8 @@ enum SavedDays {
 /// Which day the plan goes on. The foods go in as planned, so they count once you tick them off.
 struct AddPlanSheet: View {
     let plan: DayPlanResult
+    /// told the day the foods went on, once they're in
+    var done: ((String) -> Void)? = nil
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var day = Day.today
@@ -402,23 +404,25 @@ struct AddPlanSheet: View {
 
     private func add() async {
         busy = true
-        await SavedDays.log(kept, to: day, store)
+        let n = await SavedDays.log(kept, to: day, store)
         busy = false
         dismiss()
+        if n > 0 { done?(day) }
     }
 }
 
 /// Your saved days, from the Foods tab, listed like your meals and recipes: each with its meals and calories. Tap one to
-/// change it (or put it in your diary), swipe right to put it on today, + to build a new one. Plan my day (Save day)
+/// change it, Log to put it on a day (today, tomorrow or another), swipe right to put it on today, + to build a new one. Plan my day (Save day)
 /// and the Diary (⋯ › Save as a day) can keep one here too.
 struct SavedDaysView: View {
     @Environment(Store.self) private var store
     @State private var editing: DayJob?
     @State private var added: Set<String> = []
+    @State private var logging: SavedDay?
+    @State private var loggedTo: String?
     struct DayJob: Identifiable { let id = UUID(); let day: SavedDay? }
-    private var days: [SavedDay] { SavedDays.load(store) }
-
     var body: some View {
+        let days = SavedDays.load(store) // decoded once per redraw
         List {
             if days.isEmpty {
                 Section {
@@ -429,9 +433,20 @@ struct SavedDaysView: View {
             } else {
                 Section {
                     ForEach(days) { d in
-                        Button { editing = DayJob(day: d) } label: { row(d) }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("saved-day")
+                        HStack(spacing: 10) {
+                            Button { editing = DayJob(day: d) } label: { row(d) }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("saved-day")
+                            // log it from the list, without opening it and scrolling to Add to diary
+                            Button { logging = d } label: {
+                                Text("Log").font(.brand(.subheadline, .semibold)).foregroundStyle(Brand.green)
+                                    .padding(.horizontal, 14).padding(.vertical, 7)
+                                    .background(Brand.greenSoft, in: Capsule())
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(Text("Log \(d.name)"))
+                            .accessibilityIdentifier("saved-day-log")
+                        }
                             .swipeActions(edge: .leading) {
                                 Button("Add to today", systemImage: "plus") { addToday(d) }.tint(Brand.green)
                             }
@@ -444,7 +459,7 @@ struct SavedDaysView: View {
                             }
                     }
                 } header: { Text("Saved days") } footer: {
-                    Text("Tap a day to change it or add it to your diary. Swipe right to put it on today.")
+                    Text("Log puts a day in your diary. Tap a day to change it, or swipe right to put it on today.")
                 }
             }
         }
@@ -456,10 +471,14 @@ struct SavedDaysView: View {
             }
         }
         .sheet(item: $editing) { DayEditor(day: $0.day) }
+        .sheet(item: $logging) { d in
+            AddPlanSheet(plan: d.plan) { day in note(day) }
+        }
         .sensoryFeedback(.success, trigger: added.count) { a, b in b > a }
+        .sensoryFeedback(.success, trigger: loggedTo) { _, b in b != nil }
         .overlay(alignment: .bottom) {
-            if !added.isEmpty {
-                Label("Added to today", systemImage: "checkmark.circle.fill")
+            if !added.isEmpty || loggedTo != nil {
+                Label(addedText, systemImage: "checkmark.circle.fill")
                     .font(.brand(.subheadline, .semibold)).foregroundStyle(Brand.ink)
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .glassEffect(.regular, in: .capsule)
@@ -487,6 +506,20 @@ struct SavedDaysView: View {
             Text(Fmt.kcal(d.plan.total.kcal)).font(Brand.num(18, .semibold)).monospacedDigit().foregroundStyle(Brand.ink2)
         }
         .contentShape(.rect)
+    }
+
+    private var addedText: LocalizedStringKey {
+        guard let d = loggedTo, d != Day.today else { return "Added to today" }
+        return "Added to \(Day.date(d).formatted(.dateTime.weekday(.wide).month().day()))"
+    }
+    /// After Log: which day it went on, for a moment.
+    private func note(_ day: String) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(350)) // once the sheet has gone
+            withAnimation(.snappy) { loggedTo = day }
+            try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-uitest") ? 8 : 2))
+            withAnimation(.snappy) { loggedTo = nil }
+        }
     }
 
     private func addToday(_ d: SavedDay) {

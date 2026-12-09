@@ -14,6 +14,7 @@ final class TabBarShrinkAndPlus: UITest {
         let full = height(diary)
         check(full > 0, "the Diary tab shows in the bar", "\(full) pt tall")
         check(greenPlus(app), "the green + shows in the middle of the bar on the Diary")
+        check(whitePlus(app), "the + on it is white, like the app's other green buttons")
 
         app.swipeUp(velocity: .slow); settle(1)
         let compact = height(diary)
@@ -37,7 +38,7 @@ final class TabBarShrinkAndPlus: UITest {
     @MainActor private func height(_ e: XCUIElement) -> CGFloat { (try? e.snapshot())?.frame.height ?? 0 }
 
     /// Looks at the screen itself around the + tab: most points of a small square there must be Setpoint's green (the
-    /// black + runs along the middle lines, so only the points off them are looked at).
+    /// + runs along the middle lines, so only the points off them are looked at).
     @MainActor private func greenPlus(_ app: XCUIApplication) -> Bool {
         let plus = app.tabBars.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Add food'")).firstMatch
         guard plus.waitForExistence(timeout: 5), let f = (try? plus.snapshot())?.frame else { return false }
@@ -55,6 +56,17 @@ final class TabBarShrinkAndPlus: UITest {
         return seen > 0 && green * 2 >= seen
     }
 
+    /// The + itself: its middle and its arms are white (it used to be black).
+    @MainActor private func whitePlus(_ app: XCUIApplication) -> Bool {
+        let plus = app.tabBars.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Add food'")).firstMatch
+        guard let f = (try? plus.snapshot())?.frame else { return false }
+        let img = XCUIScreen.main.screenshot().image
+        let spots = [(0.0, 0.0), (0, -5), (0, 5), (-5, 0), (5, 0)]
+        let white = spots.compactMap { pixel(img, CGPoint(x: f.midX + $0.0, y: f.midY + $0.1)) }.filter { $0.r > 200 && $0.g > 200 && $0.b > 200 }.count
+        if white < 3 { note("on the +: \(white) of \(spots.count) points white") }
+        return white >= 3
+    }
+
     /// One pixel of a screenshot, at a point in screen points.
     private func pixel(_ img: UIImage, _ p: CGPoint) -> (r: Int, g: Int, b: Int)? {
         guard let cg = img.cgImage else { return nil }
@@ -69,6 +81,35 @@ final class TabBarShrinkAndPlus: UITest {
         }
         return drawn ? (Int(px[0]), Int(px[1]), Int(px[2])) : nil
     }
+}
+
+/// Progress waits in the background (it used to redo its sums after every change on the Diary, holding the Diary up)
+/// and catches up when you open it: a weigh-in changed on the Diary moves the trend as soon as Progress opens.
+final class ProgressCatchesUp: UITest {
+    @MainActor func test() { checks {
+        let app = launch(["-tab", "progress"])
+        let trend = el(app, "trend-weight")
+        check(trend.waitForExistence(timeout: 15), "Progress opens with your trend weight")
+        settle(1.5) // the number counts up as the page opens
+        let before = label(trend) ?? ""
+        app.tabBars.buttons["Diary"].firstMatch.tap()
+        let tile = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Weight'")).firstMatch
+        check(tile.waitForExistence(timeout: 10), "the Diary has the weight tile")
+        guard tile.exists else { return }
+        tile.tap()
+        let box = app.textFields["Weight"].firstMatch
+        check(box.waitForExistence(timeout: 6), "the weight sheet opens")
+        guard box.exists else { return }
+        box.tap()
+        if let v = box.value as? String, !v.isEmpty, v != "Weight" { box.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: v.count)) }
+        box.typeText("40")
+        app.navigationBars.buttons["Save"].firstMatch.tap()
+        app.tabBars.buttons["Progress"].firstMatch.tap()
+        // a weigh-in far below the trend pulls it down
+        let moved = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: trend)], timeout: 8) == .completed
+        check(!before.isEmpty && moved, "Progress shows the new trend as soon as it opens", "\(before) → \(label(trend) ?? "")")
+        app.terminate()
+    } }
 }
 
 /// You › Plan opens straight away with your daily target (the same number the You page shows), and its pages open and

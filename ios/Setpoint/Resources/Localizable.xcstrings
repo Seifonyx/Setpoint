@@ -1531,6 +1531,16 @@
         }
       }
     },
+    "Added to %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتضاف لـ %@"
+          }
+        }
+      }
+    },
     "Added to today": {
       "localizations": {
         "ar": {
@@ -5221,6 +5231,16 @@
         }
       }
     },
+    "Log %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سجّل %@"
+          }
+        }
+      }
+    },
     "Log %@ ml of water": {
       "localizations": {
         "ar": {
@@ -5287,6 +5307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "تسجيل الوجبات كأطعمة منفصلة"
+          }
+        }
+      }
+    },
+    "Log puts a day in your diary. Tap a day to change it, or swipe right to put it on today.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«سجّل» بيحط اليوم في اليوميات. دوس على يوم عشان تغيّره، أو اسحبه يمين عشان تحطه النهارده."
           }
         }
       }
@@ -9243,16 +9273,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "بتتزامن…"
-          }
-        }
-      }
-    },
-    "Tap a day to change it or add it to your diary. Swipe right to put it on today.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اضغط على يوم عشان تعدّله أو تضيفه لليوميات. اسحبه للشمال عشان تحطه على النهارده."
           }
         }
       }

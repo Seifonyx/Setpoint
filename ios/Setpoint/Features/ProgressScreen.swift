@@ -43,7 +43,7 @@ struct ProgressScreen: View {
             .brandList()
             .shrinksTabBar()
             .navigationTitle("Progress")
-            .task(id: "\(store.version)|\(range)|\(store.foodsReady)") { await load() }
+            .taskWhenShown(.progress, id: "\(store.version)|\(range)|\(store.foodsReady)") { await load() }
             .sheet(item: $editing) { WeightSheet(day: $0.id) }
             .onDisappear { drawn = false }
             .onChange(of: page) { drawn = false }
@@ -85,6 +85,7 @@ struct ProgressScreen: View {
                     Group {
                         if let now = data?.now { CountUp(value: now, progress: reveal) { Fmt.weight($0, unit: unit) } } else { Text("—") }
                     }
+                    .accessibilityIdentifier("trend-weight")
                     .font(Brand.num(53, .bold)).monospacedDigit()
                     Text(LocalizedStringKey(unit)).foregroundStyle(.secondary)
                     Spacer()

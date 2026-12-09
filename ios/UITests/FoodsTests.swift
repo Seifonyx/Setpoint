@@ -38,7 +38,7 @@ final class FoodsCards: UITest {
 }
 
 /// Foods › Saved days works like Meals: the card's New day builds a day (a food in Breakfast, a name, Save) and it's
-/// listed with its calories; tapping it opens it to change. Plan my day isn't on the card or in the list (it has its
+/// listed with its calories; its Log button puts it on a day without opening it; tapping it opens it to change. Plan my day isn't on the card or in the list (it has its
 /// own Save day).
 final class SavedDaysBuild: UITest {
     @MainActor func test() { checks {
@@ -70,6 +70,17 @@ final class SavedDaysBuild: UITest {
         check(row.waitForExistence(timeout: 6), "Rest day is listed in Saved days")
         check(!el(a, "saved-days-planner").exists, "Saved days has no Plan my day row")
         shot(a, "saved-days")
+        // the newest day is first; Log asks which day (tomorrow is empty in the demo, so nothing is skipped)
+        let log = el(a, "saved-day-log")
+        check(log.exists, "each saved day has a Log button")
+        if log.exists {
+            log.tap()
+            let add = a.navigationBars.buttons["Add"].firstMatch
+            check(add.waitForExistence(timeout: 6), "Log asks which day")
+            a.buttons["Tomorrow"].firstMatch.tap()
+            if add.isEnabled { add.tap() }
+            check(el(a, "saved-day-added").waitForExistence(timeout: 6), "it says the day was added")
+        }
         row.tap()
         check(a.navigationBars["Edit day"].waitForExistence(timeout: 6) && el(a, "day-food").waitForExistence(timeout: 6),
               "tapping it opens it with its food")

@@ -13,7 +13,7 @@ enum Brand {
     static let line = dyn(0xE4DACB, 0x292622)
     static let green = dyn(0x0F5C45, 0x4C9C7E)       // the signature (kept for the ring and the main action)
     static let greenSoft = dyn(0xDCEBE2, 0x14261F)
-    static let onGreen = dyn(0xFFFBF4, 0x0A0A09)     // text on the signature green
+    static let onGreen = dyn(0xFFFBF4, 0xFFFBF4)     // text and symbols on the signature green: white, like the system green buttons
     static let amber = dyn(0xC9801F, 0xE2A758)       // highlights
     static let protein = dyn(0xC4553A, 0xDD7860)     // terracotta
     static let blue = dyn(0x3F6FB0, 0x7FA3DE)        // a calm blue
