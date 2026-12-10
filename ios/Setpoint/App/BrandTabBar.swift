@@ -221,15 +221,17 @@ extension View {
 /// Only your own scrolling changes the bar: a page moving by itself (the tab bar coming back after a screen without it,
 /// the page growing or shrinking) could set it shrinking and growing over and over.
 private struct ShrinksTabBar: ViewModifier {
-    @State private var scrolling = false
+    /// A box, not a value: the scroll handler below is made once, and a plain value would stay what it was then.
+    @MainActor private final class Scrolling { var on = false }
+    @State private var scrolling = Scrolling()
     func body(content: Content) -> some View {
         content
-        .onScrollPhaseChange { _, phase in scrolling = phase != .idle }
+        .onScrollPhaseChange { _, phase in scrolling.on = phase != .idle }
         .onScrollGeometryChange(for: CGFloat.self) { g in g.contentOffset.y + g.contentInsets.top } action: { old, new in
             let bar = TabBarState.shared
             if UserDefaults.standard.string(forKey: "bar") == "compact" { return } // build-server screenshot holds it compact
             if new < 24 { if bar.compact { bar.compact = false } ; return }  // at the top: always full
-            guard scrolling else { return }
+            guard scrolling.on else { return }
             let d = new - old
             if d > 6, !bar.compact { bar.compact = true }
             else if d < -6, bar.compact { bar.compact = false }
