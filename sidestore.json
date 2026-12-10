@@ -1,6 +1,8 @@
 {
   "name": "Setpoint",
   "identifier": "app.setpoint.source",
+  "subtitle": "Food, nutrition and weight tracking",
+  "description": "Setpoint for iPhone, installed with AltStore or SideStore.",
   "sourceURL": "https://raw.githubusercontent.com/Seifonyx/Setpoint/main/sidestore.json",
   "iconURL": "https://raw.githubusercontent.com/Seifonyx/Setpoint/main/ios/Setpoint/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
   "website": "https://github.com/Seifonyx/Setpoint",
@@ -12,8 +14,9 @@
       "developerName": "Seifonyx",
       "subtitle": "Food, nutrition and weight tracker",
       "tintColor": "1C1C1E",
-      "localizedDescription": "Track food, nutrients and your weight trend, with targets that learn from your results.",
+      "localizedDescription": "Setpoint tracks what you eat and how your weight moves, and turns the two into calorie and macro targets that follow your real results.\n\n• Log in seconds: search, barcode scan, nutrition label scan, a photo of your plate, or just say what you ate.\n• Calories, protein, carbs and fat for every meal, plus the vitamins and minerals behind them.\n• A weight trend that smooths out day-to-day swings, and targets that adjust each week to how your weight actually moves.\n• Plan my day builds a day of food around your targets; save meals, recipes and whole days to log again in one tap.\n• Home Screen widgets, a Live Activity, Siri and Apple Health.\n• In English and Egyptian Arabic.\n\nYour log syncs to your account, and you can export all of it at any time.",
       "iconURL": "https://raw.githubusercontent.com/Seifonyx/Setpoint/main/ios/Setpoint/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+      "category": "lifestyle",
       "screenshots": [
         "https://github.com/Seifonyx/Setpoint/releases/download/ios-latest/diary-light.png",
         "https://github.com/Seifonyx/Setpoint/releases/download/ios-latest/progress-light.png",
@@ -22,12 +25,12 @@
       ],
       "versions": [
         {
-          "version": "0.1.404",
-          "buildVersion": "404",
-          "date": "2026-12-10T00:49:27Z",
-          "localizedDescription": "Build 404.",
-          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/ios-latest/Setpoint.ipa",
-          "size": 11956107,
+          "version": "1.0.0",
+          "buildVersion": "408",
+          "date": "2026-12-10T12:41:13Z",
+          "localizedDescription": "• Log from your lists: a round + on every food, recipe, meal and saved day in Foods puts it in your diary without leaving the list.\n• Saved days: open a meal or recipe inside a saved day to change what's in it, just like in the Diary.\n• Plan my day: Save day keeps a planned day in Foods › Saved days, and the tab bar now stays on screen while you plan.\n• A calmer Foods tab: one short line under each card, and lists no longer repeat their own title.\n• Fixed: going back from Plan my day could freeze the app.\n• Fixed: the green + in the tab bar could flicker while switching tabs.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.0.0/Setpoint.ipa",
+          "size": 11963396,
           "minOSVersion": "26.0"
         }
       ],
