@@ -14,11 +14,14 @@ struct DayEditor: View {
     @State private var loading = false
     @State private var picking: Pick?
     @State private var editing: Part?
+    @State private var opened: Opened?
     @State private var adding: Adding?
     @State private var confirmDelete = false
     @State private var busy = false
     struct Pick: Identifiable { let id: String } // the meal a food is being added to
     struct Part: Identifiable { let id = UUID(); let index: Int; let item: [String: JSONValue] }
+    /// A meal or recipe in the day, opened like in the Diary: what's in it, each one changeable.
+    struct Opened: Identifiable { let id = UUID(); let index: Int; let food: FoodItem }
     struct Adding: Identifiable { let id = UUID(); let plan: DayPlanResult }
 
     private var total: Totals {
@@ -49,7 +52,7 @@ struct DayEditor: View {
                         let idx = items.indices.filter { items[$0]["meal"]?.string == m.key }
                         ForEach(idx, id: \.self) { i in
                             let it = items[i]
-                            Button { editing = Part(index: i, item: it) } label: {
+                            Button { open(i, it) } label: {
                                 IngredientRow(name: it["name"]?.string ?? "", amount: it["qty"]?.number.flatMap { q in it["unit"]?.string.map { Fmt.amount(q, $0) } },
                                               kcal: it["kcal"]?.number ?? 0, ref: it["ref"]?.string)
                             }
@@ -97,12 +100,26 @@ struct DayEditor: View {
                     items[p.index] = x
                 }
             }
+            .sheet(item: $opened) { o in
+                FoodDetailSheet(food: o.food, day: Day.today, onSave: { updated in
+                    guard o.index < items.count, items[o.index]["id"] == o.food.raw["id"] else { return }
+                    var x = updated; x["meal"] = o.food.raw["meal"]; x["id"] = o.food.raw["id"] // it stays in its meal
+                    items[o.index] = x
+                })
+            }
             .sheet(item: $adding) { a in AddPlanSheet(plan: a.plan) }
             .confirmationDialog("Delete this day?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { if let d = day { SavedDays.delete(d.id, store) }; dismiss() }
             }
             .task { await load() }
         }
+    }
+
+    /// A meal (its foods) or a recipe (its ingredients) opens in full; any other food just asks for its amount.
+    private func open(_ i: Int, _ it: [String: JSONValue]) {
+        let meal = !(it["mi"]?.array ?? []).isEmpty, recipe = it["ref"]?.string?.hasPrefix("r") == true
+        if meal || recipe { opened = Opened(index: i, food: FoodItem(raw: it)) }
+        else { editing = Part(index: i, item: it) }
     }
 
     private func stat(_ l: LocalizedStringKey, _ v: String) -> some View {

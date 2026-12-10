@@ -70,7 +70,7 @@ struct FoodLists: View {
                         }
                         .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { remove("myFoods", id: f["id"]?.string ?? "") }.tint(Brand.danger) }
                     }
-                } header: { Text("My foods") }
+                }
 
                 case .recipes:
                 let recipes = list("recipes")
@@ -94,7 +94,7 @@ struct FoodLists: View {
                         }
                         .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { remove("recipes", id: r["id"]?.string ?? "") }.tint(Brand.danger) }
                     }
-                } header: { Text("Recipes") }
+                }
 
                 case .meals:
                 let meals = list("meals")
@@ -132,7 +132,7 @@ struct FoodLists: View {
                 case .favorites:
                 if favorites.isEmpty { Text("Tap the star on any food to keep it here.").foregroundStyle(.secondary) }
                 if !favorites.isEmpty {
-                    Section("Favorites") {
+                    Section {
                         ForEach(favorites) { f in
                             LabeledContent { Text(f.sub ?? "").font(.brand(.subheadline)).foregroundStyle(.secondary) } label: { Text(f.name) }
                                 .swipeActions {
@@ -356,7 +356,7 @@ struct FoodsView: View {
                 VStack(spacing: 12) {
                     card(.list(.mine), FoodType.mine.icon, FoodType.mine.color, "My foods", "Foods with your own label",
                          count("myFoods"), make: "New food") { newFood = true }
-                    card(.list(.recipes), FoodType.recipe.icon, FoodType.recipe.color, "Recipes", "Cooked once, logged by the serving",
+                    card(.list(.recipes), FoodType.recipe.icon, FoodType.recipe.color, "Recipes", "Cooked dishes, by the serving",
                          count("recipes"), make: "New recipe", also: ("Import", "square.and.arrow.down", { importing = true })) { newRecipe = true }
                     card(.list(.meals), FoodType.meal.icon, FoodType.meal.color, "Meals", "Foods you have together",
                          count("meals"), make: "New meal") { newMeal = true }
@@ -418,7 +418,8 @@ struct FoodsView: View {
                             Image(systemName: "chevron.forward").font(.brand(.footnote, .bold)).foregroundStyle(Brand.ink2)
                         }
                         // one short line, like a list's subtitle: what the list is, not how to use it
-                        Text(about).font(.brand(.subheadline)).foregroundStyle(Brand.ink2).lineLimit(1)
+                        Text(about).font(.brand(.subheadline)).foregroundStyle(Brand.ink2)
+                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .contentShape(.rect)
@@ -456,11 +457,11 @@ struct FoodsView: View {
                 NavigationLink { RepeatingView() } label: {
                     let n = repeating.count
                     tile("Repeating", "repeat", Brand.blue,
-                         n > 0 ? LocalizedStringKey("\(n) foods on repeat") : "On the days you pick")
+                         n > 0 ? LocalizedStringKey("\(n) foods on repeat") : "Days you pick")
                 }
                 .accessibilityIdentifier("tile-repeating")
                 NavigationLink { DayPlannerView() } label: {
-                    tile("Plan my day", "calendar.day.timeline.left", Brand.green, "A day for your targets")
+                    tile("Plan my day", "calendar.day.timeline.left", Brand.green, "Fits your targets")
                 }
                 .accessibilityIdentifier("tile-planner")
             }
@@ -484,7 +485,8 @@ struct FoodsView: View {
             Spacer(minLength: 18)
             Text(title).font(Brand.display(18, .bold)).foregroundStyle(Brand.ink).lineLimit(1).minimumScaleFactor(0.85)
             if let status {
-                Text(status).font(.brand(.footnote)).foregroundStyle(Brand.ink2).lineLimit(1)
+                Text(status).font(.brand(.footnote)).foregroundStyle(Brand.ink2)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 3)
             }
         }

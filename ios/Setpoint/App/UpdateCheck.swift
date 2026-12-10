@@ -11,6 +11,8 @@ final class UpdateCheck {
     static let shared = UpdateCheck()
     /// The newer build's number, while one is waiting and you haven't put it off.
     private(set) var available: Int?
+    /// Its version, as people see it (like 1.2.0).
+    private(set) var availableVersion = ""
     /// Where the newer build's .ipa is.
     @ObservationIgnored private var download: URL?
 
@@ -38,6 +40,7 @@ final class UpdateCheck {
               let version = (apps.first?["versions"] as? [[String: Any]])?.first,
               let build = Int("\(version["buildVersion"] ?? "")") else { return }
         download = (version["downloadURL"] as? String).flatMap(URL.init(string:))
+        availableVersion = version["version"] as? String ?? ""
         withAnimation(.snappy) { available = build > Self.current && build != later ? build : nil }
     }
 
@@ -66,12 +69,13 @@ final class UpdateCheck {
 /// The card at the top of the Diary: a new build is ready to install with AltStore.
 struct UpdateBanner: View {
     let build: Int
+    let version: String
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "arrow.down.circle.fill").font(.brand(.title3)).foregroundStyle(Brand.green)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Update available").font(.brand(.subheadline, .semibold))
-                Text("Build \(build) is ready.")
+                Text(version.isEmpty ? LocalizedStringKey("Build \(build) is ready.") : LocalizedStringKey("Setpoint \(version) is ready."))
                     .font(.brand(.subheadline)).foregroundStyle(.secondary)
                 HStack(spacing: 10) {
                     Button("Update") { UpdateCheck.shared.install() }

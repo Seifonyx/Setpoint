@@ -22,6 +22,7 @@ mkdir -p "$RES"
 BUNDLE=app.setpoint.ios
 XCODEGEN_VERSION=2.49.0
 BUILD_NO=${BUILD_NO:-$(git rev-list --count HEAD)}
+VERSION=$(sh ci/version.sh)   # the version people see (ios/WhatsNew.md); BUILD_NO tells its builds apart
 failed=0
 
 say() { echo "$*"; echo "$*" >> "$RES/summary.txt"; }
@@ -86,7 +87,7 @@ fi
 device_build() {
     limit 1500 nice -n 10 xcodebuild -project Setpoint.xcodeproj -scheme Setpoint -configuration Release -sdk iphoneos \
         -destination 'generic/platform=iOS' -derivedDataPath build \
-        MARKETING_VERSION=0.1.$BUILD_NO CURRENT_PROJECT_VERSION=$BUILD_NO \
+        MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$BUILD_NO \
         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > "$RES/device-build.txt" 2>&1 || return 1
     rm -rf pack && mkdir -p pack/health/Payload pack/plain/Payload
     cp -R build/Build/Products/Release-iphoneos/Setpoint.app pack/health/Payload/
@@ -114,7 +115,7 @@ finish_device() {
     step "waiting for the iPhone build"
     wait $DEVICE_PID
     if [ "$(cat "$RES/device-status" 2>/dev/null)" = 0 ] && [ -f "$OUT/Setpoint.ipa" ] && [ -f "$OUT/Setpoint-no-health.ipa" ]; then
-        say "iPhone build checks: 1 of 1 right -- PASS (0.1.$BUILD_NO, built in $(cat "$RES/device-secs") s)"
+        say "iPhone build checks: 1 of 1 right -- PASS ($VERSION build $BUILD_NO, built in $(cat "$RES/device-secs") s)"
     else
         say "iPhone build checks: 0 of 1 right -- FAIL (the app did not build for iPhone)"
         e=$(errors "$RES/device-build.txt"); [ -n "$e" ] || e=$(tail -5 "$RES/device-build.txt" 2>/dev/null)

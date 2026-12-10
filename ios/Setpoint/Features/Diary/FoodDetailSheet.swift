@@ -9,6 +9,9 @@ struct FoodDetailSheet: View {
     let food: FoodItem
     let day: String
     var kind: String? = nil
+    /// A food that isn't in the diary (one of a saved day's): Save hands it back here instead of changing the diary,
+    /// and the diary-only actions (move, repeat, delete…) are left out.
+    var onSave: (([String: JSONValue]) -> Void)? = nil
 
     @State private var info: FoodInfo?
     @State private var qtyText = ""
@@ -64,7 +67,7 @@ struct FoodDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
-                ToolbarItem(placement: .primaryAction) {
+                if onSave == nil { ToolbarItem(placement: .primaryAction) {
                     Menu {
                         if food.isPlanned && day <= Day.today { Button("Mark as eaten", systemImage: "checkmark.circle") { store.markEaten(food, on: day); dismiss() } }
                         Button(repeatRec == nil ? "Repeat this food" : "Repeating", systemImage: "repeat") { repeating = true }
@@ -77,7 +80,7 @@ struct FoodDetailSheet: View {
                         Divider()
                         Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
                     } label: { Image(systemName: "ellipsis") }
-                }
+                } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save).disabled(isMeal && parts.isEmpty).buttonStyle(.glassProminent).tint(Brand.green)
                 }
@@ -206,7 +209,7 @@ struct FoodDetailSheet: View {
                 Label("Add a food", systemImage: "plus.circle.fill").foregroundStyle(Brand.green).fontWeight(.semibold)
             }
             .accessibilityIdentifier("meal-add-food")
-        } header: { Text("In this meal") } footer: { Text("For this day only.") }
+        } header: { Text("In this meal") } footer: { if onSave == nil { Text("For this day only.") } }
     }
 
     /// The food chosen in the picker goes into the meal, then its amount opens so you can set how much.
@@ -236,7 +239,7 @@ struct FoodDetailSheet: View {
                 Button("Use the saved recipe", systemImage: "arrow.uturn.backward") { resetRecipe = true; recipeEdited = false; Task { await loadRecipe(saved: true) } }
                     
             }
-        } header: { Text("Ingredients") } footer: { Text("For this day only.") }
+        } header: { Text("Ingredients") } footer: { if onSave == nil { Text("For this day only.") } }
     }
 
     /// Vitamins, minerals and fiber in this amount, as a share of your daily targets (most covered first).
@@ -433,7 +436,9 @@ struct FoodDetailSheet: View {
                     raw["carbs"] = .number(s.carbs.rounded()); raw["fat"] = .number(s.fat.rounded())
                 }
             }
-            if raw != food.raw { store.replace(food, with: raw, on: day) }
+            if raw != food.raw {
+                if let onSave { onSave(raw) } else { store.replace(food, with: raw, on: day) }
+            }
             dismiss()
         }
     }

@@ -43,6 +43,7 @@ take the idea and the layout, never its colours or style.
 ios/                      the iPhone app
   project.yml             XcodeGen project (targets: Setpoint, SetpointWidgets, SetpointUITests)
   FEATURES.md             feature list: done, partly, not yet
+  WhatsNew.md             release notes (AltStore's What's New); its top heading is the version
   Setpoint/App/           app shell: RootView (tabs, launch, sign-in overlay), Design (Brand colours, fonts),
                           BrandTabBar (green + button), TabMemory, Components, Extras (settings tiles), Health,
                           Intents (Siri), WidgetBridge (widgets + Live Activity), UpdateCheck, DialHandoff, Sounds
@@ -70,7 +71,8 @@ engine/
 foods.json                the built-in food list
 tools/foods/              Python pipeline that rebuilds foods.json (build.py, off_fetch.py, egypt_dishes.py…)
 .github/workflows/        ios.yml (every push: build, test, release), keeper.yml (a Mac kept for pushes)
-ci/                       ci.sh (build and test), run.sh (check runs, release), publish.sh, keeper.sh, tested.sh,
+ci/                       ci.sh (build and test), run.sh (check runs, release), publish.sh, version.sh, sidestore.py,
+                          source.sh, store-shots.sh, keeper.sh, tested.sh,
                           shots.txt (screens photographed after a release), strings-check.js
 sidestore.json            the AltStore/SideStore source (written by CI)
 (everything else at the root is the frozen web app)
@@ -202,6 +204,9 @@ node engine/check-recipe-import.js        # needs internet; some sites block scr
 
 Everything Apple-side runs on GitHub Actions (`.github/workflows/ios.yml`, scripts in `ci/`). The rules:
 
+- **Every change people will notice gets a line in `ios/WhatsNew.md`**, under the top heading, written for them (it's
+  AltStore's What's New). If the top version is already out (listed in `sidestore.json`), start a new heading first:
+  a feature bumps the middle number (1.1.0), fixes only the last (1.0.1), a redesign the first (2.0.0).
 - **Every change gets a test that proves the real behaviour**: a UI test class in `ios/UITests/` that drives the real
   app on demo data, or a case in `engine/search-check.js` / a check script for engine and data changes. Each test
   prints one line per check and ends with `<Name> checks: X of Y right -- PASS` (or `-- FAIL`). Use `check(...)` in UI
@@ -230,11 +235,15 @@ and Xcode's own parallel testing took 7 minutes to start; one runs a test in 20 
 must end with its PASS line, or it fails as "no result" (one with no result gets one more run of its own at the end:
 Xcode doesn't re-run a test that ran out of time, and on GitHub's Mac about one a run did, a different one each time). Then crash reports (any crash fails) and the iPhone build's
 result. A run has 40 minutes; one out of time stops what it started and still writes its check run. On `main`
-it then publishes (`ci/publish.sh`): both .ipa files on the `ios-latest` release and `sidestore.json` committed to
-`main` as "SideStore source: build N" (so after a release your clone is behind: `git pull --rebase` before pushing).
-The build number is the commit count on main (`git rev-list --count HEAD`, version `0.1.N`).
+it then publishes (`ci/publish.sh`) like an app store release: the version (`ci/version.sh`: the top heading of
+`ios/WhatsNew.md`) gets its own release `v<version>` with both .ipa files and its What's New as notes, `ios-latest` gets the
+newest .ipa files too, and `sidestore.json` (`ci/sidestore.py`, committed by `ci/source.sh`) lists the version with its
+What's New above the earlier versions, as "SideStore source: <version> (build N)" (so after a release your clone is
+behind: `git pull --rebase` before pushing). The build number is the commit count on main (`git rev-list --count HEAD`).
 After a release, the screenshots of every screen (`ci/shots.txt`, `ci/ci.sh shots`) go onto `ios-preview`, and the
-four AltStore shows onto `ios-latest`; they don't hold up the release. On the keeper they don't hold up the next push
+four AltStore shows onto the version's release under names made from their content (`ci/store-shots.sh`: a new picture
+gets a new address, so AltStore doesn't keep showing the one it saved), with the source pointing at them ("SideStore
+source: screenshots of build N"); they don't hold up the release. On the keeper they don't hold up the next push
 either: it takes them (`sh ci/run.sh shots`) only when no push is waiting, and stops them when one comes (they're
 taken again at the next quiet moment).
 
@@ -281,8 +290,10 @@ test screenshots and `results.zip` (each test's lines, the logs, crash reports) 
 - A saved food's unit can be a shorter name than the food list's ("medium" vs "medium (7" to 7-7/8" long)"); match
   by weight, never fall back to the first unit.
 - A meal logged as one entry keeps its foods (`mi`) only if it has a meal id (`mid`).
-- `.hidesTabBar()` makes the tab bar come back a second late after going back, so it's only on the planner (which has
-  its own bottom bar).
+- Don't hide the tab bar on a pushed screen (`.toolbar(.hidden, for: .tabBar)`): going back from Plan my day with it
+  hidden froze the app. A screen with its own bottom bar puts it above the tab bar (`safeAreaInset`).
+- The tab bar shrinks only while you scroll (`onScrollPhaseChange`): a page moving by itself could set it shrinking and
+  growing over and over.
 - Refeed days are `dayMode`, kept through sync by `dm:`/`dm+:` in `del`.
 - In Arabic the app shows Arabic-Indic digits ("٨٥٫٩"), and the keypad can type them. Swift's `Double()` reads only
   0-9.

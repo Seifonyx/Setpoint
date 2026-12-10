@@ -42,7 +42,7 @@ struct DiaryView: View {
                     }
                 }
                 if day == Day.today, let build = UpdateCheck.shared.available {
-                    Section { UpdateBanner(build: build) }
+                    Section { UpdateBanner(build: build, version: UpdateCheck.shared.availableVersion) }
                 }
                 if day == Day.today && (store.ramadanOn || Calendar(identifier: .islamicUmmAlQura).component(.month, from: Date()) == 9) {
                     Section { RamadanBanner() }

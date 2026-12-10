@@ -951,16 +951,6 @@
         }
       }
     },
-    "A day for your targets": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يوم على قد أهدافك"
-          }
-        }
-      }
-    },
     "A decent day": {
       "localizations": {
         "ar": {
@@ -2531,12 +2521,12 @@
         }
       }
     },
-    "Cooked once, logged by the serving": {
+    "Cooked dishes, by the serving": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "بتتطبخ مرة، وتتسجل بالحصة"
+            "value": "أكلات مطبوخة، بالحصة"
           }
         }
       }
@@ -3047,6 +3037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "الأيام اللي كلت فيها ٩٠٪ على الأقل من هدف البروتين."
+          }
+        }
+      }
+    },
+    "Days you pick": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أيام تختارها"
           }
         }
       }
@@ -3997,6 +3997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "أول أكلة مسجلة"
+          }
+        }
+      }
+    },
+    "Fits your targets": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على قد أهدافك"
           }
         }
       }
@@ -6831,16 +6841,6 @@
         }
       }
     },
-    "On the days you pick": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "في الأيام اللي تختارها"
-          }
-        }
-      }
-    },
     "On track. %@ kcal left, mostly carbs.": {
       "localizations": {
         "ar": {
@@ -8503,6 +8503,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Setpoint"
+          }
+        }
+      }
+    },
+    "Setpoint %@ is ready.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setpoint %@ جاهز."
           }
         }
       }

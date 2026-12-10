@@ -53,7 +53,7 @@ struct TabBarShrinker: UIViewRepresentable {
         private var fast = false
         /// UI tests, read from the + tab's value: frames the system hid its own + icon (what used to take the button
         /// away), and frames the button was missing while the bar was on screen
-        private var iconHidden = 0, missing = 0
+        private var iconHidden = 0, missing = 0, covered = 0
         private weak var sysIcon: UIImageView?
         private var seen = false
         /// Full speed while the bar moves or changes size (so it keeps up with the animation), then a calm 30 a second.
@@ -79,6 +79,10 @@ struct TabBarShrinker: UIViewRepresentable {
                 if item.title != nil { item.title = nil }
                 if item.accessibilityLabel == nil { item.accessibilityLabel = String(localized: "Add") }
             }
+            // drawn above everything in the bar whatever order its views are in: the system sometimes puts its own views back on
+            // top as a frame is drawn (after a tab switch or the bar growing back), and the button was hidden for that frame
+            if green.layer.zPosition < 1000 { green.layer.zPosition = 1000 }
+            if Self.uiTest, green.superview === bar, bar.subviews.last !== green, green.layer.zPosition < 1000 { covered += 1 }
             if green.superview !== bar { bar.addSubview(green) } else if bar.subviews.last !== green { bar.bringSubviewToFront(green) }
             // where the glass is drawn right now (mid-animation too), in the bar's coordinates
             let to = bar.layer.presentation() ?? bar.layer
@@ -95,7 +99,7 @@ struct TabBarShrinker: UIViewRepresentable {
                 if sysIcon?.window == nil { sysIcon = Self.plusIcon(in: bar, not: green) }
                 if let i = sysIcon, i.isHidden || i.alpha < 0.01 { iconHidden += 1 }
                 if seen && (green.isHidden || green.alpha < 0.01) { missing += 1 }
-                let v = "\(iconHidden) \(missing)"
+                let v = "\(iconHidden) \(missing) \(covered)"
                 if item.accessibilityValue != v { item.accessibilityValue = v }
             }
             if green.isHidden { green.isHidden = false }
@@ -212,16 +216,20 @@ extension View {
     /// On a tab's main scrolling page: scrolling down makes the tab bar compact, scrolling up or reaching the top
     /// makes it full again.
     func shrinksTabBar() -> some View { modifier(ShrinksTabBar()) }
-    /// On a screen with its own bottom bar: no tab bar while it's on show (the system hides it).
-    func hidesTabBar() -> some View { modifier(HidesTabBar()) }
 }
 
+/// Only your own scrolling changes the bar: a page moving by itself (the tab bar coming back after a screen without it,
+/// the page growing or shrinking) could set it shrinking and growing over and over.
 private struct ShrinksTabBar: ViewModifier {
+    @State private var scrolling = false
     func body(content: Content) -> some View {
-        content.onScrollGeometryChange(for: CGFloat.self) { g in g.contentOffset.y + g.contentInsets.top } action: { old, new in
+        content
+        .onScrollPhaseChange { _, phase in scrolling = phase != .idle }
+        .onScrollGeometryChange(for: CGFloat.self) { g in g.contentOffset.y + g.contentInsets.top } action: { old, new in
             let bar = TabBarState.shared
             if UserDefaults.standard.string(forKey: "bar") == "compact" { return } // build-server screenshot holds it compact
             if new < 24 { if bar.compact { bar.compact = false } ; return }  // at the top: always full
+            guard scrolling else { return }
             let d = new - old
             if d > 6, !bar.compact { bar.compact = true }
             else if d < -6, bar.compact { bar.compact = false }
@@ -229,6 +237,3 @@ private struct ShrinksTabBar: ViewModifier {
     }
 }
 
-private struct HidesTabBar: ViewModifier {
-    func body(content: Content) -> some View { content.toolbar(.hidden, for: .tabBar) }
-}

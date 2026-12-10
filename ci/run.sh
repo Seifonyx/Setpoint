@@ -16,9 +16,11 @@ TMP=${RUNNER_TEMP:-/tmp}
 LOG=$TMP/run-$SHA.log
 RES=ios/out/results
 export BUILD_NO=$(git rev-list --count HEAD)
+VERSION=$(sh ci/version.sh)
 branch=${BRANCH:-${GITHUB_REF_NAME:-$KIND}}
 
-# The screenshots of every screen, onto ios-preview and, for AltStore's page, the four it shows onto ios-latest. For
+# The screenshots of every screen, onto ios-preview and, for AltStore's page, the four it shows onto the version's
+# release, with the source pointing at them (sidestore.json on main: "SideStore source: screenshots of build N"). For
 # reading: a failure here fails nothing. Exits 3 when stopped for a waiting push (the keeper takes them again later).
 shots() {
     { perl -e 'alarm shift; exec @ARGV or exit 127' 1500 bash ci/ci.sh shots 2>&1
@@ -27,11 +29,11 @@ shots() {
     if [ -e $S/stopped ]; then echo "screenshots stopped for a waiting push"; return 3; fi
     if ls $S/*.png >/dev/null 2>&1; then
         gh api "repos/$R/releases/tags/ios-preview" >/dev/null 2>&1 ||
-            gh release create ios-preview --prerelease --target "$SHA" -R "$R" --title "Setpoint for iPhone (preview, not released)"                 --notes "Screenshots of build 0.1.$BUILD_NO ($SHA)." >/dev/null 2>&1
+            gh release create ios-preview --prerelease --target "$SHA" -R "$R" --title "Setpoint for iPhone (preview, not released)"                 --notes "Screenshots of Setpoint $VERSION, build $BUILD_NO ($SHA)." >/dev/null 2>&1
         gh release upload ios-preview $S/*.png --clobber -R "$R" >/dev/null 2>&1 || echo "could not add the screenshots to ios-preview"
-        store=""; for n in diary-light progress-light foods-light you-light; do [ -f $S/$n.png ] && store="$store $S/$n.png"; done
-        [ -n "$store" ] && { gh release upload ios-latest $store --clobber -R "$R" >/dev/null 2>&1 || echo "could not update AltStore's screenshots"; }
-        echo "screenshots of build 0.1.$BUILD_NO added to ios-preview and ios-latest"
+        urls=$(sh ci/store-shots.sh $S "$VERSION")
+        [ -n "$urls" ] && { sh ci/source.sh "SideStore source: screenshots of build $BUILD_NO" shots "$BUILD_NO" "$urls" || echo "could not update AltStore's screenshots"; }
+        echo "screenshots of $VERSION build $BUILD_NO added to ios-preview and AltStore"
     fi
     return 0
 }
@@ -82,7 +84,7 @@ st=$(cat "$TMP/ci-status" 2>/dev/null || echo 1)
 if [ "$st" = 0 ] && [ $TESTS = yes ] && [ "$KIND" = release ]; then tests_ok=yes; else tests_ok=no; fi
 if [ "$st" = 0 ] && [ "$KIND" = release ]; then
     sh ci/publish.sh 2>&1 | tee -a "$LOG"
-    grep -q "^published build" "$LOG" || st=1
+    grep -q "^published Setpoint" "$LOG" || st=1
 fi
 # what this run saw, for reading (latest only): screenshots and results on the ios-preview release
 if [ $TESTS = yes ]; then
@@ -91,7 +93,7 @@ if [ $TESTS = yes ]; then
     gh release delete ios-preview -y --cleanup-tag -R "$R" >/dev/null 2>&1
     gh release create ios-preview ios/out/*.png "$TMP/results.zip" --prerelease --target "$SHA" -R "$R" \
         --title "Setpoint for iPhone (preview, not released)" \
-        --notes "Screenshots and checks of $branch at $SHA (build 0.1.$BUILD_NO), run $URL." >/dev/null 2>&1 ||
+        --notes "Screenshots and checks of $branch at $SHA ($VERSION build $BUILD_NO), run $URL." >/dev/null 2>&1 ||
         echo "could not update ios-preview"
     rm -f "$TMP/results.zip"
 fi
@@ -102,10 +104,10 @@ conclusion=success; [ "$st" = 0 ] || conclusion=failure
     echo "$branch at $SHA: $conclusion in $secs s, tests $TESTS ($why), run $URL"
     echo
     cat "$RES/summary.txt" 2>/dev/null
-    grep -E "^published build|could not" "$LOG" | sed 's/^[0-9:]* //'
+    grep -E "^published Setpoint|could not" "$LOG" | sed 's/^[0-9:]* //'
 } | head -c 60000 > "$TMP/summary.txt"
 tail -c 60000 "$LOG" > "$TMP/text.txt"
-if [ "$KIND" = release ]; then title="release 0.1.$BUILD_NO: $conclusion in $secs s"; else title="tests: $conclusion in $secs s"; fi
+if [ "$KIND" = release ]; then title="release $VERSION ($BUILD_NO): $conclusion in $secs s"; else title="tests: $conclusion in $secs s"; fi
 [ -n "$cid" ] && { finish_check "$cid" $conclusion "$title" "$TMP/summary.txt" "$TMP/text.txt" || echo "could not finish check run $cid"; }
 if [ $tests_ok = yes ]; then
     t=$(new_check tests) && finish_check "$t" success "tests: success (in the release run)" "$TMP/summary.txt" "$TMP/text.txt"

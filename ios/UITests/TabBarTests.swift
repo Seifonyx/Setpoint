@@ -38,7 +38,8 @@ final class TabBarShrinkAndPlus: UITest {
         for name in ["Progress", "Foods", "Progress", "You", "Diary"] { app.tabBars.buttons[name].firstMatch.tap() }
         let counts = (try? plusTab(app).snapshot())?.value as? String ?? ""
         let parts = counts.split(separator: " ").compactMap { Int($0) }
-        check(parts.count == 2 && parts[1] == 0, "the green + never went missing while switching tabs", "system + hidden \(parts.first ?? -1) frames, green missing \(parts.last ?? -1)")
+        check(parts.count == 3 && parts[1] == 0 && parts[2] == 0, "the green + never went missing or under the bar while switching tabs",
+              "system + hidden \(parts.first ?? -1) frames, green missing \(parts.count > 1 ? parts[1] : -1), covered \(parts.last ?? -1)")
         app.terminate()
     } }
 

@@ -12,7 +12,7 @@ final class FoodsCards: UITest {
         let tiles = el(app, "tile-repeating").exists && el(app, "tile-planner").exists
         check(tiles, "Foods shows the Repeating and Plan my day tiles")
         // each card and tile has one short line under its name, not a paragraph explaining it
-        let short = ["Whole days to log again", "A day for your targets"].allSatisfy { app.staticTexts[$0].firstMatch.exists }
+        let short = ["Whole days to log again", "Fits your targets"].allSatisfy { app.staticTexts[$0].firstMatch.exists }
         let filler = ["Done for you", "Cook once", "Foods you often have together", "A whole day of food", "A balanced day"]
             .filter { app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", $0)).firstMatch.exists }
         check(short && filler.isEmpty, "Foods' cards and tiles each have one short line", filler.joined(separator: ", "))
@@ -40,6 +40,16 @@ final class FoodsCards: UITest {
         let card = app.staticTexts["Saved days"].firstMatch
         if card.waitForExistence(timeout: 5) { card.tap() }
         check(app.staticTexts["Planned day"].firstMatch.waitForExistence(timeout: 6), "the planned day is listed in Saved days")
+        check(!app.collectionViews.staticTexts.matching(NSPredicate(format: "label ==[c] 'Saved days'")).firstMatch.exists,
+              "Saved days says its name once (the title, no header saying it again)")
+        // Plan my day and back again, from the bottom of Foods: the app stays usable (it froze here once)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.swipeUp(velocity: .slow)
+        if el(app, "tile-planner").waitForExistence(timeout: 5) { el(app, "tile-planner").tap() }
+        check(el(app, "planner-save").waitForExistence(timeout: 10) && app.tabBars.firstMatch.exists, "Plan my day keeps the tab bar")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.tabBars.buttons["Diary"].firstMatch.tap()
+        check(el(app, "food-a0").waitForExistence(timeout: 15), "after going back from Plan my day the app still answers")
         app.terminate()
     } }
 }
@@ -122,6 +132,34 @@ final class LogFromLists: UITest {
         addMeal.tap()
         check(el(a, "added-note").waitForExistence(timeout: 6), "the meal goes in and it says so")
         shot(a, "log-from-meals")
+        a.terminate()
+    } }
+}
+
+/// A recipe in a saved day opens like in the Diary, with its ingredients to change (it used to do nothing).
+final class SavedDayRecipe: UITest {
+    @MainActor func test() { checks {
+        let a = launch(["-tab", "foods", "-open", "newday"])
+        let addB = el(a, "day-add-breakfast")
+        check(addB.waitForExistence(timeout: 15), "New day opens")
+        guard addB.exists else { return }
+        addB.tap()
+        let search = a.searchFields.firstMatch
+        check(search.waitForExistence(timeout: 8), "the food picker opens")
+        search.tap(); search.typeText("Oven potatoes")
+        let hit = a.buttons.matching(identifier: "pick-food").matching(NSPredicate(format: "label CONTAINS[c] 'Oven potatoes'")).firstMatch
+        check(hit.waitForExistence(timeout: 10), "the recipe is found")
+        guard hit.exists else { return }
+        hit.tap()
+        let row = el(a, "day-food")
+        check(row.waitForExistence(timeout: 6), "the recipe is in the day")
+        row.tap()
+        check(a.staticTexts.matching(NSPredicate(format: "label ==[c] 'Ingredients'")).firstMatch.waitForExistence(timeout: 8),
+              "tapping it shows its ingredients, ready to change")
+        shot(a, "saved-day-recipe")
+        let save = a.navigationBars.buttons["Save"].firstMatch
+        if save.exists { save.tap() }
+        check(row.waitForExistence(timeout: 6), "Save goes back to the day with the recipe still in it")
         a.terminate()
     } }
 }

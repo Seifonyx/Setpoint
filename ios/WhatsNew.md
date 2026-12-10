@@ -1,0 +1,16 @@
+# What's new in Setpoint
+
+The release notes AltStore and SideStore show under What's New, newest first. The top heading is the version the next
+release ships as (`ci/version.sh` reads it): add each change that people will notice as one line under it, written for
+them, like an App Store What's New. Once that version is out (it's listed in `sidestore.json`), start a new heading for
+the next one: a new feature bumps the middle number (1.1.0), fixes only bump the last one (1.0.1), and a big redesign
+bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
+version are told apart.
+
+## 1.0.0
+- Log from your lists: a round + on every food, recipe, meal and saved day in Foods puts it in your diary without leaving the list.
+- Saved days: open a meal or recipe inside a saved day to change what's in it, just like in the Diary.
+- Plan my day: Save day keeps a planned day in Foods › Saved days, and the tab bar now stays on screen while you plan.
+- A calmer Foods tab: one short line under each card, and lists no longer repeat their own title.
+- Fixed: going back from Plan my day could freeze the app.
+- Fixed: the green + in the tab bar could flicker while switching tabs.

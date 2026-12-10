@@ -46,14 +46,13 @@ struct DayPlannerView: View {
                     SkeletonRows(count: 6).brandCard()
                 }
             }
-            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 110)
+            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
             .animation(.snappy, value: shown)
         }
         .paperPage()
         .navigationTitle(savedDay?.name ?? String(localized: "Plan my day"))
         .navigationBarTitleDisplayMode(.large)
-        .safeAreaInset(edge: .bottom) { bottomBar }
-        .hidesTabBar()
+        .safeAreaInset(edge: .bottom) { bottomBar } // above the tab bar: hiding the tab bar here froze the app on the way back
         .sheet(isPresented: $adding) { if let p = shown { AddPlanSheet(plan: p) } }
         .alert("Save this day", isPresented: $naming) {
             TextField("Name", text: $name)
@@ -445,7 +444,7 @@ struct SavedDaysView: View {
                                 Button("Delete", systemImage: "trash", role: .destructive) { withAnimation(.snappy) { SavedDays.delete(d.id, store) } }
                             }
                     }
-                } header: { Text("Saved days") }
+                }
             }
         }
         .brandList()
