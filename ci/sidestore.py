@@ -14,8 +14,9 @@ REPO = "https://github.com/Seifonyx/Setpoint"
 RAW = "https://raw.githubusercontent.com/Seifonyx/Setpoint/main/"
 ICON = RAW + "ios/Setpoint/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png"
 ABOUT = (
-    "Setpoint tracks what you eat and how your weight moves, and turns the two into calorie and macro targets that "
-    "follow your real results.\n\n"
+    "Track food, nutrients and weight, with calorie targets that adapt to your real results.\n\n"
+    "Setpoint learns from what you eat and how your weight moves, and turns the two into calorie and macro targets "
+    "that follow what actually happens.\n\n"
     "• Log in seconds: search, barcode scan, nutrition label scan, a photo of your plate, or just say what you ate.\n"
     "• Calories, protein, carbs and fat for every meal, plus the vitamins and minerals behind them.\n"
     "• A weight trend that smooths out day-to-day swings, and targets that adjust each week to how your weight "
@@ -36,16 +37,24 @@ def load(path):
 
 
 def notes(version):
-    """That version's lines in ios/WhatsNew.md, as bullets."""
-    lines, on = [], False
+    """That version's notes in ios/WhatsNew.md: its one-line summary first (what AltStore shows before "more"), then
+    its changes as bullets."""
+    summary, lines, on = [], [], False
     for line in open("ios/WhatsNew.md", encoding="utf-8"):
         m = re.match(r"^##\s*(\S+)", line)
         if m:
             on = m.group(1) == version
             continue
-        if on and line.startswith("- "):
+        if not on or not line.strip():
+            continue
+        if line.startswith("- "):
             lines.append("• " + line[2:].strip())
-    return "\n".join(lines) or "Improvements and fixes."
+        else:
+            summary.append(line.strip())
+    text = "\n".join(lines)
+    if summary:
+        text = " ".join(summary) + ("\n\n" + text if text else "")
+    return text or "Improvements and fixes."
 
 
 def permissions(ipa):

@@ -54,7 +54,16 @@ struct FoodDetailSheet: View {
     private var shown: Totals { live ?? Totals(kcal: food.kcal, protein: food.protein, carbs: food.carbs, fat: food.fat) }
 
     var body: some View {
-        NavigationStack {
+        if onSave == nil {
+            NavigationStack { page }
+                .presentationDetents([.large])
+                .sensoryFeedback(.selection, trigger: qtyText)
+        } else {
+            page.sensoryFeedback(.selection, trigger: qtyText) // opened inside a saved day's screen, with its back button
+        }
+    }
+
+    private var page: some View {
             List {
                 summary
                 if isMeal { mealFoods }
@@ -66,7 +75,7 @@ struct FoodDetailSheet: View {
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+                if onSave == nil { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
                 if onSave == nil { ToolbarItem(placement: .primaryAction) {
                     Menu {
                         if food.isPlanned && day <= Day.today { Button("Mark as eaten", systemImage: "checkmark.circle") { store.markEaten(food, on: day); dismiss() } }
@@ -109,9 +118,6 @@ struct FoodDetailSheet: View {
                 Task { await loadInfo(); if isRecipe && !recipeEdited { await loadRecipe(saved: false) } } // calories need the food list
             }
             .task(id: Inputs(qtyText: qtyText, unit: unit, factor: factor, parts: parts, recipe: recipe, reset: resetRecipe)) { await recalc() }
-        }
-        .presentationDetents([.large])
-        .sensoryFeedback(.selection, trigger: qtyText)
     }
 
     private var iconKind: String { isMeal ? "meal" : isRecipe ? "recipe" : kind ?? (food.ref == nil ? "quick" : "food") }

@@ -156,6 +156,7 @@ final class SavedDayRecipe: UITest {
         row.tap()
         check(a.staticTexts.matching(NSPredicate(format: "label ==[c] 'Ingredients'")).firstMatch.waitForExistence(timeout: 8),
               "tapping it shows its ingredients, ready to change")
+        check(!a.navigationBars.buttons["Cancel"].exists, "it opens on the same screen with a back button, not as another sheet on top")
         shot(a, "saved-day-recipe")
         let save = a.navigationBars.buttons["Save"].firstMatch
         if save.exists { save.tap() }

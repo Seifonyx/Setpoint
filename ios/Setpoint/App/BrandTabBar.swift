@@ -79,15 +79,22 @@ struct TabBarShrinker: UIViewRepresentable {
                 if item.title != nil { item.title = nil }
                 if item.accessibilityLabel == nil { item.accessibilityLabel = String(localized: "Add") }
             }
-            // drawn above everything in the bar whatever order its views are in: the system sometimes puts its own views back on
-            // top as a frame is drawn (after a tab switch or the bar growing back), and the button was hidden for that frame
-            if green.layer.zPosition < 1000 { green.layer.zPosition = 1000 }
-            if Self.uiTest, green.superview === bar, bar.subviews.last !== green, green.layer.zPosition < 1000 { covered += 1 }
-            if green.superview !== bar { bar.addSubview(green) } else if bar.subviews.last !== green { bar.bringSubviewToFront(green) }
-            // where the glass is drawn right now (mid-animation too), in the bar's coordinates
-            let to = bar.layer.presentation() ?? bar.layer
+            // It lives beside the bar, not in it (in the view that holds the bar, just above it): whatever the bar draws
+            // inside itself (the lens that follows your finger, views it puts back as a tab switches) can't cover it,
+            // and screens and sheets shown over the tabs still cover it as they cover the bar.
+            let holder: UIView = bar.superview ?? bar
+            if green.layer.zPosition < 1000 { green.layer.zPosition = 1000 } // above its neighbours whatever their order
+            if Self.uiTest, green.superview === holder,
+               holder.subviews.drop(while: { $0 !== green }).dropFirst().contains(where: { $0.layer.zPosition >= 1000 }) { covered += 1 }
+            if green.superview !== holder { holder.addSubview(green) } else if holder.subviews.last !== green { holder.bringSubviewToFront(green) }
+            let gone = bar.isHidden || bar.alpha < 0.01 || (bar.layer.presentation()?.opacity ?? 1) < 0.01
+            if green.isHidden != gone { green.isHidden = gone }
+            // where the glass is drawn right now (mid-animation too), in the holder's coordinates
+            let to = holder.layer.presentation() ?? holder.layer
             func rect(_ l: CALayer) -> CGRect { let p = l.presentation() ?? l; return to.convert(p.convert(p.bounds, to: nil), from: nil) }
-            let glass = rect(Self.platter(bar).layer)
+            // the glass; if the system has it somewhere else for a moment, the button stays where it was
+            guard let platter = Self.findPlatter(bar) else { return }
+            let glass = rect(platter.layer)
             guard glass.width > 0, glass.height > 0 else { return }
             let side = max(glass.height - 10, 24) // a 5 pt edge of glass all round, full or compact
             let r = CGRect(x: glass.midX - side / 2, y: glass.midY - side / 2, width: side, height: side)
@@ -98,12 +105,11 @@ struct TabBarShrinker: UIViewRepresentable {
             if Self.uiTest, let item = addItem {
                 if sysIcon?.window == nil { sysIcon = Self.plusIcon(in: bar, not: green) }
                 if let i = sysIcon, i.isHidden || i.alpha < 0.01 { iconHidden += 1 }
-                if seen && (green.isHidden || green.alpha < 0.01) { missing += 1 }
+                if seen && !gone && (green.isHidden || green.alpha < 0.01) { missing += 1 }
                 let v = "\(iconHidden) \(missing) \(covered)"
                 if item.accessibilityValue != v { item.accessibilityValue = v }
             }
-            if green.isHidden { green.isHidden = false }
-            seen = true
+            seen = !gone
         }
         private static let uiTest = ProcessInfo.processInfo.arguments.contains("-uitest")
         private static func plusIcon(in v: UIView, not green: UIView) -> UIImageView? {
@@ -190,6 +196,13 @@ struct TabBarShrinker: UIViewRepresentable {
         }
         /// On iOS 26 the glass and the tabs live in the bar's "platter" view (360×62 inside the 402×83 bar):
         /// scale that, so glass and icons shrink together.
+        private static func findPlatter(_ v: UIView) -> UIView? {
+            for c in v.subviews {
+                if String(describing: type(of: c)).contains("Platter") { return c }
+                if let p = findPlatter(c) { return p }
+            }
+            return nil
+        }
         private static func platter(_ bar: UITabBar) -> UIView {
             bar.subviews.first { String(describing: type(of: $0)).contains("Platter") } ?? bar
         }

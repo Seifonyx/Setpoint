@@ -15,12 +15,14 @@ TMP=${RUNNER_TEMP:-/tmp}
 # the version's own release: made the first time, its notes and files brought up to date by later builds of it
 python3 - "$V" > "$TMP/notes.md" <<'PY'
 import re, sys
-v, on, out = sys.argv[1], False, []
+v, on, out, summary = sys.argv[1], False, [], []
 for line in open("ios/WhatsNew.md", encoding="utf-8"):
     m = re.match(r"^##\s*(\S+)", line)
     if m: on = m.group(1) == v; continue
-    if on and line.startswith("- "): out.append(line.rstrip())
-print("## What's new in Setpoint " + v + "\n\n" + ("\n".join(out) or "- Improvements and fixes."))
+    if not on or not line.strip(): continue
+    if line.startswith("- "): out.append(line.rstrip())
+    else: summary.append(line.strip())
+print("## What's new in Setpoint " + v + "\n\n" + (" ".join(summary) + "\n\n" if summary else "") + ("\n".join(out) or "- Improvements and fixes."))
 PY
 printf '\nBuild %s · %s. On your iPhone: open AltStore or SideStore and update, or download Setpoint.ipa and open it there.\n' "$N" "$SHA" >> "$TMP/notes.md"
 if gh api "repos/$R/releases/tags/v$V" >/dev/null 2>&1; then

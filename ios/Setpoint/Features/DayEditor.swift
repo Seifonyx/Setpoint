@@ -20,8 +20,10 @@ struct DayEditor: View {
     @State private var busy = false
     struct Pick: Identifiable { let id: String } // the meal a food is being added to
     struct Part: Identifiable { let id = UUID(); let index: Int; let item: [String: JSONValue] }
-    /// A meal or recipe in the day, opened like in the Diary: what's in it, each one changeable.
-    struct Opened: Identifiable { let id = UUID(); let index: Int; let food: FoodItem }
+    /// A meal or recipe in the day, opened like in the Diary (what's in it, each one changeable), on this same screen
+    /// with a back button rather than as one more sheet on top.
+    struct Opened: Identifiable, Hashable { static func == (a: Opened, b: Opened) -> Bool { a.id == b.id }; func hash(into h: inout Hasher) { h.combine(id) }
+        let id = UUID(); let index: Int; let food: FoodItem }
     struct Adding: Identifiable { let id = UUID(); let plan: DayPlanResult }
 
     private var total: Totals {
@@ -100,7 +102,7 @@ struct DayEditor: View {
                     items[p.index] = x
                 }
             }
-            .sheet(item: $opened) { o in
+            .navigationDestination(item: $opened) { o in
                 FoodDetailSheet(food: o.food, day: Day.today, onSave: { updated in
                     guard o.index < items.count, items[o.index]["id"] == o.food.raw["id"] else { return }
                     var x = updated; x["meal"] = o.food.raw["meal"]; x["id"] = o.food.raw["id"] // it stays in its meal
