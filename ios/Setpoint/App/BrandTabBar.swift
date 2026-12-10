@@ -218,24 +218,21 @@ extension View {
     func shrinksTabBar() -> some View { modifier(ShrinksTabBar()) }
 }
 
-/// Only your own scrolling changes the bar: a page moving by itself (the tab bar coming back after a screen without it,
-/// the page growing or shrinking) could set it shrinking and growing over and over.
+/// The bar changes size at most twice a second: a page moving by itself as the bar changes (it lays out again, the
+/// content moves) could otherwise set it shrinking and growing over and over.
 private struct ShrinksTabBar: ViewModifier {
     /// A box, not a value: the scroll handler below is made once, and a plain value would stay what it was then.
-    @MainActor private final class Scrolling { var on = false }
-    @State private var scrolling = Scrolling()
+    @MainActor private final class Last { var change = Date.distantPast }
+    @State private var last = Last()
     func body(content: Content) -> some View {
-        content
-        .onScrollPhaseChange { _, phase in scrolling.on = phase != .idle }
-        .onScrollGeometryChange(for: CGFloat.self) { g in g.contentOffset.y + g.contentInsets.top } action: { old, new in
+        content.onScrollGeometryChange(for: CGFloat.self) { g in g.contentOffset.y + g.contentInsets.top } action: { old, new in
             let bar = TabBarState.shared
             if UserDefaults.standard.string(forKey: "bar") == "compact" { return } // build-server screenshot holds it compact
             if new < 24 { if bar.compact { bar.compact = false } ; return }  // at the top: always full
-            guard scrolling.on else { return }
+            guard Date().timeIntervalSince(last.change) > 0.5 else { return }
             let d = new - old
-            if d > 6, !bar.compact { bar.compact = true }
-            else if d < -6, bar.compact { bar.compact = false }
+            if d > 6, !bar.compact { bar.compact = true; last.change = Date() }
+            else if d < -6, bar.compact { bar.compact = false; last.change = Date() }
         }
     }
 }
-
