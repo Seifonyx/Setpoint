@@ -951,6 +951,16 @@
         }
       }
     },
+    "A day for your targets": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يوم على قد أهدافك"
+          }
+        }
+      }
+    },
     "A decent day": {
       "localizations": {
         "ar": {
@@ -2521,6 +2531,16 @@
         }
       }
     },
+    "Cooked once, logged by the serving": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بتتطبخ مرة، وتتسجل بالحصة"
+          }
+        }
+      }
+    },
     "Cooked weight": {
       "localizations": {
         "ar": {
@@ -4081,12 +4101,32 @@
         }
       }
     },
+    "Foods with your own label": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أكلات بالليبل بتاعك"
+          }
+        }
+      }
+    },
     "Foods you have most days go into your diary by themselves, on the days you pick.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "الأكلات اللي بتاكلها معظم الأيام بتدخل اليوميات لوحدها، في الأيام اللي تختارها."
+          }
+        }
+      }
+    },
+    "Foods you have together": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أكلات بتاكلها مع بعض"
           }
         }
       }
@@ -6791,6 +6831,16 @@
         }
       }
     },
+    "On the days you pick": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في الأيام اللي تختارها"
+          }
+        }
+      }
+    },
     "On track. %@ kcal left, mostly carbs.": {
       "localizations": {
         "ar": {
@@ -7117,6 +7167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "لكل حصة"
+          }
+        }
+      }
+    },
+    "Per serving or per 100 kcal": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لكل حصة أو لكل ١٠٠ سعرة"
           }
         }
       }
@@ -10007,6 +10067,16 @@
         }
       }
     },
+    "Uses the foods you eat": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بيستخدم الأكلات اللي بتاكلها"
+          }
+        }
+      }
+    },
     "Using your real numbers": {
       "localizations": {
         "ar": {
@@ -10503,6 +10573,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "أي يوم"
+          }
+        }
+      }
+    },
+    "Whole days to log again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أيام كاملة تسجلها تاني"
           }
         }
       }

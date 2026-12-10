@@ -86,7 +86,10 @@ struct NutrientSourcesView: View {
                 NavigationLink { FoodsHighInView(key: key, label: data?.label ?? "", unit: data?.unit ?? "", day: day) } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "arrow.up.forward.circle.fill").font(.title2).foregroundStyle(Brand.green)
-                        Text("Foods high in \(data?.label ?? "")").font(.brand(.body, .semibold)).foregroundStyle(Brand.ink)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Foods high in \(data?.label ?? "")").font(.brand(.body, .semibold)).foregroundStyle(Brand.ink)
+                            Text("Per serving or per 100 kcal").font(.brand(.footnote)).foregroundStyle(Brand.ink2)
+                        }
                     }
                     .padding(.vertical, 4)
                 }

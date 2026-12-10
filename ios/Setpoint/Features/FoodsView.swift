@@ -354,13 +354,13 @@ struct FoodsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
-                    card(.list(.mine), FoodType.mine.icon, FoodType.mine.color, "My foods",
+                    card(.list(.mine), FoodType.mine.icon, FoodType.mine.color, "My foods", "Foods with your own label",
                          count("myFoods"), make: "New food") { newFood = true }
-                    card(.list(.recipes), FoodType.recipe.icon, FoodType.recipe.color, "Recipes",
+                    card(.list(.recipes), FoodType.recipe.icon, FoodType.recipe.color, "Recipes", "Cooked once, logged by the serving",
                          count("recipes"), make: "New recipe", also: ("Import", "square.and.arrow.down", { importing = true })) { newRecipe = true }
-                    card(.list(.meals), FoodType.meal.icon, FoodType.meal.color, "Meals",
+                    card(.list(.meals), FoodType.meal.icon, FoodType.meal.color, "Meals", "Foods you have together",
                          count("meals"), make: "New meal") { newMeal = true }
-                    card(.savedDays, "calendar.badge.checkmark", Brand.amber, "Saved days",
+                    card(.savedDays, "calendar.badge.checkmark", Brand.amber, "Saved days", "Whole days to log again",
                          store.ios("savedDays")?.array?.count ?? 0, make: "New day") { newDay = true }
                     tools
                 }
@@ -402,19 +402,23 @@ struct FoodsView: View {
     }
 
     /// One of your own lists: tap the card to open it, or the button to make a new one straight away.
-    private func card(_ route: FoodsRoute, _ icon: String, _ color: Color, _ title: LocalizedStringKey,
+    private func card(_ route: FoodsRoute, _ icon: String, _ color: Color, _ title: LocalizedStringKey, _ about: LocalizedStringKey,
                       _ n: Int, make: LocalizedStringKey, also: (LocalizedStringKey, String, () -> Void)? = nil,
                       _ action: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             NavigationLink(value: route) {
-                HStack(alignment: .center, spacing: 14) {
+                HStack(alignment: .top, spacing: 14) {
                     Image(systemName: icon).font(.system(size: 22, weight: .semibold)).foregroundStyle(color)
                         .frame(width: 28, height: 28)
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(title).font(Brand.display(20, .bold)).foregroundStyle(Brand.ink)
-                        if n > 0 { Text("\(n)").font(Brand.num(18, .semibold)).monospacedDigit().foregroundStyle(Brand.ink2) }
-                        Spacer(minLength: 4)
-                        Image(systemName: "chevron.forward").font(.brand(.footnote, .bold)).foregroundStyle(Brand.ink2)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(title).font(Brand.display(20, .bold)).foregroundStyle(Brand.ink)
+                            if n > 0 { Text("\(n)").font(Brand.num(18, .semibold)).monospacedDigit().foregroundStyle(Brand.ink2) }
+                            Spacer(minLength: 4)
+                            Image(systemName: "chevron.forward").font(.brand(.footnote, .bold)).foregroundStyle(Brand.ink2)
+                        }
+                        // one short line, like a list's subtitle: what the list is, not how to use it
+                        Text(about).font(.brand(.subheadline)).foregroundStyle(Brand.ink2).lineLimit(1)
                     }
                 }
                 .contentShape(.rect)
@@ -452,11 +456,11 @@ struct FoodsView: View {
                 NavigationLink { RepeatingView() } label: {
                     let n = repeating.count
                     tile("Repeating", "repeat", Brand.blue,
-                         n > 0 ? LocalizedStringKey("\(n) foods on repeat") : nil)
+                         n > 0 ? LocalizedStringKey("\(n) foods on repeat") : "On the days you pick")
                 }
                 .accessibilityIdentifier("tile-repeating")
                 NavigationLink { DayPlannerView() } label: {
-                    tile("Plan my day", "calendar.day.timeline.left", Brand.green, nil)
+                    tile("Plan my day", "calendar.day.timeline.left", Brand.green, "A day for your targets")
                 }
                 .accessibilityIdentifier("tile-planner")
             }
@@ -466,7 +470,7 @@ struct FoodsView: View {
         .padding(.top, 8)
     }
 
-    /// One tile: its icon in a soft round badge, then its name and (Repeating) how many foods repeat.
+    /// One tile: its icon in a soft round badge, then its name and one short line.
     private func tile(_ title: LocalizedStringKey, _ icon: String, _ color: Color, _ status: LocalizedStringKey?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {

@@ -267,7 +267,8 @@ test screenshots and `results.zip` (each test's lines, the logs, crash reports) 
 ## Conventions
 - Code comments and UI text are plain, friendly English that describes what the user sees ("Foods added a moment ago
   (the Diary lights them up)"). Match that voice.
-- Keep UI text short. No line under a title that only restates it, no "Tap X to…" instructions for standard gestures
+- Keep UI text short, but not bare: a card, tile or setting gets one short subtitle line saying what it is (like
+  Cronometer's lists), never a paragraph. No "Tap X to…" instructions for standard gestures
   (tap, swipe, drag), no selling the feature. A footer earns its place only if it says something the screen doesn't
   (what a number means, where something is saved, what can't be undone).
 - Commit messages: `Area: what changed, in the user's words` (e.g. "Tab bar: the + on the big green Add button is

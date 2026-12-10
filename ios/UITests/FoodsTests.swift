@@ -11,10 +11,11 @@ final class FoodsCards: UITest {
         app.swipeUp(velocity: .slow); settle(1)
         let tiles = el(app, "tile-repeating").exists && el(app, "tile-planner").exists
         check(tiles, "Foods shows the Repeating and Plan my day tiles")
-        // the cards and tiles are their names, without a line explaining each
+        // each card and tile has one short line under its name, not a paragraph explaining it
+        let short = ["Whole days to log again", "A day for your targets"].allSatisfy { app.staticTexts[$0].firstMatch.exists }
         let filler = ["Done for you", "Cook once", "Foods you often have together", "A whole day of food", "A balanced day"]
             .filter { app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", $0)).firstMatch.exists }
-        check(filler.isEmpty, "Foods has no explaining lines under its cards and tiles", filler.joined(separator: ", "))
+        check(short && filler.isEmpty, "Foods' cards and tiles each have one short line", filler.joined(separator: ", "))
         shot(app, "foods-cards")
         guard tiles else { return }
         el(app, "tile-planner").tap()

@@ -32,7 +32,10 @@ struct DayPlannerView: View {
                 if let p = shown {
                     summary(p)
                     if savedDay == nil {
-                        Toggle(isOn: $mine) { Text("Learn from my logs").font(.brand(.body, .semibold)) }
+                        Toggle(isOn: $mine) {
+                            Text("Learn from my logs").font(.brand(.body, .semibold))
+                            Text("Uses the foods you eat").font(.brand(.footnote)).foregroundStyle(Brand.ink2)
+                        }
                             .brandCard(padding: 14)
                     }
                     VStack(spacing: 14) { ForEach(p.meals) { m in timelineRow(m) } } // the day, as a timeline
