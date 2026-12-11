@@ -6,7 +6,34 @@ import UIKit
 @MainActor @Observable
 final class TabBarState {
     static let shared = TabBarState()
-    var compact = UserDefaults.standard.string(forKey: "bar") == "compact" // build-server screenshots
+    var compact = UserDefaults.standard.string(forKey: "bar") == "compact" { // build-server screenshots
+        didSet { if compact != oldValue { TabBarCheck.resized(compact) } }
+    }
+}
+
+/// What Settings › Tab bar check shows: counted on this iPhone, frame by frame, while you use the app. The build
+/// server's simulator never shows the tab bar's glitches, so this is where they're proven gone (or caught, with when).
+@MainActor enum TabBarCheck {
+    static var frames = 0          // frames the bar was watched
+    static var missing = 0         // frames the green + wasn't showing while the bar was
+    static var outOfPlace = 0      // frames the green + was away from the bottom of the screen
+    static var covered = 0         // frames something was drawn over it
+    static var ignored = 0         // frames the system said the glass was somewhere odd (the + stayed put)
+    static var resizes = 0         // times the bar changed size
+    static var bounces = 0         // times it changed back within a second (shrinking and growing over and over)
+    static var since = Date()
+    static var last: Date?         // when one of the counts above the line last went up
+    private static var lastResize = Date.distantPast
+    static func resized(_ compact: Bool) {
+        resizes += 1
+        if Date().timeIntervalSince(lastResize) < 1 { bounces += 1; last = Date() }
+        lastResize = Date()
+    }
+    static func problem() { last = Date() }
+    static func reset() {
+        frames = 0; missing = 0; outOfPlace = 0; covered = 0; ignored = 0; resizes = 0; bounces = 0
+        since = Date(); last = nil
+    }
 }
 
 /// Watches the bar's size on its own, so a scroll that shrinks the bar redraws only this, not the whole app: redrawing
@@ -53,7 +80,7 @@ struct TabBarShrinker: UIViewRepresentable {
         private var fast = false
         /// UI tests, read from the + tab's value: frames the system hid its own + icon (what used to take the button
         /// away), and frames the button was missing while the bar was on screen
-        private var iconHidden = 0, missing = 0, covered = 0, faded = 0, ignored = 0, high = 0
+        private var iconHidden = 0, faded = 0
         private weak var sysIcon: UIImageView?
         private var seen = false
         /// Full speed while the bar moves or changes size (so it keeps up with the animation), then a calm 30 a second.
@@ -84,8 +111,8 @@ struct TabBarShrinker: UIViewRepresentable {
             // and screens and sheets shown over the tabs still cover it as they cover the bar.
             let holder: UIView = bar.superview ?? bar
             if green.layer.zPosition < 1000 { green.layer.zPosition = 1000 } // above its neighbours whatever their order
-            if Self.uiTest, green.superview === holder,
-               holder.subviews.drop(while: { $0 !== green }).dropFirst().contains(where: { $0.layer.zPosition >= 1000 }) { covered += 1 }
+            if green.superview === holder,
+               holder.subviews.drop(while: { $0 !== green }).dropFirst().contains(where: { $0.layer.zPosition >= 1000 }) { TabBarCheck.covered += 1; TabBarCheck.problem() }
             if green.superview !== holder { holder.addSubview(green) } else if holder.subviews.last !== green { holder.bringSubviewToFront(green) }
             // Hidden only with the bar itself. Not with its fading: as you tap a tab the system shows a copy of the bar
             // for a frame and fades the real one out, and the button used to fade with it (the copy has the system's
@@ -106,7 +133,7 @@ struct TabBarShrinker: UIViewRepresentable {
             if let w = bar.window {
                 let inWindow = holder.convert(glass, to: w)
                 if inWindow.midY < w.bounds.height * 0.7 {
-                    if Self.uiTest { ignored += 1 }
+                    TabBarCheck.ignored += 1
                     return
                 }
             }
@@ -116,12 +143,16 @@ struct TabBarShrinker: UIViewRepresentable {
                 green.frame = r
                 if !fast { followAdd(fast: true) } // the bar is moving: keep up with it frame by frame
             }
+            if !gone {
+                TabBarCheck.frames += 1
+                if seen && (green.isHidden || green.alpha < 0.01 || green.superview == nil) { TabBarCheck.missing += 1; TabBarCheck.problem() }
+                if let w = bar.window, green.convert(green.bounds, to: w).midY < w.bounds.height * 0.7 { TabBarCheck.outOfPlace += 1; TabBarCheck.problem() }
+            }
             if Self.uiTest, let item = addItem {
                 if sysIcon?.window == nil { sysIcon = Self.plusIcon(in: bar, not: green) }
                 if let i = sysIcon, i.isHidden || i.alpha < 0.01 { iconHidden += 1 }
-                if seen && !gone && (green.isHidden || green.alpha < 0.01) { missing += 1 }
-                if !gone, let w = bar.window, green.convert(green.bounds, to: w).midY < w.bounds.height * 0.7 { high += 1 }
-                let v = "\(iconHidden) \(missing) \(covered) \(faded) \(high) \(ignored)"
+                let c = TabBarCheck.self
+                let v = "\(iconHidden) \(c.missing) \(c.covered) \(faded) \(c.outOfPlace) \(c.ignored)"
                 if item.accessibilityValue != v { item.accessibilityValue = v }
             }
             seen = !gone
@@ -246,21 +277,24 @@ extension View {
     func shrinksTabBar() -> some View { modifier(ShrinksTabBar()) }
 }
 
-/// The bar changes size at most twice a second: a page moving by itself as the bar changes (it lays out again, the
-/// content moves) could otherwise set it shrinking and growing over and over.
+/// The bar changes size once per scroll, not back and forth: it shrinks after you've scrolled down 40 pt and grows
+/// after you've scrolled back up 80 pt (or reach the top), counted from where it last changed, and never within a
+/// second of the last change. The page moves by itself for a moment as the bar changes size (it lays out again), and
+/// with small steps counted that set the bar shrinking and growing over and over.
 private struct ShrinksTabBar: ViewModifier {
     /// A box, not a value: the scroll handler below is made once, and a plain value would stay what it was then.
-    @MainActor private final class Last { var change = Date.distantPast }
+    @MainActor private final class Last { var change = Date.distantPast; var down: CGFloat = 0; var up: CGFloat = 0 }
     @State private var last = Last()
     func body(content: Content) -> some View {
         content.onScrollGeometryChange(for: CGFloat.self) { g in g.contentOffset.y + g.contentInsets.top } action: { old, new in
             let bar = TabBarState.shared
             if UserDefaults.standard.string(forKey: "bar") == "compact" { return } // build-server screenshot holds it compact
-            if new < 24 { if bar.compact { bar.compact = false } ; return }  // at the top: always full
-            guard Date().timeIntervalSince(last.change) > 0.5 else { return }
+            if new < 24 { last.down = 0; last.up = 0; if bar.compact { bar.compact = false; last.change = Date() }; return } // at the top: always full
             let d = new - old
-            if d > 6, !bar.compact { bar.compact = true; last.change = Date() }
-            else if d < -6, bar.compact { bar.compact = false; last.change = Date() }
+            if d > 0 { last.down += d; last.up = 0 } else { last.up -= d; last.down = 0 }
+            guard Date().timeIntervalSince(last.change) > 1 else { return }
+            if !bar.compact, last.down > 40 { bar.compact = true; last.change = Date(); last.down = 0 }
+            else if bar.compact, last.up > 80 { bar.compact = false; last.change = Date(); last.up = 0 }
         }
     }
 }

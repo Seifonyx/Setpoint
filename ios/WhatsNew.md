@@ -8,6 +8,12 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.0.4
+A calmer tab bar, and a way to check it.
+
+- The tab bar changes size once as you scroll, instead of shrinking and growing back over and over.
+- Settings › Tab bar check counts, on your iPhone, any moment the green + went missing or out of place, or the bar flickered in size.
+
 ## 1.0.3
 A steadier + button.
 

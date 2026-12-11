@@ -300,8 +300,11 @@ test screenshots and `results.zip` (each test's lines, the logs, crash reports) 
 - A meal logged as one entry keeps its foods (`mi`) only if it has a meal id (`mid`).
 - Don't hide the tab bar on a pushed screen (`.toolbar(.hidden, for: .tabBar)`): going back from Plan my day with it
   hidden froze the app. A screen with its own bottom bar puts it above the tab bar (`safeAreaInset`).
-- The tab bar changes size at most twice a second (`ShrinksTabBar`): a page moving by itself as the bar changes could
-  set it shrinking and growing over and over.
+- The tab bar changes size once per scroll (`ShrinksTabBar`): 40 pt down to shrink, 80 pt up to grow, at most once a
+  second. A page moving by itself as the bar changes set it shrinking and growing over and over.
+- The simulator never shows the tab bar's glitches (they're timing inside Apple's bar on a real iPhone). The app counts
+  them on the phone, frame by frame (`TabBarCheck`, shown in Settings › Tab bar check): ask the owner for those numbers
+  instead of guessing from a video. The glass highlight bending icons as it slides between tabs is Apple's design.
 - Refeed days are `dayMode`, kept through sync by `dm:`/`dm+:` in `del`.
 - In Arabic the app shows Arabic-Indic digits ("٨٥٫٩"), and the keypad can type them. Swift's `Double()` reads only
   0-9.

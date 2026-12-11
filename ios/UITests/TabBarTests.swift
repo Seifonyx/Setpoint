@@ -170,3 +170,35 @@ final class PlanOpens: UITest {
         app.terminate()
     } }
 }
+
+/// Settings › Tab bar check: the app counts the tab bar's glitches on the phone itself. After scrolling the Diary down
+/// and a little back up (where the bar used to shrink and grow over and over) and switching tabs, it shows all zeros.
+final class TabBarCheckScreen: UITest {
+    @MainActor func test() { checks {
+        let app = launch(["-tab", "diary"])
+        check(app.buttons["Previous day"].firstMatch.waitForExistence(timeout: 15), "the Diary opens")
+        app.swipeUp(velocity: .slow)                    // down the page: the bar shrinks once
+        app.swipeDown(velocity: .slow)                  // a little back up, then down again: it doesn't flip back and forth
+        app.swipeUp(velocity: .slow)
+        for name in ["Foods", "Diary", "Progress", "You"] { app.tabBars.buttons[name].firstMatch.tap() }
+        let settings = app.buttons["Settings"].firstMatch
+        check(settings.waitForExistence(timeout: 8), "You has Settings")
+        guard settings.exists else { return }
+        settings.tap()
+        let row = el(app, "tabbar-check")
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .fast) }
+        check(row.exists, "Settings has Tab bar check")
+        guard row.exists else { shot(app, "tabbar-check-missing"); return }
+        row.tap()
+        check(el(app, "check-result").waitForExistence(timeout: 5), "it opens")
+        let s = look(app)
+        func n(_ id: String) -> Int { Int(s.items.first { $0.id == id }?.value ?? "") ?? -1 }
+        check(n("check-missing") == 0, "the + was never missing", "\(n("check-missing")) frames")
+        check(n("check-place") == 0, "the + never left the bar", "\(n("check-place")) frames")
+        check(n("check-covered") == 0, "nothing covered the +", "\(n("check-covered")) frames")
+        check(n("check-bounces") == 0, "the bar never shrank and grew straight back", "\(n("check-bounces")) times")
+        check(n("check-resizes") > 0, "it really counts (the bar's size changes were seen)", "\(n("check-resizes")) changes")
+        shot(app, "tabbar-check")
+        app.terminate()
+    } }
+}

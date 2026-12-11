@@ -101,6 +101,16 @@
         }
       }
     },
+    "%@ frames watched since %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ فريم اتراقبوا من %2$@"
+          }
+        }
+      }
+    },
     "%@ g": {
       "localizations": {
         "ar": {
@@ -697,6 +707,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld/%lld على الهدف"
+          }
+        }
+      }
+    },
+    "+ away from the bar": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الـ + بعيد عن الشريط"
+          }
+        }
+      }
+    },
+    "+ covered": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الـ + متغطي"
+          }
+        }
+      }
+    },
+    "+ missing": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الـ + اختفى"
           }
         }
       }
@@ -1837,6 +1877,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "موز"
+          }
+        }
+      }
+    },
+    "Bar changed size": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشريط غيّر حجمه"
+          }
+        }
+      }
+    },
+    "Bar shrinking and growing back": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشريط بيصغر ويكبر تاني"
           }
         }
       }
@@ -4171,6 +4231,16 @@
         }
       }
     },
+    "For reference: these happen normally.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "للمعلومية: دول بيحصلوا عادي."
+          }
+        }
+      }
+    },
     "For this day only.": {
       "localizations": {
         "ar": {
@@ -4227,6 +4297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "لقينا"
+          }
+        }
+      }
+    },
+    "Frames or times": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فريمات أو مرات"
           }
         }
       }
@@ -4907,6 +4987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "آخر ٩٠ يوم"
+          }
+        }
+      }
+    },
+    "Last one at %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر مرة الساعة %@."
           }
         }
       }
@@ -6281,6 +6371,16 @@
         }
       }
     },
+    "No glitches": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفيش أي مشاكل"
+          }
+        }
+      }
+    },
     "No matches": {
       "localizations": {
         "ar": {
@@ -6717,6 +6817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "محيط"
+          }
+        }
+      }
+    },
+    "Odd glass places skipped": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أماكن غريبة للزجاج اتجاهلت"
           }
         }
       }
@@ -8847,6 +8957,16 @@
         }
       }
     },
+    "Something glitched": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حصلت مشكلة"
+          }
+        }
+      }
+    },
     "Something missing? Add it": {
       "localizations": {
         "ar": {
@@ -8933,6 +9053,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ابدأ مرحلة"
+          }
+        }
+      }
+    },
+    "Start again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابدأ من الأول"
           }
         }
       }
@@ -9163,6 +9293,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "بتتزامن…"
+          }
+        }
+      }
+    },
+    "Tab bar check": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فحص شريط التبويبات"
           }
         }
       }
