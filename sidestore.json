@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.0.3",
+          "buildVersion": "421",
+          "date": "2026-12-11T15:05:05Z",
+          "localizedDescription": "A steadier + button.\n\n• Fixed: the green + jumped to the top of the screen for a moment when you switched to a tab with a screen open in it, like Foods › Saved days.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.0.3/Setpoint.ipa",
+          "size": 11961689,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.0.2",
           "buildVersion": "418",
           "date": "2026-12-11T02:43:17Z",
