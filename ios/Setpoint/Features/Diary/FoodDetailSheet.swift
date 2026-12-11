@@ -23,6 +23,7 @@ struct FoodDetailSheet: View {
     struct MealPart: Identifiable, Equatable { let id = UUID(); var raw: [String: JSONValue] }
     @State private var addingPart = false
     @State private var partsEdited = false
+    @State private var loaded = false
     @State private var recipe: [String: JSONValue]?         // a recipe's ingredients for this day
     @State private var recipeEdited = false
     @State private var resetRecipe = false
@@ -114,7 +115,7 @@ struct FoodDetailSheet: View {
             .confirmationDialog("Delete \(food.displayName)?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { store.delete(food, on: day); dismiss() }
             }
-            .task { await load() }
+            .task { guard !loaded else { return }; loaded = true; await load() } // once: coming back from Add food mustn't undo what was added
             .onChange(of: store.foodsReady) { _, ready in
                 guard ready else { return }
                 Task { await loadInfo(); if isRecipe && !recipeEdited { await loadRecipe(saved: false) } } // calories need the food list
