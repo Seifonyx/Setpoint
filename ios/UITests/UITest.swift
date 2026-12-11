@@ -77,7 +77,7 @@ class UITest: XCTestCase {
     /// query (el, y, exists) reads the whole screen again, 1 to 4 s on the Diary, so a test that needs several rows'
     /// places reads them all from one look.
     struct Look {
-        struct Item { let id: String; let label: String; let type: XCUIElement.ElementType; let frame: CGRect }
+        struct Item { let id: String; let label: String; let type: XCUIElement.ElementType; let frame: CGRect; var value = "" }
         let items: [Item]
         func frame(_ id: String) -> CGRect? { items.first { $0.id == id }?.frame }
         /// Where a row is (its middle), or -1 when it isn't on screen.
@@ -91,7 +91,7 @@ class UITest: XCTestCase {
         guard let s = try? app.snapshot() else { return Look(items: []) }
         var out: [Look.Item] = []
         func walk(_ e: any XCUIElementSnapshot) {
-            out.append(.init(id: e.identifier, label: e.label, type: e.elementType, frame: e.frame))
+            out.append(.init(id: e.identifier, label: e.label, type: e.elementType, frame: e.frame, value: (e.value as? String) ?? ""))
             for c in e.children { walk(c) }
         }
         walk(s)
