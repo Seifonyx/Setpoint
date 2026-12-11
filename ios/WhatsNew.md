@@ -8,6 +8,11 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.0.5
+The tab bar stays put.
+
+- Fixed: near the top of a page the tab bar could shrink and grow straight back, again and again.
+
 ## 1.0.4
 A calmer tab bar, and a way to check it.
 

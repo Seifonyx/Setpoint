@@ -180,7 +180,14 @@ final class TabBarCheckScreen: UITest {
         app.swipeUp(velocity: .slow)                    // down the page: the bar shrinks once
         app.swipeDown(velocity: .slow)                  // a little back up, then down again: it doesn't flip back and forth
         app.swipeUp(velocity: .slow)
-        for name in ["Foods", "Diary", "Progress", "You"] { app.tabBars.buttons[name].firstMatch.tap() }
+        app.tabBars.buttons["Foods"].firstMatch.tap()   // a tab tapped right after it shrank: full again, not a bounce
+        // back on the Diary at its top, a short scroll near the top (where the bar's change used to move the page back
+        // to the top and grow the bar straight back)
+        app.tabBars.buttons["Diary"].firstMatch.tap()
+        let w = app.windows.firstMatch
+        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+        for name in ["Progress", "You"] { app.tabBars.buttons[name].firstMatch.tap() }
         let settings = app.buttons["Settings"].firstMatch
         check(settings.waitForExistence(timeout: 8), "You has Settings")
         guard settings.exists else { return }

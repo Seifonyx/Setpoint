@@ -105,7 +105,7 @@ struct RootView: View {
                 .badge(weekReady ? 1 : 0) // your weekly check-in is waiting
         }
         .background(TabBarShrinkerHost())
-        .onChange(of: tab) { tabBar.compact = false }
+        .onChange(of: tab) { tabBar.set(false, byScroll: false) }
         .onChange(of: tab, initial: true) { tabs.current = tab }
         .modifier(StoreEffects(store: store, toDiary: { tab = .diary }))
         .modifier(WeekBadge(store: store, ready: $weekReady))

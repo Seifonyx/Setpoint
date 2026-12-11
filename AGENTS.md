@@ -301,7 +301,10 @@ test screenshots and `results.zip` (each test's lines, the logs, crash reports) 
 - Don't hide the tab bar on a pushed screen (`.toolbar(.hidden, for: .tabBar)`): going back from Plan my day with it
   hidden froze the app. A screen with its own bottom bar puts it above the tab bar (`safeAreaInset`).
 - The tab bar changes size once per scroll (`ShrinksTabBar`): 40 pt down to shrink, 80 pt up to grow, at most once a
-  second. A page moving by itself as the bar changes set it shrinking and growing over and over.
+  second. A page moving by itself as the bar changes set it shrinking and growing over and over. One clock for every page
+  (`TabBarState.lastScrollChange`), shrinking only past the first 80 pt, and "at the top" only when a scroll crosses into it:
+  the bar's change laid out every page again, and a page sitting at its top (the Diary's other days) grew it straight back.
+  Size changes go through `TabBarState.set(_:byScroll:)`, which feeds the check's counts.
 - The simulator never shows the tab bar's glitches (they're timing inside Apple's bar on a real iPhone). The app counts
   them on the phone, frame by frame (`TabBarCheck`, shown in Settings › Tab bar check): ask the owner for those numbers
   instead of guessing from a video. The glass highlight bending icons as it slides between tabs is Apple's design.

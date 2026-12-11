@@ -6,8 +6,16 @@ import UIKit
 @MainActor @Observable
 final class TabBarState {
     static let shared = TabBarState()
-    var compact = UserDefaults.standard.string(forKey: "bar") == "compact" { // build-server screenshots
-        didSet { if compact != oldValue { TabBarCheck.resized(compact) } }
+    var compact = UserDefaults.standard.string(forKey: "bar") == "compact" // build-server screenshots
+    /// When scrolling last changed the bar's size: one clock for every page, so a page that isn't on screen (the
+    /// Diary's other days) can't change it straight back.
+    @ObservationIgnored var lastScrollChange = Date.distantPast
+    /// Scrolling changes the size; a tab switch (your tap) sets it full.
+    func set(_ v: Bool, byScroll: Bool) {
+        guard compact != v else { return }
+        compact = v
+        TabBarCheck.resized(byScroll: byScroll)
+        if byScroll { lastScrollChange = Date() }
     }
 }
 
@@ -24,10 +32,11 @@ final class TabBarState {
     static var since = Date()
     static var last: Date?         // when one of the counts above the line last went up
     private static var lastResize = Date.distantPast
-    static func resized(_ compact: Bool) {
+    /// A size change by scrolling within a second of the last one is a bounce; a tab you tap setting it full isn't.
+    static func resized(byScroll: Bool) {
         resizes += 1
-        if Date().timeIntervalSince(lastResize) < 1 { bounces += 1; last = Date() }
-        lastResize = Date()
+        if byScroll, Date().timeIntervalSince(lastResize) < 1 { bounces += 1; last = Date() }
+        if byScroll { lastResize = Date() }
     }
     static func problem() { last = Date() }
     static func reset() {
@@ -277,24 +286,29 @@ extension View {
     func shrinksTabBar() -> some View { modifier(ShrinksTabBar()) }
 }
 
-/// The bar changes size once per scroll, not back and forth: it shrinks after you've scrolled down 40 pt and grows
-/// after you've scrolled back up 80 pt (or reach the top), counted from where it last changed, and never within a
-/// second of the last change. The page moves by itself for a moment as the bar changes size (it lays out again), and
-/// with small steps counted that set the bar shrinking and growing over and over.
+/// The bar changes size once per scroll, not back and forth: it shrinks after you've scrolled down 40 pt (and are
+/// past the first 80 pt of the page) and grows after you've scrolled back up 80 pt, or when you scroll up to the top,
+/// never within a second of the last change on any page. The bar changing size lays every page out again, and a page
+/// at its top (the Diary's other days) reported "at the top" then and grew the bar straight back: only a scroll that
+/// crosses into the top counts.
 private struct ShrinksTabBar: ViewModifier {
     /// A box, not a value: the scroll handler below is made once, and a plain value would stay what it was then.
-    @MainActor private final class Last { var change = Date.distantPast; var down: CGFloat = 0; var up: CGFloat = 0 }
+    @MainActor private final class Last { var down: CGFloat = 0; var up: CGFloat = 0 }
     @State private var last = Last()
     func body(content: Content) -> some View {
         content.onScrollGeometryChange(for: CGFloat.self) { g in g.contentOffset.y + g.contentInsets.top } action: { old, new in
             let bar = TabBarState.shared
             if UserDefaults.standard.string(forKey: "bar") == "compact" { return } // build-server screenshot holds it compact
-            if new < 24 { last.down = 0; last.up = 0; if bar.compact { bar.compact = false; last.change = Date() }; return } // at the top: always full
+            if new < 24 {
+                last.down = 0; last.up = 0
+                if old >= 24, bar.compact { bar.set(false, byScroll: true) } // scrolled up to the top: full again
+                return
+            }
             let d = new - old
             if d > 0 { last.down += d; last.up = 0 } else { last.up -= d; last.down = 0 }
-            guard Date().timeIntervalSince(last.change) > 1 else { return }
-            if !bar.compact, last.down > 40 { bar.compact = true; last.change = Date(); last.down = 0 }
-            else if bar.compact, last.up > 80 { bar.compact = false; last.change = Date(); last.up = 0 }
+            guard Date().timeIntervalSince(bar.lastScrollChange) > 1 else { return }
+            if !bar.compact, last.down > 40, new > 80 { bar.set(true, byScroll: true); last.down = 0 }
+            else if bar.compact, last.up > 80 { bar.set(false, byScroll: true); last.up = 0 }
         }
     }
 }
