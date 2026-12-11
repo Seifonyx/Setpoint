@@ -107,7 +107,6 @@ struct IngredientPicker: View {
     let picked: ([String: JSONValue]) -> Void
     @State private var query = ""
     @State private var hits: [FoodHit] = []
-    @State private var searching = false
 
     var body: some View {
         if pushed { page } else { NavigationStack { page } }
@@ -122,8 +121,7 @@ struct IngredientPicker: View {
                 }
             }
             .overlay { if hits.isEmpty && !query.isEmpty { ContentUnavailableView.search(text: query) } }
-            .searchable(text: $query, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search foods")
-            .onDisappear { searching = false } // its box and the keyboard mustn't stay on the screen below
+            .pickerSearch($query, pushed: pushed)
             .task(id: query) {
                 try? await Task.sleep(for: .milliseconds(150))
                 hits = query.trimmingCharacters(in: .whitespaces).isEmpty ? await store.engineRef.list("myFoods", meal: "lunch") : await store.engineRef.search(query, meal: "lunch")

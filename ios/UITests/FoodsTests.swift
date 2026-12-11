@@ -144,7 +144,7 @@ final class SavedDayRecipe: UITest {
         check(addB.waitForExistence(timeout: 15), "New day opens")
         guard addB.exists else { return }
         addB.tap()
-        let search = a.searchFields.firstMatch
+        let search = el(a, "food-search")
         check(search.waitForExistence(timeout: 8), "the food picker opens")
         check(!a.navigationBars.buttons["Cancel"].exists, "the picker opens on the day's own screen (back button), not as a sheet on top")
         search.tap(); search.typeText("Oven potatoes")
