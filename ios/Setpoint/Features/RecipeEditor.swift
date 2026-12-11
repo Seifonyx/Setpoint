@@ -49,7 +49,9 @@ struct RecipeEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).buttonStyle(.glassProminent).tint(Brand.green) }
             }
-            .navigationDestination(isPresented: $picking) { IngredientPicker(pushed: true, close: { picking = false }) { items.append($0) } }
+            .navigationDestination(isPresented: $picking) {
+                AddFoodSheet(meal: "lunch", day: Day.today, pick: { items.append($0) }, title: "Add ingredient", withMeals: false)
+            }
             .task {
                 guard let r = recipe else { return }
                 name = r["name"]?.string ?? ""; servings = Int(r["servings"]?.number ?? 1)
@@ -93,45 +95,5 @@ struct RecipeEditor: View {
         if let i = all.firstIndex(where: { $0["id"]?.string == v["id"]?.string }) { all[i] = v } else { all.append(v) }
         store.setRoot("recipes", .array(all.map { .object($0) }))
         dismiss()
-    }
-}
-
-/// Search the food list for an ingredient, then pick how much (the same screen as adding food).
-struct IngredientPicker: View {
-    @Environment(Store.self) private var store
-    @Environment(\.dismiss) private var dismiss
-    /// Opened one level deeper inside a sheet's own screen (with its back button), not as a sheet of its own; close
-    /// goes back to that screen once the amount is chosen.
-    var pushed = false
-    var close: (() -> Void)? = nil
-    let picked: ([String: JSONValue]) -> Void
-    @State private var query = ""
-    @State private var hits: [FoodHit] = []
-
-    var body: some View {
-        if pushed { page } else { NavigationStack { page } }
-    }
-    private var page: some View {
-            List(hits) { h in
-                NavigationLink(value: h.id) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(h.name)
-                        if let s = h.sub { Text(s).font(.brand(.subheadline)).foregroundStyle(.secondary) }
-                    }
-                }
-            }
-            .overlay { if hits.isEmpty && !query.isEmpty { ContentUnavailableView.search(text: query) } }
-            .pickerSearch($query, pushed: pushed)
-            .task(id: query) {
-                try? await Task.sleep(for: .milliseconds(150))
-                hits = query.trimmingCharacters(in: .whitespaces).isEmpty ? await store.engineRef.list("myFoods", meal: "lunch") : await store.engineRef.search(query, meal: "lunch")
-            }
-            .brandList()
-            .navigationTitle("Add ingredient")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { if !pushed { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } } }
-            .navigationDestination(for: String.self) { id in
-                FoodAmountView(foodID: id, meal: "lunch", day: Day.today, done: { if let close { close() } else { dismiss() } }, pick: picked)
-            }
     }
 }

@@ -73,7 +73,7 @@ final class SavedDaysBuild: UITest {
         guard addB.exists else { return }
         addB.tap()
         let pick = el(a, "pick-food")
-        if pick.waitForExistence(timeout: 10) { pick.tap() }
+        if pick.waitForExistence(timeout: 10) { chooseFood(a, pick) }
         check(el(a, "day-food").waitForExistence(timeout: 6), "the picked food is in the day")
         let name = a.textFields.firstMatch
         if name.waitForExistence(timeout: 3) { name.tap(); name.typeText("Rest day") }
@@ -144,14 +144,14 @@ final class SavedDayRecipe: UITest {
         check(addB.waitForExistence(timeout: 15), "New day opens")
         guard addB.exists else { return }
         addB.tap()
-        let search = el(a, "food-search")
+        let search = el(a, "add-search")
         check(search.waitForExistence(timeout: 8), "the food picker opens")
         check(!a.navigationBars.buttons["Cancel"].exists, "the picker opens on the day's own screen (back button), not as a sheet on top")
         search.tap(); search.typeText("Oven potatoes")
         let hit = a.buttons.matching(identifier: "pick-food").matching(NSPredicate(format: "label CONTAINS[c] 'Oven potatoes'")).firstMatch
         check(hit.waitForExistence(timeout: 10), "the recipe is found")
         guard hit.exists else { return }
-        hit.tap()
+        chooseFood(a, hit)
         let row = el(a, "day-food")
         check(row.waitForExistence(timeout: 6), "the recipe is in the day")
         row.tap()
@@ -162,6 +162,30 @@ final class SavedDayRecipe: UITest {
         let save = a.navigationBars.buttons["Save"].firstMatch
         if save.exists { save.tap() }
         check(row.waitForExistence(timeout: 6), "Save goes back to the day with the recipe still in it")
+        a.terminate()
+    } }
+}
+
+/// Adding to a saved day is the Diary's Add food, saved meals included, and a meal shows as a meal.
+final class SavedDayMeal: UITest {
+    @MainActor func test() { checks {
+        let a = launch(["-tab", "foods", "-open", "newday"])
+        let addB = el(a, "day-add-breakfast")
+        check(addB.waitForExistence(timeout: 15), "New day opens")
+        guard addB.exists else { return }
+        addB.tap()
+        check(el(a, "add-search").waitForExistence(timeout: 8) && a.buttons["My foods"].exists, "Add a food is the Diary's Add food, with its tabs")
+        a.buttons["My foods"].firstMatch.tap()
+        let meal = a.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Usual breakfast'")).firstMatch
+        check(meal.waitForExistence(timeout: 8), "your saved meals are there to add")
+        guard meal.exists else { shot(a, "saved-day-meal-missing"); return }
+        meal.tap()
+        check(a.staticTexts["1 food added"].waitForExistence(timeout: 5), "the tray says it was added")
+        goBack(a)
+        let row = el(a, "day-food")
+        check(row.waitForExistence(timeout: 6), "the meal is in the day")
+        check((row.value as? String) == "Meal", "it shows as a meal, with the meal icon", "value \(row.value ?? "none")")
+        shot(a, "saved-day-meal")
         a.terminate()
     } }
 }

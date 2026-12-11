@@ -10,6 +10,15 @@ struct AddFoodSheet: View {
     let day: String
     /// Opened from the scan control or widget: start with the barcode scanner.
     var startScan = false
+    /// Choosing foods for something else (a saved day, a meal, a recipe) instead of logging them: each food chosen is
+    /// handed back, and it opens one level deeper on that sheet's own screen (its back button goes back).
+    var pick: (([String: JSONValue]) -> Void)? = nil
+    var title: LocalizedStringKey = ""
+    /// Saved meals can be chosen too (not for a recipe's ingredients).
+    var withMeals = true
+    @State private var picked: [[String: JSONValue]] = []   // what was handed back, for the tray
+    @State private var opening: Opening?
+    struct Opening: Identifiable, Hashable { let id: String }
     @State private var startedScan = false
     @State private var query = UserDefaults.standard.string(forKey: "search") ?? "" // build-server screenshots can open with a search
     @State private var tab = Tab(rawValue: UserDefaults.standard.string(forKey: "addtab") ?? "") ?? .all // -addtab: build-server screenshots
@@ -55,10 +64,32 @@ struct AddFoodSheet: View {
     }
 
     /// Foods added since this sheet opened (for the tray).
-    private var added: [FoodItem] { store.items(day).filter { !startIDs.contains($0.id) } }
+    private var added: [FoodItem] { pick != nil ? picked.map { FoodItem(raw: $0) } : store.items(day).filter { !startIDs.contains($0.id) } }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        if pick != nil {
+            page.navigationDestination(item: $opening) { o in amount(o.id) }
+        } else {
+            NavigationStack(path: $path) {
+                page.navigationDestination(for: String.self) { id in amount(id) }
+            }
+        }
+    }
+
+    /// A food's amount screen; adding goes back to the search.
+    private func amount(_ id: String) -> some View {
+        FoodAmountView(foodID: id, meal: meal, day: day, done: { if pick != nil { opening = nil } else { path = NavigationPath() } },
+                       pick: pick.map { p -> ([String: JSONValue]) -> Void in { item in p(item); picked.append(item) } })
+    }
+    /// Opens a food's amount screen.
+    private func open(_ id: String) { if pick != nil { opening = Opening(id: id) } else { path.append(id) } }
+    /// A food chosen in one tap: handed back when choosing, otherwise logged.
+    private func take(_ items: [[String: JSONValue]], label: String) {
+        if let pick { for x in items { pick(x) }; withAnimation { picked += items } }
+        else { withAnimation { store.add(items, to: day, label: label) } }
+    }
+
+    private var page: some View {
             List {
                 SwiftUI.Section {
                     PillTabs(selection: $tab, options: Tab.allCases.map { ($0, $0.title) })
@@ -89,9 +120,6 @@ struct AddFoodSheet: View {
             .safeAreaInset(edge: .top, spacing: 0) { searchBar }
             .toolbar { toolbar }
             .safeAreaInset(edge: .bottom) { tray }
-            .navigationDestination(for: String.self) { id in
-                FoodAmountView(foodID: id, meal: meal, day: day) { path = NavigationPath() }
-            }
             .sheet(isPresented: $quickAdd) { QuickAddView(meal: meal, day: day) {} }
             .sheet(isPresented: $newRecipe) { RecipeEditor(recipe: nil) }
             .sheet(isPresented: $newMeal) { MealEditor(meal: nil) }
@@ -157,7 +185,6 @@ struct AddFoodSheet: View {
                 await searchOnline()
             }
             .onAppear { if startIDs.isEmpty { startIDs = Set(store.items(day).map(\.id)) } }
-        }
     }
 
     struct Prefill: Identifiable { let name: String; var id: String { name } }
@@ -206,7 +233,7 @@ struct AddFoodSheet: View {
             }
         } else {
             Section {
-                ForEach(allMine) { h in
+                ForEach(allMine.filter { withMeals || $0.type != "meal" }) { h in
                     if h.type == "meal", let m = meals.first(where: { $0.id == h.mealId }) { mealRow(m, hit: h) } else { row(h) }
                 }
                 newMenu
@@ -222,7 +249,7 @@ struct AddFoodSheet: View {
                 Image(systemName: picked ? "checkmark.circle.fill" : "circle").font(.title3)
                     .foregroundStyle(picked ? Brand.green : Brand.ink2)
             }
-            Button { if selecting, let hit { toggle(hit) } else { logging = m } } label: {
+            Button { if selecting, let hit { toggle(hit) } else if pick != nil { logSavedMeal(m) } else { logging = m } } label: {
                 HStack(spacing: 12) {
                     FoodIcon(kind: "meal")
                     VStack(alignment: .leading, spacing: 2) {
@@ -335,7 +362,7 @@ struct AddFoodSheet: View {
     @ViewBuilder private var scopedResults: some View {
         if !hits.isEmpty {
             Section {
-                ForEach(hits) { h in
+                ForEach(hits.filter { withMeals || $0.type != "meal" }) { h in
                     if h.type == "meal", let m = meals.first(where: { $0.id == h.mealId }) { mealRow(m, hit: h) } else { row(h) }
                 }
             }
@@ -375,7 +402,7 @@ struct AddFoodSheet: View {
                 Button { creating = query } label: { Label("Create “\(query)”", systemImage: "plus.circle.fill") }
                 Button { scanning = true } label: { Label("Scan barcode", systemImage: "barcode.viewfinder") }
                 Button { labelCam = true } label: { Label("Scan the nutrition label", systemImage: "text.viewfinder") }
-                Button { quickAdd = true } label: { Label("Quick add calories", systemImage: "bolt.fill") }
+                if pick == nil { Button { quickAdd = true } label: { Label("Quick add calories", systemImage: "bolt.fill") } }
             }
         }
     }
@@ -406,9 +433,10 @@ struct AddFoodSheet: View {
                     .foregroundStyle(picked ? Brand.green : Brand.ink2)
             }
             Button {
-                if selecting { toggle(h) } else if h.quick == true { relogQuick(h) } else { path.append(h.id) }
+                if selecting { toggle(h) } else if h.quick == true { relogQuick(h) } else { open(h.id) }
             } label: { FoodHitRow(hit: h) }
             .buttonStyle(.plain)
+            .accessibilityIdentifier(pick != nil ? "pick-food" : "food-row")
             if !selecting { addButton { oneTap(h) } }
         }
         .swipeActions(edge: .leading) {
@@ -433,12 +461,16 @@ struct AddFoodSheet: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button { dismiss() } label: { BarIcon("chevron.backward") }.buttonStyle(.plain)
-                .accessibilityLabel(Text(added.isEmpty ? "Cancel" : "Done"))
+        if pick == nil {
+            ToolbarItem(placement: .cancellationAction) {
+                Button { dismiss() } label: { BarIcon("chevron.backward") }.buttonStyle(.plain)
+                    .accessibilityLabel(Text(added.isEmpty ? "Cancel" : "Done"))
+            }
+            .sharedBackgroundVisibility(.hidden)
         }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .principal) {
+        if pick != nil {
+            ToolbarItem(placement: .principal) { Text(title).font(Brand.display(17, .bold)) }
+        } else { ToolbarItem(placement: .principal) {
             Menu {
                 Picker("Meal", selection: $meal) { ForEach(store.meals) { Text($0.name).tag($0.key) } }
             } label: {
@@ -453,7 +485,7 @@ struct AddFoodSheet: View {
                 }
             }
             .tint(.primary)
-        }
+        } }
         ToolbarItem(placement: .primaryAction) {
             if selecting {
                 Button("Done") { withAnimation(.snappy) { selecting = false; selected = [:] } }.fontWeight(.semibold)
@@ -461,14 +493,14 @@ struct AddFoodSheet: View {
                 HStack(spacing: 4) {
                     // the camera: every way in that uses it (your plate, a barcode, a nutrition label)
                     Menu {
-                        Button("Snap your plate", systemImage: "fork.knife") { plateCam = true }
+                        if pick == nil { Button("Snap your plate", systemImage: "fork.knife") { plateCam = true } }
                         Button("Scan barcode", systemImage: "barcode.viewfinder") { scanning = true }
                         Button("Scan a nutrition label", systemImage: "text.viewfinder") { labelCam = true }
                     } label: { BarIcon("camera") }
                     .accessibilityLabel(Text("Camera"))
                     .accessibilityIdentifier("add-camera")
                     Menu {
-                        Button("Quick add calories", systemImage: "bolt") { quickAdd = true }
+                        if pick == nil { Button("Quick add calories", systemImage: "bolt") { quickAdd = true } }
                         newMenu
                     } label: { BarIcon("ellipsis") }
                     .accessibilityLabel(Text("More ways to add"))
@@ -494,7 +526,7 @@ struct AddFoodSheet: View {
                 }
                 Spacer()
                 // Plan: not eaten yet, ticked off in the Diary when it is
-                Button(String(localized: "Plan (verb)", defaultValue: "Plan")) { addSelected(planned: true) }.buttonStyle(.glass).fontWeight(.semibold)
+                if pick == nil { Button(String(localized: "Plan (verb)", defaultValue: "Plan")) { addSelected(planned: true) }.buttonStyle(.glass).fontWeight(.semibold) }
                 Button("Add \(selected.count)") { addSelected() }.buttonStyle(.glassProminent).tint(Brand.green).fontWeight(.semibold)
             }
             .padding(.horizontal, 18).padding(.vertical, 10)
@@ -510,7 +542,7 @@ struct AddFoodSheet: View {
                 }
                 Spacer()
                 Text("\(Fmt.kcal(k)) kcal").font(.brand(.subheadline, .semibold)).monospacedDigit().contentTransition(.numericText())
-                Button("Undo") { withAnimation { store.undo() } }.font(.brand(.subheadline, .semibold)).disabled(store.undoLabel == nil)
+                if pick == nil { Button("Undo") { withAnimation { store.undo() } }.font(.brand(.subheadline, .semibold)).disabled(store.undoLabel == nil) }
             }
             .padding(.horizontal, 18).padding(.vertical, 10)
             .glassEffect(.regular, in: .capsule)
@@ -538,8 +570,8 @@ struct AddFoodSheet: View {
     private func oneTap(_ h: FoodHit) {
         if h.quick == true { relogQuick(h); return }
         Task {
-            guard let item = await store.engineRef.item(h.id, qty: h.q ?? 1, unit: h.u ?? "g", meal: meal) else { path.append(h.id); return }
-            withAnimation { store.add([item], to: day, label: String(localized: "Added \(h.name)")) }
+            guard let item = await store.engineRef.item(h.id, qty: h.q ?? 1, unit: h.u ?? "g", meal: meal) else { open(h.id); return }
+            take([item], label: String(localized: "Added \(h.name)"))
         }
     }
     private func addSelected(planned: Bool = false) {
@@ -549,12 +581,13 @@ struct AddFoodSheet: View {
             for h in list {
                 if h.quick == true { items.append(quickRaw(h)) }
                 else if h.type == "meal" || h.id.hasPrefix("m:") {
+                    guard withMeals else { continue }
                     // a saved meal: its foods (or the meal as one entry, as you've set it to log)
                     items += await store.engineRef.logMeal(h.mealId ?? String(h.id.dropFirst(2)), meal: meal)
                 }
                 else if let it = await store.engineRef.item(h.id, qty: h.q ?? 1, unit: h.u ?? "g", meal: meal) { items.append(it) }
             }
-            withAnimation { store.add(items, to: day, planned: planned) }
+            if pick != nil { take(items, label: "") } else { withAnimation { store.add(items, to: day, planned: planned) } }
             selected = [:]; selecting = false
         }
     }
@@ -564,14 +597,14 @@ struct AddFoodSheet: View {
     private func logSavedMeal(_ m: SavedMeal) {
         Task {
             let items = await store.engineRef.logMeal(m.id, meal: meal)
-            withAnimation { store.add(items, to: day, label: String(localized: "Added \(m.name)")) }
+            take(items, label: String(localized: "Added \(m.name)"))
         }
     }
     private func quickRaw(_ h: FoodHit) -> [String: JSONValue] {
         ["name": .string(h.name), "kcal": .number(h.kcal ?? 0), "protein": .number(h.protein ?? 0), "carbs": .number(h.carbs ?? 0), "fat": .number(h.fat ?? 0), "meal": .string(meal)]
     }
     private func relogQuick(_ h: FoodHit) {
-        withAnimation { store.add([quickRaw(h)], to: day, label: String(localized: "Added \(h.name)")) }
+        take([quickRaw(h)], label: String(localized: "Added \(h.name)"))
     }
     /// Packaged products from Open Food Facts for a search the built-in list has few answers to (a brand it doesn't have).
     private func searchOnline() async {
@@ -596,12 +629,12 @@ struct AddFoodSheet: View {
         let e = store.engineRef
         guard let id = await e.offPick(String(h.id.dropFirst(4))) else { scanMessage = String(localized: "Couldn't open that product."); return }
         if let off = await e.part("offFoods") { store.setRoot("offFoods", off) }
-        path.append(id)
+        open(id)
     }
     /// A scanned barcode: your foods and the built-in packaged list first (works offline), then Open Food Facts.
     private func lookUp(_ code: String) async {
         let e = store.engineRef
-        if let id = await e.barcodeLocal(code) { path.append(id); return }
+        if let id = await e.barcodeLocal(code) { open(id); return }
         lookingUp = true
         defer { lookingUp = false }
         guard let url = URL(string: "https://world.openfoodfacts.org/api/v2/product/\(code).json?fields=code,product_name,product_name_en,product_name_ar,brands,serving_quantity,nutriments") else { return }
@@ -610,7 +643,7 @@ struct AddFoodSheet: View {
         guard let (data, _) = try? await URLSession.shared.data(for: req) else { scanMessage = String(localized: "Couldn't reach Open Food Facts. Check your connection."); return }
         if let id = await e.offProduct(String(decoding: data, as: UTF8.self), code: code) {
             if let off = await e.part("offFoods") { store.setRoot("offFoods", off) }
-            path.append(id)
+            open(id)
         } else {
             notFound = true
         }
@@ -702,6 +735,7 @@ struct IngredientRow: View {
         .padding(.vertical, 2)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+        .accessibilityValue((found ?? kind) == "meal" ? Text("Meal") : Text(verbatim: ""))
         .task(id: "\(ref ?? "")|\(store.foodsReady)") {
             guard let ref, store.foodsReady else { return }
             found = await store.engineRef.kinds(of: [ref])[ref]

@@ -1381,16 +1381,6 @@
         }
       }
     },
-    "Add to day": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ضيف لليوم"
-          }
-        }
-      }
-    },
     "Add to diary": {
       "localizations": {
         "ar": {
@@ -9113,6 +9103,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "السحور"
+          }
+        }
+      }
+    },
+    "Swap ingredient": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدّل المكوّن"
           }
         }
       }

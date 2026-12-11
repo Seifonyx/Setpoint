@@ -54,12 +54,14 @@ struct DayEditor: View {
                         let idx = items.indices.filter { items[$0]["meal"]?.string == m.key }
                         ForEach(idx, id: \.self) { i in
                             let it = items[i]
+                            let isMeal = !(it["mi"]?.array ?? []).isEmpty // a saved meal logged as one: the meal icon, like the Diary
                             Button { open(i, it) } label: {
                                 IngredientRow(name: it["name"]?.string ?? "", amount: it["qty"]?.number.flatMap { q in it["unit"]?.string.map { Fmt.amount(q, $0) } },
-                                              kcal: it["kcal"]?.number ?? 0, ref: it["ref"]?.string)
+                                              kcal: it["kcal"]?.number ?? 0, kind: isMeal ? "meal" : "food", ref: isMeal ? nil : it["ref"]?.string)
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("day-food")
+                            .accessibilityValue(isMeal ? Text("Meal") : Text(verbatim: ""))
                             .swipeActions { Button("Remove", systemImage: "minus.circle", role: .destructive) { withAnimation { _ = items.remove(at: i) } }.tint(Brand.danger) }
                         }
                         Button { picking = Pick(id: m.key) } label: {
@@ -88,12 +90,12 @@ struct DayEditor: View {
                 }
             }
             .navigationDestination(item: $picking) { p in
-                RepeatPicker(title: "Add to day", pushed: true) { raw in
+                // the same Add food as the Diary's +, choosing foods for this meal of the day
+                AddFoodSheet(meal: p.id, day: Day.today, pick: { raw in
                     var x = raw; for k in ["t", "plan", "u", "rep"] { x.removeValue(forKey: k) }
                     x["meal"] = .string(p.id); x["id"] = .string(Ids.new())
                     withAnimation { items.append(x) }
-                    picking = nil
-                }
+                }, title: LocalizedStringKey(store.meals.first { $0.key == p.id }?.name ?? ""))
             }
             .sheet(item: $editing) { p in
                 PartAmountSheet(part: p.item) { updated in

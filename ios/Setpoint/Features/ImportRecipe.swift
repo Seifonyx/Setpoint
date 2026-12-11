@@ -61,7 +61,7 @@ struct ImportRecipeSheet: View {
                 }
             }
             .navigationDestination(item: Binding(get: { swapping.map(Swap.init) }, set: { swapping = $0?.index })) { s in
-                IngredientPicker(pushed: true, close: { swapping = nil }) { item in replace(s.index, with: item) }
+                AddFoodSheet(meal: "lunch", day: Day.today, pick: { item in replace(s.index, with: item); swapping = nil }, title: "Swap ingredient", withMeals: false)
             }
             .task { if pasting && !pasted.isEmpty && rows.isEmpty { await match(pasted.components(separatedBy: .newlines), title: "Pancakes", serves: 4) } }
         }

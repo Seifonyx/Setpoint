@@ -54,6 +54,20 @@ class UITest: XCTestCase {
         while Date() < end { if e.exists && e.label != old { return }; Thread.sleep(forTimeInterval: 0.25) }
     }
     @MainActor func el(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+    /// In Add food opened to choose foods (inside a saved day, meal or recipe): opens the food, adds it at its usual
+    /// amount, and goes back to the screen it was opened from.
+    @MainActor func chooseFood(_ app: XCUIApplication, _ row: XCUIElement) {
+        row.tap()
+        let add = app.navigationBars.buttons["Add"].firstMatch
+        if add.waitForExistence(timeout: 8) { add.tap() }
+        _ = el(app, "add-search").waitForExistence(timeout: 5)
+        goBack(app)
+    }
+    /// The back button of a screen pushed inside a sheet.
+    @MainActor func goBack(_ app: XCUIApplication) {
+        let back = app.navigationBars.buttons["BackButton"].firstMatch
+        (back.exists ? back : app.navigationBars.buttons.element(boundBy: 0)).tap()
+    }
     /// Where a row is (its middle), or -1 when it isn't on screen. Read from a snapshot, which can't fail the test
     /// when the list unloads the row between asking and reading (e.frame would).
     @MainActor func y(_ e: XCUIElement) -> Int { (try? e.snapshot()).map { Int($0.frame.midY) } ?? -1 }

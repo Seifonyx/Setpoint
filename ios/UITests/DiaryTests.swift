@@ -238,21 +238,19 @@ final class MealAddFood: UITest {
         for _ in 0..<2 where !(add.exists && add.isHittable) { ml.swipeUp(velocity: .slow) }
         if add.exists && add.isHittable {
             add.tap()
-            let search = el(ml, "food-search")
-            if search.waitForExistence(timeout: 5) { search.tap(); search.typeText("apple") }
+            let search = el(ml, "add-search")
+            check(search.waitForExistence(timeout: 5) && ml.buttons["Favorites"].exists, "Add a food is the Diary's Add food (its search and tabs)")
+            if search.exists { search.tap(); search.typeText("apple") }
             let pick = el(ml, "pick-food")
             if pick.waitForExistence(timeout: 8) {
-                pick.tap()
-                if el(ml, "part-amount").waitForExistence(timeout: 5) {
-                    ml.buttons["Done"].firstMatch.tap()
-                    waitForChange(el(ml, "detail-kcal"), from: old, timeout: 5)
-                }
+                chooseFood(ml, pick)
+                waitForChange(el(ml, "detail-kcal"), from: old, timeout: 5)
             }
         }
         let k1 = mealKcal(ml)
         let parts = look(ml).items.filter { $0.id.hasPrefix("meal-part-") }.count
         check(parts >= 3 && k1 > k0, "Add a food puts a third food in and its calories in the total", "\(parts) foods, \(k0) → \(k1) kcal")
-        check(!el(ml, "food-search").exists && !ml.keyboards.firstMatch.exists, "back on the meal, the picker's search box and keyboard are gone")
+        check(!el(ml, "add-search").exists && !ml.keyboards.firstMatch.exists, "back on the meal, the picker's search box and keyboard are gone")
         shot(ml, "meal-add-food")
         ml.terminate()
     } }

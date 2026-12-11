@@ -177,8 +177,10 @@ today hold planned food only. Planned food counts toward a day only on days stil
   undo banner. Planned foods show a tick circle.
 - Plan (from You): target, macros, goal and pace, expenditure, training days, flexible week, Ramadan, Someone else.
 - Layers: inside a sheet, going deeper (a saved day's meal or recipe via `FoodDetailSheet` with `onSave`, choosing a food
-  with `RepeatPicker`/`IngredientPicker` `pushed: true`) pushes on that sheet's own screen with a back button. Only
+  with `AddFoodSheet(pick:)`) pushes on that sheet's own screen with a back button. Only
   small question sheets (an amount, which day, with detents), the camera and web pages open over a sheet.
+- Choosing foods for something (a saved day, a meal, a recipe, a repeat) is the Diary's Add food with `pick:`: each
+  food is handed back instead of logged, and it's pushed on the caller's screen. There is no other food picker.
 - Logging from a list is the round + at the end of the row (`AddRowButton` in `App/Components.swift`): Add food's
   results, My foods and Recipes (the amount screen), Meals (which meal and day), Saved days (which day). After it, an
   `AddedNote` says where it went.
