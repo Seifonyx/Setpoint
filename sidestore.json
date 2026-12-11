@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.0.4",
+          "buildVersion": "424",
+          "date": "2026-12-11T18:12:55Z",
+          "localizedDescription": "A calmer tab bar, and a way to check it.\n\n• The tab bar changes size once as you scroll, instead of shrinking and growing back over and over.\n• Settings › Tab bar check counts, on your iPhone, any moment the green + went missing or out of place, or the bar flickered in size.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.0.4/Setpoint.ipa",
+          "size": 11977183,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.0.3",
           "buildVersion": "421",
           "date": "2026-12-11T15:05:05Z",
