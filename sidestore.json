@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.0.2",
+          "buildVersion": "418",
+          "date": "2026-12-11T02:43:17Z",
+          "localizedDescription": "No more flicker, and one Add food everywhere.\n\n• Adding a food to a saved day, a meal, a recipe or a repeat uses the same Add food as the green +: its tabs, favorites, saved meals, barcode and voice search.\n• It opens on the same screen with a back button, instead of another layer on top.\n• Meals in a saved day show the meal icon.\n• Fixed: the green + in the tab bar flickered for a moment when you tapped a tab.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.0.2/Setpoint.ipa",
+          "size": 11961116,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.0.1",
           "buildVersion": "411",
           "date": "2026-12-11T00:09:55Z",
