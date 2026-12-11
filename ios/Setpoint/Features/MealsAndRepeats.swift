@@ -250,6 +250,8 @@ struct ChipLayout: Layout {
 /// Pick a food to repeat: what you've eaten lately, or search.
 struct RepeatPicker: View {
     var title: LocalizedStringKey = "Repeat a food"
+    /// Opened one level deeper inside a sheet's own screen (with its back button), not as a sheet of its own.
+    var pushed = false
     let picked: ([String: JSONValue]) -> Void
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -258,7 +260,9 @@ struct RepeatPicker: View {
     @State private var hits: [FoodHit] = []
 
     var body: some View {
-        NavigationStack {
+        if pushed { page } else { NavigationStack { page } }
+    }
+    private var page: some View {
             List {
                 let list = query.isEmpty ? recents.filter { $0.quick != true } : hits
                 Section {
@@ -272,14 +276,13 @@ struct RepeatPicker: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search foods")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { if !pushed { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } } }
             .task(id: store.foodsReady) { recents = await store.engineRef.list("recents", meal: store.meals.first?.key ?? "breakfast") }
             .task(id: query) {
                 guard !query.isEmpty else { hits = []; return }
                 try? await Task.sleep(for: .milliseconds(150))
                 hits = await store.engineRef.search(query, meal: store.meals.first?.key ?? "breakfast")
             }
-        }
     }
     private func choose(_ h: FoodHit) async {
         guard let raw = await store.engineRef.item(h.id, qty: h.q ?? 1, unit: h.u ?? "g", meal: store.meals.first?.key ?? "breakfast") else { return }

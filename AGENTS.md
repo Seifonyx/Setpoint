@@ -157,7 +157,8 @@ today hold planned food only. Planned food counts toward a day only on days stil
 - Tabs: Diary, Progress, **+** (`AppTab.add`: never a tab, it asks the Diary for Add food), Foods, You. The + is a big
   green circle with a white + (white on green, like every green button) and no name (`AddButton` in `App/BrandTabBar.swift`), laid beside the bar (in the view
   that holds it, drawn above it) because the glass recolours anything inside it, and anything in the bar can be covered
-  by what the bar draws over itself for a frame (it flickered). It's placed by the glass (the middle of five equal tabs), never by the
+  by what the bar draws over itself for a frame. It isn't hidden when the bar fades: tapping a tab shows a copy of the
+  bar for a frame and fades the real one (the + flickered). It's placed by the glass (the middle of five equal tabs), never by the
   system's own + icon, which the system hides for a moment while the highlight slides between tabs. The + tab has no name in SwiftUI (only the probe's `Add` for
   VoiceOver); a name there came back on every tab switch and the + jumped.
 - RootView's body must not read values that change often: it rebuilds the `TabView`, which re-sends the system tab
@@ -175,8 +176,9 @@ today hold planned food only. Planned food counts toward a day only on days stil
   ⋯ menu (Select, Refeed day, Training day, Plan tomorrow like today, Copy this day, Save as a day, Share day),
   undo banner. Planned foods show a tick circle.
 - Plan (from You): target, macros, goal and pace, expenditure, training days, flexible week, Ramadan, Someone else.
-- A saved day's meal or recipe opens `FoodDetailSheet` (with `onSave`) pushed inside the day's own screen, not as a
-  sheet on a sheet.
+- Layers: inside a sheet, going deeper (a saved day's meal or recipe via `FoodDetailSheet` with `onSave`, choosing a food
+  with `RepeatPicker`/`IngredientPicker` `pushed: true`) pushes on that sheet's own screen with a back button. Only
+  small question sheets (an amount, which day, with detents), the camera and web pages open over a sheet.
 - Logging from a list is the round + at the end of the row (`AddRowButton` in `App/Components.swift`): Add food's
   results, My foods and Recipes (the amount screen), Meals (which meal and day), Saved days (which day). After it, an
   `AddedNote` says where it went.

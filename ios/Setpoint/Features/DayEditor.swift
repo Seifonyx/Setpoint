@@ -18,7 +18,7 @@ struct DayEditor: View {
     @State private var adding: Adding?
     @State private var confirmDelete = false
     @State private var busy = false
-    struct Pick: Identifiable { let id: String } // the meal a food is being added to
+    struct Pick: Identifiable, Hashable { let id: String } // the meal a food is being added to
     struct Part: Identifiable { let id = UUID(); let index: Int; let item: [String: JSONValue] }
     /// A meal or recipe in the day, opened like in the Diary (what's in it, each one changeable), on this same screen
     /// with a back button rather than as one more sheet on top.
@@ -87,8 +87,8 @@ struct DayEditor: View {
                         .disabled(named.isEmpty || items.isEmpty || busy || loading).buttonStyle(.glassProminent).tint(Brand.green)
                 }
             }
-            .sheet(item: $picking) { p in
-                RepeatPicker(title: "Add to day") { raw in
+            .navigationDestination(item: $picking) { p in
+                RepeatPicker(title: "Add to day", pushed: true) { raw in
                     var x = raw; for k in ["t", "plan", "u", "rep"] { x.removeValue(forKey: k) }
                     x["meal"] = .string(p.id); x["id"] = .string(Ids.new())
                     withAnimation { items.append(x) }

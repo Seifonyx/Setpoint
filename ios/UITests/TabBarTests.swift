@@ -35,11 +35,12 @@ final class TabBarShrinkAndPlus: UITest {
         shot(app, "tabbar-full")
         // the app counts, frame by frame, when the system hid its own + mid-switch (that used to take the green
         // button with it) and any frame the green button was missing while the bar was on screen
-        for name in ["Progress", "Foods", "Progress", "You", "Diary"] { app.tabBars.buttons[name].firstMatch.tap() }
+        // (and tapping the open tab again, where it last flickered)
+        for name in ["Progress", "Foods", "Foods", "Progress", "You", "Diary", "Diary"] { app.tabBars.buttons[name].firstMatch.tap() }
         let counts = (try? plusTab(app).snapshot())?.value as? String ?? ""
         let parts = counts.split(separator: " ").compactMap { Int($0) }
-        check(parts.count == 3 && parts[1] == 0 && parts[2] == 0, "the green + never went missing or under the bar while switching tabs",
-              "system + hidden \(parts.first ?? -1) frames, green missing \(parts.count > 1 ? parts[1] : -1), covered \(parts.last ?? -1)")
+        check(parts.count == 4 && parts[1] == 0 && parts[2] == 0, "the green + never went missing or under the bar while switching tabs",
+              "system + hidden \(parts.first ?? -1) frames, green missing \(parts.count > 1 ? parts[1] : -1), covered \(parts.count > 2 ? parts[2] : -1), bar faded \(parts.last ?? -1)")
         app.terminate()
     } }
 

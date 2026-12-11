@@ -53,7 +53,7 @@ struct TabBarShrinker: UIViewRepresentable {
         private var fast = false
         /// UI tests, read from the + tab's value: frames the system hid its own + icon (what used to take the button
         /// away), and frames the button was missing while the bar was on screen
-        private var iconHidden = 0, missing = 0, covered = 0
+        private var iconHidden = 0, missing = 0, covered = 0, faded = 0
         private weak var sysIcon: UIImageView?
         private var seen = false
         /// Full speed while the bar moves or changes size (so it keeps up with the animation), then a calm 30 a second.
@@ -87,8 +87,12 @@ struct TabBarShrinker: UIViewRepresentable {
             if Self.uiTest, green.superview === holder,
                holder.subviews.drop(while: { $0 !== green }).dropFirst().contains(where: { $0.layer.zPosition >= 1000 }) { covered += 1 }
             if green.superview !== holder { holder.addSubview(green) } else if holder.subviews.last !== green { holder.bringSubviewToFront(green) }
-            let gone = bar.isHidden || bar.alpha < 0.01 || (bar.layer.presentation()?.opacity ?? 1) < 0.01
+            // Hidden only with the bar itself. Not with its fading: as you tap a tab the system shows a copy of the bar
+            // for a frame and fades the real one out, and the button used to fade with it (the copy has the system's
+            // plain + where the button goes, so that's what showed: the flicker).
+            let gone = bar.isHidden
             if green.isHidden != gone { green.isHidden = gone }
+            if Self.uiTest, bar.alpha < 0.01 || (bar.layer.presentation()?.opacity ?? 1) < 0.01 { faded += 1 }
             // where the glass is drawn right now (mid-animation too), in the holder's coordinates
             let to = holder.layer.presentation() ?? holder.layer
             func rect(_ l: CALayer) -> CGRect { let p = l.presentation() ?? l; return to.convert(p.convert(p.bounds, to: nil), from: nil) }
@@ -106,7 +110,7 @@ struct TabBarShrinker: UIViewRepresentable {
                 if sysIcon?.window == nil { sysIcon = Self.plusIcon(in: bar, not: green) }
                 if let i = sysIcon, i.isHidden || i.alpha < 0.01 { iconHidden += 1 }
                 if seen && !gone && (green.isHidden || green.alpha < 0.01) { missing += 1 }
-                let v = "\(iconHidden) \(missing) \(covered)"
+                let v = "\(iconHidden) \(missing) \(covered) \(faded)"
                 if item.accessibilityValue != v { item.accessibilityValue = v }
             }
             seen = !gone
