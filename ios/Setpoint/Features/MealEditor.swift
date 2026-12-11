@@ -59,11 +59,10 @@ struct MealEditor: View {
                 }
             }
             .navigationDestination(isPresented: $picking) {
-                RepeatPicker(title: "Add to meal", pushed: true) { raw in
+                AddFoodSheet(meal: store.meals.first?.key ?? "breakfast", day: Day.today, pick: { raw in
                     var x = raw; for k in ["id", "meal", "t", "plan", "u"] { x.removeValue(forKey: k) }
                     withAnimation { items.append(x) }
-                    picking = false
-                }
+                }, title: "Add to meal", withMeals: false)
             }
             .sheet(item: $editing) { p in
                 PartAmountSheet(part: p.item) { updated in if p.index < items.count { items[p.index] = updated } }

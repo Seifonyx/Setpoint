@@ -22,7 +22,6 @@ struct FoodDetailSheet: View {
     @State private var parts: [MealPart] = []   // a meal's foods, as edited
     struct MealPart: Identifiable, Equatable { let id = UUID(); var raw: [String: JSONValue] }
     @State private var addingPart = false
-    @State private var picked: [String: JSONValue]?   // a food chosen to go into the meal, added once the picker has closed
     @State private var partsEdited = false
     @State private var recipe: [String: JSONValue]?         // a recipe's ingredients for this day
     @State private var recipeEdited = false
@@ -106,11 +105,10 @@ struct FoodDetailSheet: View {
                 }
             }
             .navigationDestination(isPresented: $addingPart) {
-                RepeatPicker(title: "Add to meal", pushed: true) { raw in picked = raw; addingPart = false }
-            }
-            .onChange(of: addingPart) { _, open in
-                guard !open else { return }
-                Task { try? await Task.sleep(for: .milliseconds(350)); addPicked() } // once it's back on this screen
+                AddFoodSheet(meal: food.meal, day: day, pick: { raw in
+                    var x = raw; for k in ["id", "meal", "t", "plan", "u"] { x.removeValue(forKey: k) }
+                    withAnimation { parts.append(MealPart(raw: x)); partsEdited = true }
+                }, title: "Add to meal", withMeals: false)
             }
             .sheet(isPresented: $repeating) { RepeatSheet(item: repeatRec?["item"]?.object ?? food.raw, existing: repeatRec) }
             .confirmationDialog("Delete \(food.displayName)?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -223,13 +221,6 @@ struct FoodDetailSheet: View {
     }
 
     /// The food chosen in the picker goes into the meal, then its amount opens so you can set how much.
-    private func addPicked() {
-        guard var x = picked else { return }
-        picked = nil
-        for k in ["id", "meal", "t", "plan", "u"] { x.removeValue(forKey: k) }
-        withAnimation { parts.append(MealPart(raw: x)); partsEdited = true }
-        if x["ref"]?.string != nil { editingPart = PartJob(index: parts.count - 1, part: x, inRecipe: false) }
-    }
 
     private var recipeFoods: some View {
         Section {

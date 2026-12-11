@@ -42,9 +42,9 @@ struct FoodAmountView: View {
                     }
                     .contentShape(.rect)
                     .onTapGesture { focused = true } // anywhere on the line types the amount
-                    Picker("Meal", selection: $meal) { ForEach(store.meals) { Text($0.name).tag($0.key) } }
+                    if pick == nil { Picker("Meal", selection: $meal) { ForEach(store.meals) { Text($0.name).tag($0.key) } } }
                 }
-                if let m = macros, let left = dayLeft {
+                if pick == nil, let m = macros, let left = dayLeft {
                     Section {
                         let after = left - m.kcal
                         HStack {

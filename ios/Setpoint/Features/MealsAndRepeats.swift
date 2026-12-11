@@ -89,8 +89,14 @@ struct RepeatingView: View {
         .paperPage()
         .navigationTitle("Repeating")
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Add a repeating food", systemImage: "plus") { picking = true }.buttonStyle(.glassProminent).tint(Brand.green) } }
-        .sheet(isPresented: $picking, onDismiss: { if let p = pending { newItem = Edit(id: "new", rec: nil, item: p); pending = nil } }) {
-            RepeatPicker { raw in pending = raw; picking = false }
+        .navigationDestination(isPresented: $picking) {
+            AddFoodSheet(meal: store.meals.first?.key ?? "breakfast", day: Day.today, pick: { raw in pending = raw; picking = false },
+                         title: "Repeat a food", withMeals: false)
+        }
+        .onChange(of: picking) { _, open in
+            guard !open, let p = pending else { return }
+            pending = nil
+            Task { try? await Task.sleep(for: .milliseconds(350)); newItem = Edit(id: "new", rec: nil, item: p) } // once it's back here
         }
         .sheet(item: $editing) { e in RepeatSheet(item: e.item, existing: e.rec) }
         .sheet(item: $newItem) { e in RepeatSheet(item: e.item) }
@@ -244,49 +250,6 @@ struct ChipLayout: Layout {
             v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
             x += s.width + spacing; row = max(row, s.height)
         }
-    }
-}
-
-/// Pick a food to repeat: what you've eaten lately, or search.
-struct RepeatPicker: View {
-    var title: LocalizedStringKey = "Repeat a food"
-    /// Opened one level deeper inside a sheet's own screen (with its back button), not as a sheet of its own.
-    var pushed = false
-    let picked: ([String: JSONValue]) -> Void
-    @Environment(Store.self) private var store
-    @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
-    @State private var recents: [FoodHit] = []
-    @State private var hits: [FoodHit] = []
-
-    var body: some View {
-        if pushed { page } else { NavigationStack { page } }
-    }
-    private var page: some View {
-            List {
-                let list = query.isEmpty ? recents.filter { $0.quick != true } : hits
-                Section {
-                    ForEach(list) { h in
-                        Button { Task { await choose(h) } } label: { FoodHitRow(hit: h) }.buttonStyle(.plain)
-                            .accessibilityIdentifier("pick-food")
-                    }
-                } header: { Text(query.isEmpty ? LocalizedStringKey("Recent") : LocalizedStringKey("Results")) }
-            }
-            .brandList()
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .pickerSearch($query, pushed: pushed)
-            .toolbar { if !pushed { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } } }
-            .task(id: store.foodsReady) { recents = await store.engineRef.list("recents", meal: store.meals.first?.key ?? "breakfast") }
-            .task(id: query) {
-                guard !query.isEmpty else { hits = []; return }
-                try? await Task.sleep(for: .milliseconds(150))
-                hits = await store.engineRef.search(query, meal: store.meals.first?.key ?? "breakfast")
-            }
-    }
-    private func choose(_ h: FoodHit) async {
-        guard let raw = await store.engineRef.item(h.id, qty: h.q ?? 1, unit: h.u ?? "g", meal: store.meals.first?.key ?? "breakfast") else { return }
-        picked(raw)
     }
 }
 
