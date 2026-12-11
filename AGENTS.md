@@ -158,7 +158,8 @@ today hold planned food only. Planned food counts toward a day only on days stil
   green circle with a white + (white on green, like every green button) and no name (`AddButton` in `App/BrandTabBar.swift`), laid beside the bar (in the view
   that holds it, drawn above it) because the glass recolours anything inside it, and anything in the bar can be covered
   by what the bar draws over itself for a frame. It isn't hidden when the bar fades: tapping a tab shows a copy of the
-  bar for a frame and fades the real one (the + flickered). It's placed by the glass (the middle of five equal tabs), never by the
+  bar for a frame and fades the real one (the + flickered). A place for the glass away from the bottom of the screen is ignored:
+  switching to a tab with a screen open in it, the glass read as being at the top for a few frames (the + jumped). It's placed by the glass (the middle of five equal tabs), never by the
   system's own + icon, which the system hides for a moment while the highlight slides between tabs. The + tab has no name in SwiftUI (only the probe's `Add` for
   VoiceOver); a name there came back on every tab switch and the + jumped.
 - RootView's body must not read values that change often: it rebuilds the `TabView`, which re-sends the system tab

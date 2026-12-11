@@ -53,7 +53,7 @@ struct TabBarShrinker: UIViewRepresentable {
         private var fast = false
         /// UI tests, read from the + tab's value: frames the system hid its own + icon (what used to take the button
         /// away), and frames the button was missing while the bar was on screen
-        private var iconHidden = 0, missing = 0, covered = 0, faded = 0
+        private var iconHidden = 0, missing = 0, covered = 0, faded = 0, ignored = 0, high = 0
         private weak var sysIcon: UIImageView?
         private var seen = false
         /// Full speed while the bar moves or changes size (so it keeps up with the animation), then a calm 30 a second.
@@ -100,6 +100,16 @@ struct TabBarShrinker: UIViewRepresentable {
             guard let platter = Self.findPlatter(bar) else { return }
             let glass = rect(platter.layer)
             guard glass.width > 0, glass.height > 0 else { return }
+            // The glass is always at the bottom of the screen. Switching to a tab with a screen open inside it, the
+            // system moves the bar between its views for a few frames, and the glass's place read then was the top of
+            // the screen: the button jumped up there and back. A place that isn't near the bottom is ignored.
+            if let w = bar.window {
+                let inWindow = holder.convert(glass, to: w)
+                if inWindow.midY < w.bounds.height * 0.7 {
+                    if Self.uiTest { ignored += 1 }
+                    return
+                }
+            }
             let side = max(glass.height - 10, 24) // a 5 pt edge of glass all round, full or compact
             let r = CGRect(x: glass.midX - side / 2, y: glass.midY - side / 2, width: side, height: side)
             if green.frame != r {
@@ -110,7 +120,8 @@ struct TabBarShrinker: UIViewRepresentable {
                 if sysIcon?.window == nil { sysIcon = Self.plusIcon(in: bar, not: green) }
                 if let i = sysIcon, i.isHidden || i.alpha < 0.01 { iconHidden += 1 }
                 if seen && !gone && (green.isHidden || green.alpha < 0.01) { missing += 1 }
-                let v = "\(iconHidden) \(missing) \(covered) \(faded)"
+                if !gone, let w = bar.window, green.convert(green.bounds, to: w).midY < w.bounds.height * 0.7 { high += 1 }
+                let v = "\(iconHidden) \(missing) \(covered) \(faded) \(high) \(ignored)"
                 if item.accessibilityValue != v { item.accessibilityValue = v }
             }
             seen = !gone
