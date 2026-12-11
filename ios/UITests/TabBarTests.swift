@@ -37,10 +37,18 @@ final class TabBarShrinkAndPlus: UITest {
         // button with it) and any frame the green button was missing while the bar was on screen
         // (and tapping the open tab again, where it last flickered)
         for name in ["Progress", "Foods", "Foods", "Progress", "You", "Diary", "Diary"] { app.tabBars.buttons[name].firstMatch.tap() }
+        // and switching to Foods with Saved days open in it (the + jumped to the top of the screen there)
+        app.tabBars.buttons["Foods"].firstMatch.tap()
+        let card = app.staticTexts["Saved days"].firstMatch
+        if card.waitForExistence(timeout: 5) { card.tap() }
+        check(app.navigationBars["Saved days"].waitForExistence(timeout: 5), "Saved days is open in Foods")
+        for name in ["Diary", "Foods", "Progress", "Foods", "Diary", "Foods"] { app.tabBars.buttons[name].firstMatch.tap() }
         let counts = (try? plusTab(app).snapshot())?.value as? String ?? ""
         let parts = counts.split(separator: " ").compactMap { Int($0) }
-        check(parts.count == 4 && parts[1] == 0 && parts[2] == 0, "the green + never went missing or under the bar while switching tabs",
-              "system + hidden \(parts.first ?? -1) frames, green missing \(parts.count > 1 ? parts[1] : -1), covered \(parts.count > 2 ? parts[2] : -1), bar faded \(parts.last ?? -1)")
+        check(parts.count == 6 && parts[1] == 0 && parts[2] == 0, "the green + never went missing or under the bar while switching tabs",
+              "system + hidden \(parts.first ?? -1) frames, green missing \(parts.count > 1 ? parts[1] : -1), covered \(parts.count > 2 ? parts[2] : -1), bar faded \(parts.count > 3 ? parts[3] : -1)")
+        check(parts.count == 6 && parts[4] == 0, "the green + never left the bottom of the screen",
+              "frames up the screen \(parts.count > 4 ? parts[4] : -1), wrong places ignored \(parts.last ?? -1)")
         app.terminate()
     } }
 

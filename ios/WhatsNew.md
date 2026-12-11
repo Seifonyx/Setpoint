@@ -8,6 +8,11 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.0.3
+A steadier + button.
+
+- Fixed: the green + jumped to the top of the screen for a moment when you switched to a tab with a screen open in it, like Foods › Saved days.
+
 ## 1.0.2
 No more flicker, and one Add food everywhere.
 
