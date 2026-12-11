@@ -258,6 +258,7 @@ struct RepeatPicker: View {
     @State private var query = ""
     @State private var recents: [FoodHit] = []
     @State private var hits: [FoodHit] = []
+    @State private var searching = false
 
     var body: some View {
         if pushed { page } else { NavigationStack { page } }
@@ -275,7 +276,8 @@ struct RepeatPicker: View {
             .brandList()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search foods")
+            .searchable(text: $query, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search foods")
+            .onDisappear { searching = false }
             .toolbar { if !pushed { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } } }
             .task(id: store.foodsReady) { recents = await store.engineRef.list("recents", meal: store.meals.first?.key ?? "breakfast") }
             .task(id: query) {
@@ -286,6 +288,8 @@ struct RepeatPicker: View {
     }
     private func choose(_ h: FoodHit) async {
         guard let raw = await store.engineRef.item(h.id, qty: h.q ?? 1, unit: h.u ?? "g", meal: store.meals.first?.key ?? "breakfast") else { return }
+        // the search closes first: going back with it open left its box and the keyboard on the screen below
+        if searching { searching = false; try? await Task.sleep(for: .milliseconds(250)) }
         picked(raw)
     }
 }

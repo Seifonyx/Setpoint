@@ -252,6 +252,7 @@ final class MealAddFood: UITest {
         let k1 = mealKcal(ml)
         let parts = look(ml).items.filter { $0.id.hasPrefix("meal-part-") }.count
         check(parts >= 3 && k1 > k0, "Add a food puts a third food in and its calories in the total", "\(parts) foods, \(k0) → \(k1) kcal")
+        check(!ml.searchFields.firstMatch.exists && !ml.keyboards.firstMatch.exists, "back on the meal, the picker's search box and keyboard are gone")
         shot(ml, "meal-add-food")
         ml.terminate()
     } }
