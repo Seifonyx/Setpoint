@@ -14,7 +14,7 @@
       "developerName": "Seifonyx",
       "subtitle": "Food, nutrition and weight tracker",
       "tintColor": "1C1C1E",
-      "localizedDescription": "Setpoint tracks what you eat and how your weight moves, and turns the two into calorie and macro targets that follow your real results.\n\n• Log in seconds: search, barcode scan, nutrition label scan, a photo of your plate, or just say what you ate.\n• Calories, protein, carbs and fat for every meal, plus the vitamins and minerals behind them.\n• A weight trend that smooths out day-to-day swings, and targets that adjust each week to how your weight actually moves.\n• Plan my day builds a day of food around your targets; save meals, recipes and whole days to log again in one tap.\n• Home Screen widgets, a Live Activity, Siri and Apple Health.\n• In English and Egyptian Arabic.\n\nYour log syncs to your account, and you can export all of it at any time.",
+      "localizedDescription": "Track food, nutrients and weight, with calorie targets that adapt to your real results.\n\nSetpoint learns from what you eat and how your weight moves, and turns the two into calorie and macro targets that follow what actually happens.\n\n• Log in seconds: search, barcode scan, nutrition label scan, a photo of your plate, or just say what you ate.\n• Calories, protein, carbs and fat for every meal, plus the vitamins and minerals behind them.\n• A weight trend that smooths out day-to-day swings, and targets that adjust each week to how your weight actually moves.\n• Plan my day builds a day of food around your targets; save meals, recipes and whole days to log again in one tap.\n• Home Screen widgets, a Live Activity, Siri and Apple Health.\n• In English and Egyptian Arabic.\n\nYour log syncs to your account, and you can export all of it at any time.",
       "iconURL": "https://raw.githubusercontent.com/Seifonyx/Setpoint/main/ios/Setpoint/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "category": "lifestyle",
       "screenshots": [
@@ -24,6 +24,15 @@
         "https://github.com/Seifonyx/Setpoint/releases/download/v1.0.0/you-light-8d15cc8d35.png"
       ],
       "versions": [
+        {
+          "version": "1.0.1",
+          "buildVersion": "411",
+          "date": "2026-12-11T00:09:55Z",
+          "localizedDescription": "A smoother tab bar and cleaner saved days.\n\n• Fixed: the green + in the tab bar could still flicker for a moment.\n• Saved days: a meal or recipe opens on the same screen, with a back button, instead of as another layer on top.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.0.1/Setpoint.ipa",
+          "size": 11974384,
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.0.0",
           "buildVersion": "408",
