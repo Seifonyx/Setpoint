@@ -146,6 +146,7 @@ final class SavedDayRecipe: UITest {
         addB.tap()
         let search = a.searchFields.firstMatch
         check(search.waitForExistence(timeout: 8), "the food picker opens")
+        check(!a.navigationBars.buttons["Cancel"].exists, "the picker opens on the day's own screen (back button), not as a sheet on top")
         search.tap(); search.typeText("Oven potatoes")
         let hit = a.buttons.matching(identifier: "pick-food").matching(NSPredicate(format: "label CONTAINS[c] 'Oven potatoes'")).firstMatch
         check(hit.waitForExistence(timeout: 10), "the recipe is found")

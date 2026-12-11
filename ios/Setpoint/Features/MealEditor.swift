@@ -58,8 +58,8 @@ struct MealEditor: View {
                     Button("Save", action: save).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || items.isEmpty).buttonStyle(.glassProminent).tint(Brand.green)
                 }
             }
-            .sheet(isPresented: $picking) {
-                RepeatPicker(title: "Add to meal") { raw in
+            .navigationDestination(isPresented: $picking) {
+                RepeatPicker(title: "Add to meal", pushed: true) { raw in
                     var x = raw; for k in ["id", "meal", "t", "plan", "u"] { x.removeValue(forKey: k) }
                     withAnimation { items.append(x) }
                     picking = false

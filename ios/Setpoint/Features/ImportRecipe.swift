@@ -60,13 +60,13 @@ struct ImportRecipeSheet: View {
                     Task { await match(r.lines, title: r.name, serves: r.servings ?? 4) }
                 }
             }
-            .sheet(item: Binding(get: { swapping.map(Swap.init) }, set: { swapping = $0?.index })) { s in
-                IngredientPicker { item in replace(s.index, with: item) }
+            .navigationDestination(item: Binding(get: { swapping.map(Swap.init) }, set: { swapping = $0?.index })) { s in
+                IngredientPicker(pushed: true, close: { swapping = nil }) { item in replace(s.index, with: item) }
             }
             .task { if pasting && !pasted.isEmpty && rows.isEmpty { await match(pasted.components(separatedBy: .newlines), title: "Pancakes", serves: 4) } }
         }
     }
-    private struct Swap: Identifiable { let index: Int; var id: Int { index } }
+    private struct Swap: Identifiable, Hashable { let index: Int; var id: Int { index } }
     private struct Browse: Identifiable { let url: URL; var id: String { url.absoluteString } }
 
     // MARK: Where the recipe comes from

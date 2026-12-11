@@ -8,6 +8,12 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.0.2
+No more flicker, and fewer layers.
+
+- Fixed: the green + in the tab bar flickered for a moment when you tapped a tab.
+- Choosing a food inside a meal, recipe or saved day opens on the same screen, with a back button, instead of another layer on top.
+
 ## 1.0.1
 A smoother tab bar and cleaner saved days.
 

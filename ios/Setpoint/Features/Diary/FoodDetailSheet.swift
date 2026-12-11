@@ -105,8 +105,12 @@ struct FoodDetailSheet: View {
                     }
                 }
             }
-            .sheet(isPresented: $addingPart, onDismiss: addPicked) {
-                RepeatPicker(title: "Add to meal") { raw in picked = raw; addingPart = false }
+            .navigationDestination(isPresented: $addingPart) {
+                RepeatPicker(title: "Add to meal", pushed: true) { raw in picked = raw; addingPart = false }
+            }
+            .onChange(of: addingPart) { _, open in
+                guard !open else { return }
+                Task { try? await Task.sleep(for: .milliseconds(350)); addPicked() } // once it's back on this screen
             }
             .sheet(isPresented: $repeating) { RepeatSheet(item: repeatRec?["item"]?.object ?? food.raw, existing: repeatRec) }
             .confirmationDialog("Delete \(food.displayName)?", isPresented: $confirmDelete, titleVisibility: .visible) {
