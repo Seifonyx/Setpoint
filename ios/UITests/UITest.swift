@@ -54,6 +54,8 @@ class UITest: XCTestCase {
         while Date() < end { if e.exists && e.label != old { return }; Thread.sleep(forTimeInterval: 0.25) }
     }
     @MainActor func el(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+    /// A tab in Setpoint's tab bar by its English name ("Diary", "Progress", "Foods", "You"), or "Add" for the green +.
+    @MainActor func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement { app.buttons["tab-\(name.lowercased())"].firstMatch }
     /// In Add food opened to choose foods (inside a saved day, meal or recipe): opens the food, adds it at its usual
     /// amount, and goes back to the screen it was opened from.
     @MainActor func chooseFood(_ app: XCUIApplication, _ row: XCUIElement) {

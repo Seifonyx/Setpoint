@@ -72,40 +72,27 @@ struct RootView: View {
         return true
     }
 
-    private var selection: Binding<AppTab> {
-        Binding(get: { tab }, set: { t in
-            // + never becomes the open tab: it opens Add food over the Diary (on the day it shows, or today from
-            // another tab)
-            if t == .add { store.request = tab == .diary ? .addFoodHere : .addFood; return }
-            if t == tab { tabs.reselected(t) }
-            tab = t
-        })
-    }
-
-    /// A tab's icon (filled on the open tab) and name; the name fades out while the bar is compact (TabBarShrinker).
-    private func tabLabel(_ title: LocalizedStringKey, _ icon: String, _ t: AppTab) -> some View {
-        Label { Text(title) } icon: {
-            Image(systemName: tab == t ? icon + ".fill" : icon).environment(\.symbolVariants, .none)
-        }
-        .accessibilityLabel(Text(title))
+    /// A tab in the bar was tapped (or chosen with VoiceOver).
+    private func select(_ t: AppTab) {
+        // + never becomes the open tab: it opens Add food over the Diary (on the day it shows, or today from
+        // another tab)
+        if t == .add { store.request = tab == .diary ? .addFoodHere : .addFood; return }
+        if t == tab { tabs.reselected(t) } // the tab you're on: back to its main screen, or its top (TabMemory)
+        tab = t
     }
 
     var body: some View {
-        // a binding of its own so a tap on the tab you're already on is seen too (TabMemory: back to its main screen)
-        TabView(selection: selection) {
-            // the system's own Liquid Glass tab bar; while you scroll down a page it shrinks in place (TabBarShrinker)
-            Tab(value: AppTab.diary) { DiaryView(importing: $importing).id(tabs.id(.diary)) } label: { tabLabel("Diary", "book.pages", .diary) }
-            Tab(value: AppTab.progress) { ProgressScreen().id(tabs.id(.progress)) } label: { tabLabel("Progress", "chart.bar", .progress) }
-            // no name: the green button says it (a name here was put back on every tab switch, and the + jumped)
-            Tab(value: AppTab.add) { Color.clear } label: {
-                Image(systemName: "plus.circle.fill").environment(\.symbolVariants, .none).accessibilityLabel(Text("Add"))
-            }
-            Tab(value: AppTab.foods) { FoodsView().id(tabs.id(.foods)) } label: { tabLabel("Foods", "fork.knife.circle", .foods) }
-            Tab(value: AppTab.you) { YouView(importing: $importing).id(tabs.id(.you)) } label: { tabLabel("You", "person.crop.circle", .you) }
-                .badge(weekReady ? 1 : 0) // your weekly check-in is waiting
+        // SwiftUI's own tabs, with the system's bar hidden on each (TabPage); Setpoint's own bar is drawn over them
+        // (App/BrandTabBar.swift) and shrinks while you scroll a page down
+        TabView(selection: $tab) {
+            Tab("Diary", systemImage: "book.pages", value: AppTab.diary) { DiaryView(importing: $importing).id(tabs.id(.diary)).modifier(TabPage()) }
+            Tab("Progress", systemImage: "chart.bar", value: AppTab.progress) { ProgressScreen().id(tabs.id(.progress)).modifier(TabPage()) }
+            Tab("Foods", systemImage: "fork.knife.circle", value: AppTab.foods) { FoodsView().id(tabs.id(.foods)).modifier(TabPage()) }
+            Tab("You", systemImage: "person.crop.circle", value: AppTab.you) { YouView(importing: $importing).id(tabs.id(.you)).modifier(TabPage()) }
         }
-        .background(TabBarShrinkerHost())
+        .overlay { TabBarHost(tab: tab, badge: weekReady, select: select) }
         .onChange(of: tab) { tabBar.set(false, byScroll: false) }
+        .onChange(of: tabs.scrollTop) { TabScroll.toTop() } // the open tab tapped again on its main screen
         .onChange(of: tab, initial: true) { tabs.current = tab }
         .modifier(StoreEffects(store: store, toDiary: { tab = .diary }))
         .modifier(WeekBadge(store: store, ready: $weekReady))

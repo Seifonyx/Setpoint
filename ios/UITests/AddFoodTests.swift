@@ -31,6 +31,25 @@ final class CameraMenu: UITest {
     } }
 }
 
+/// The same camera menu in Add food opened the usual way, with the green + in the tab bar.
+final class CameraMenuFromPlus: UITest {
+    @MainActor func test() { checks {
+        let app = launch(["-tab", "diary"])
+        let plus = tab(app, "Add")
+        check(plus.waitForExistence(timeout: 15), "the tab bar has its green +")
+        guard plus.exists else { return }
+        plus.tap()
+        let cam = app.buttons["Camera"].firstMatch
+        check(cam.waitForExistence(timeout: 8), "the + opens Add food with its camera button")
+        guard cam.exists else { shot(app, "plus-camera-missing"); return }
+        cam.tap(); _ = app.buttons["Scan barcode"].firstMatch.waitForExistence(timeout: 8)
+        let ways = ["Snap your plate", "Scan barcode", "Scan a nutrition label"].filter { app.buttons[$0].firstMatch.exists }
+        check(ways.count == 3, "its camera menu offers its three ways in", ways.joined(separator: ", "))
+        shot(app, "plus-camera-menu")
+        app.terminate()
+    } }
+}
+
 /// Selecting several in My foods takes a recipe and a saved meal too, and Plan puts them on the day as planned.
 final class SelectSeveral: UITest {
     @MainActor func test() { checks {

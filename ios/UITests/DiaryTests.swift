@@ -141,7 +141,7 @@ final class SaveDay: UITest {
         d.alerts.buttons["Save"].firstMatch.tap()
         check(el(d, "saved-day-note").waitForExistence(timeout: 5), "saving says it's kept")
         shot(d, "save-day")
-        d.tabBars.buttons["Foods"].firstMatch.tap()
+        tab(d, "Foods").tap()
         let savedDays = d.staticTexts["Saved days"].firstMatch
         _ = savedDays.waitForExistence(timeout: 6); savedDays.tap()
         let gym = d.staticTexts["Gym day"].firstMatch
@@ -285,20 +285,20 @@ final class TabsAndPlus: UITest {
         app.swipeDown(velocity: .slow); app.swipeDown(velocity: .fast); settle()
         shot(app, "bar-runtime-full")
         app.buttons["Previous day"].firstMatch.tap(); settle(1)
-        app.tabBars.buttons["Diary"].firstMatch.tap(); settle(1)
+        tab(app, "Diary").tap(); settle(1)
         check(app.navigationBars["Today"].firstMatch.exists || app.staticTexts["Today"].firstMatch.exists, "tapping Diary again on yesterday goes back to today")
-        app.tabBars.buttons["You"].firstMatch.tap(); settle(1)
+        tab(app, "You").tap(); settle(1)
         let settings = app.buttons["Settings"].firstMatch
         check(settings.waitForExistence(timeout: 5), "You has a Settings row")
         if settings.exists {
             settings.tap(); settle(1)
-            app.tabBars.buttons["You"].firstMatch.tap(); settle(1)
+            tab(app, "You").tap(); settle(1)
             check(settings.waitForExistence(timeout: 8) && settings.isHittable, "tapping You again goes back to its main screen")
             shot(app, "tab-retap-you")
         }
         // from Foods (Progress never goes idle, its animations keep running, so every query there waits a minute)
-        app.tabBars.buttons["Foods"].firstMatch.tap(); settle(1)
-        let plus = app.tabBars.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Add food'")).firstMatch
+        tab(app, "Foods").tap(); settle(1)
+        let plus = tab(app, "Add")
         check(plus.waitForExistence(timeout: 5), "the tab bar has its + button")
         guard plus.exists else { return }
         let mid = abs(plus.frame.midX - app.frame.midX) < 40
