@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.1.1",
+          "buildVersion": "433",
+          "date": "2026-12-12T21:08:16Z",
+          "localizedDescription": "Sliding along the tab bar opens the tab you meant.\n\n• Let go anywhere while sliding along the tab bar and the nearest tab opens, even when your finger has drifted above the bar or onto the +, instead of the highlight going back to where you started.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.1.1/Setpoint.ipa",
+          "size": 12002284,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.1.0",
           "buildVersion": "430",
           "date": "2026-12-12T18:40:10Z",
