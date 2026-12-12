@@ -89,6 +89,25 @@ final class TabBarShrinkAndPlus: UITest {
         // (back within a large title's height of where it was: the title may stay small)
         check(down < top - 40 && back > 0 && abs(back - top) < 70 && plan.isHittable, "tapping You again scrolls back to the top",
               "Plan row at \(top), scrolled to \(down), back at \(back)")
+
+        // letting go off the mark still opens the nearest tab: well above the bar, and on the + after sliding past it
+        // (the bar is looked at again before each slide: it may be small after the scrolling above, full after a switch)
+        let at = { (x: CGFloat, y: CGFloat) in app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)) }
+        @MainActor func slide(from: String, to: (_ target: CGRect, _ add: CGRect) -> CGPoint, target: String) {
+            let l = look(app)
+            guard let f = l.frame("tab-\(from)"), let t = l.frame("tab-\(target)"), let add = l.frame("tab-add") else {
+                note("the bar's tabs aren't on screen"); return
+            }
+            let p = to(t, add)
+            at(f.midX, f.midY).press(forDuration: 0.15, thenDragTo: at(p.x, p.y))
+            settle(0.8)
+        }
+        slide(from: "you", to: { t, _ in CGPoint(x: t.midX + 6, y: t.minY - 70) }, target: "progress")
+        check(tab(app, "Progress").isSelected, "letting go above the bar opens the tab under your finger")
+        slide(from: "progress", to: { _, a in CGPoint(x: a.midX + a.width * 0.3, y: a.midY) }, target: "foods")
+        check(tab(app, "Foods").isSelected, "letting go on the + after sliding right opens Foods")
+        slide(from: "you", to: { _, a in CGPoint(x: a.midX - a.width * 0.3, y: a.midY) }, target: "progress")
+        check(tab(app, "Progress").isSelected, "letting go on the + after sliding left opens Progress")
         app.terminate()
     } }
 

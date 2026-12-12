@@ -160,7 +160,7 @@ today hold planned food only. Planned food counts toward a day only on days stil
   plain SwiftUI button in the same view. Bar, highlight and + are drawn together, so the + can't lag, flicker or jump.
   The system's bar is gone for good: it recoloured anything inside its glass, and a button laid beside it had to chase
   its private views frame by frame, always a frame behind (1.0.1 to 1.0.5 were all patches on that). Don't bring it back.
-  Press the bar and the highlight comes to your finger as a lens; slide and it follows, letting go opens that tab. The
+  Press the bar and the highlight comes to your finger as a lens; slide and it follows, letting go opens the nearest tab (above the bar too; on the + after a slide, the tab beside it on your side). The
   tabs' screens stay in SwiftUI's own `TabView` with the system's bar hidden on each tab (`TabPage`: `.toolbar(.hidden,
   for: .tabBar)`, and the full bar's room as the tab controller's `additionalSafeAreaInsets` (`TabRoom`), so pages never
   move as it shrinks and bottom bars and banners on every screen in a tab sit above it; a SwiftUI `safeAreaInset` on the

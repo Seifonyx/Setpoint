@@ -8,6 +8,11 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.1.1
+Sliding along the tab bar opens the tab you meant.
+
+- Let go anywhere while sliding along the tab bar and the nearest tab opens, even when your finger has drifted above the bar or onto the +, instead of the highlight going back to where you started.
+
 ## 1.1.0
 A new tab bar, made for Setpoint.
 

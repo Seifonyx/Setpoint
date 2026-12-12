@@ -229,10 +229,17 @@ struct BrandTabBar: View {
             }
             .onEnded { v in
                 defer { finger = nil; onPlus = false }
-                guard !onPlus, v.location.y > -24, v.location.y < height + 24 else { return } // slid off the bar: nothing
-                let t = order[index(at: v.location.x)].tab
-                if t != .add { select(t) }
+                guard !onPlus else { return }
+                select(tab(at: v.location.x))
             }
+    }
+
+    /// The tab you let go on, like Apple's bar: the one nearest your finger, even when it has drifted above or below
+    /// the bar. Letting go on the + after sliding opens the tab beside it on your side (the + opens only on a tap).
+    private func tab(at x: CGFloat) -> AppTab {
+        let i = index(at: x)
+        guard order[i].tab == .add else { return order[i].tab }
+        return x < center(i) ? order[i - 1].tab : order[i + 1].tab
     }
 }
 
