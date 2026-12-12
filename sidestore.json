@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.0.5",
+          "buildVersion": "427",
+          "date": "2026-12-12T07:49:09Z",
+          "localizedDescription": "The tab bar stays put.\n\n• Fixed: near the top of a page the tab bar could shrink and grow straight back, again and again.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.0.5/Setpoint.ipa",
+          "size": 11974424,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.0.4",
           "buildVersion": "424",
           "date": "2026-12-11T18:12:55Z",
