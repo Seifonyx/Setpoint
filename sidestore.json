@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.1.0",
+          "buildVersion": "430",
+          "date": "2026-12-12T18:40:10Z",
+          "localizedDescription": "A new tab bar, made for Setpoint.\n\n• The tab bar is Setpoint's own now: the same Liquid Glass, with the big green + built into it, so the + can't flicker, jump or go missing any more.\n• Press the bar and the highlight comes to your finger; slide along it and let go on the tab you want.\n• The highlight springs across as you switch tabs.\n• Tapping the tab you're on scrolls its page back to the top.\n• Settings › Tab bar check is gone: there's nothing left for it to catch.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.1.0/Setpoint.ipa",
+          "size": 12002517,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.0.5",
           "buildVersion": "427",
           "date": "2026-12-12T07:49:09Z",
