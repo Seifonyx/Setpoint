@@ -154,19 +154,23 @@ today hold planned food only. Planned food counts toward a day only on days stil
   mix). Failed pushes retry 10 s, 20 s, 40 s… up to 5 min, and when the network comes back.
 
 ### Screens
-- Tabs: Diary, Progress, **+** (`AppTab.add`: never a tab, it asks the Diary for Add food), Foods, You. The + is a big
-  green circle with a white + (white on green, like every green button) and no name (`AddButton` in `App/BrandTabBar.swift`), laid beside the bar (in the view
-  that holds it, drawn above it) because the glass recolours anything inside it, and anything in the bar can be covered
-  by what the bar draws over itself for a frame. It isn't hidden when the bar fades: tapping a tab shows a copy of the
-  bar for a frame and fades the real one (the + flickered). A place for the glass away from the bottom of the screen is ignored:
-  switching to a tab with a screen open in it, the glass read as being at the top for a few frames (the + jumped). It's placed by the glass (the middle of five equal tabs), never by the
-  system's own + icon, which the system hides for a moment while the highlight slides between tabs. The + tab has no name in SwiftUI (only the probe's `Add` for
-  VoiceOver); a name there came back on every tab switch and the + jumped.
-- RootView's body must not read values that change often: it rebuilds the `TabView`, which re-sends the system tab
-  bar its items (names came back mid-shrink, icons jumped). The bar's size is watched by `TabBarShrinkerHost`, and
-  haptics, the tick sound, widgets and Siri requests by `StoreEffects`, the You badge by `WeekBadge`. Anything that
-  reads `store.root` counts as changing often: every save replaces it (the check-in badge read it and redrew the bar
-  after every food).
+- Tabs: Diary, Progress, **+** (`AppTab.add`: never a tab, it asks the Diary for Add food), Foods, You. The tab bar is
+  Setpoint's own (`App/BrandTabBar.swift`), not the system's: a Liquid Glass capsule (`.glassEffect`) floating where the
+  system's sits (62 pt tall, 21 pt from the sides and bottom), with the big green circle and white + in the middle as a
+  plain SwiftUI button in the same view. Bar, highlight and + are drawn together, so the + can't lag, flicker or jump.
+  The system's bar is gone for good: it recoloured anything inside its glass, and a button laid beside it had to chase
+  its private views frame by frame, always a frame behind (1.0.1 to 1.0.5 were all patches on that). Don't bring it back.
+  Press the bar and the highlight comes to your finger as a lens; slide and it follows, letting go opens that tab. The
+  tabs' screens live in `TabsHost`: a UIKit container with one `UIHostingController` per tab, made the first time it's
+  opened; the open one is in the window and the others wait out of it (state kept, animations stopped, onAppear and
+  onDisappear as with the system's tabs). Each host has its own SwiftUI environment, so `RootView.page` hands every tab
+  the store, account, tint and font again: anything a tab needs from above goes there. Pages keep the full bar's room
+  at the bottom (`TabBarRoom`, a `safeAreaBar`) whatever its size, so they never move when it shrinks. Tapping the
+  open tab on its main screen scrolls it to the top (`TabMemory.scrollTop` → `TabsHost.scrollToTop`). UI tests find
+  the tabs as buttons `tab-diary`, `tab-progress`, `tab-add`, `tab-foods`, `tab-you` (`tab(app, "Diary")`).
+- RootView's body must not read values that change often: every redraw hands each tab its page again. The bar's size
+  is watched by the bar itself, and haptics, the tick sound, widgets and Siri requests by `StoreEffects`, the You badge
+  by `WeekBadge`. Anything that reads `store.root` counts as changing often: every save replaces it.
 - Tabs stay alive in the background. A tab's screen that reloads from the engine on `store.version` uses
   `.taskWhenShown(tab, id:)` (`App/TabMemory.swift`), not `.task(id:)`: in the background it waits, and catches up
   when opened. Otherwise every food added on the Diary set off Progress' and You's sums too, queued in the engine ahead
@@ -298,16 +302,13 @@ test screenshots and `results.zip` (each test's lines, the logs, crash reports) 
 - A saved food's unit can be a shorter name than the food list's ("medium" vs "medium (7" to 7-7/8" long)"); match
   by weight, never fall back to the first unit.
 - A meal logged as one entry keeps its foods (`mi`) only if it has a meal id (`mid`).
-- Don't hide the tab bar on a pushed screen (`.toolbar(.hidden, for: .tabBar)`): going back from Plan my day with it
-  hidden froze the app. A screen with its own bottom bar puts it above the tab bar (`safeAreaInset`).
+- A screen with its own bottom bar puts it above the tab bar (`safeAreaInset`); the tab bar stays on every screen
+  inside a tab.
 - The tab bar changes size once per scroll (`ShrinksTabBar`): 40 pt down to shrink, 80 pt up to grow, at most once a
-  second. A page moving by itself as the bar changes set it shrinking and growing over and over. One clock for every page
-  (`TabBarState.lastScrollChange`), shrinking only past the first 80 pt, and "at the top" only when a scroll crosses into it:
-  the bar's change laid out every page again, and a page sitting at its top (the Diary's other days) grew it straight back.
-  Size changes go through `TabBarState.set(_:byScroll:)`, which feeds the check's counts.
-- The simulator never shows the tab bar's glitches (they're timing inside Apple's bar on a real iPhone). The app counts
-  them on the phone, frame by frame (`TabBarCheck`, shown in Settings › Tab bar check): ask the owner for those numbers
-  instead of guessing from a video. The glass highlight bending icons as it slides between tabs is Apple's design.
+  second on any page (`TabBarState.lastScrollChange`), shrinking only past the first 80 pt, and "at the top" only when
+  a scroll crosses into it. Size changes go through `TabBarState.set(_:byScroll:)`.
+- The bar's feel (the lens, the springs) only shows on a real iPhone; the simulator's screenshots show how it looks
+  standing still. Ask the owner how it feels rather than guessing.
 - Refeed days are `dayMode`, kept through sync by `dm:`/`dm+:` in `del`.
 - In Arabic the app shows Arabic-Indic digits ("٨٥٫٩"), and the keypad can type them. Swift's `Double()` reads only
   0-9.

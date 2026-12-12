@@ -4,7 +4,7 @@ import UIKit
 /// When the tabs keep your place and when they start fresh, the way the iPhone's own apps and the top trackers do it:
 /// - Switching tabs keeps each tab where you left it (Apple's tab bar guidance).
 /// - Tapping the tab you're already on: from a screen further in, back to that tab's main screen; on the main screen,
-///   the system scrolls it to the top, and the Diary also goes back to today.
+///   back to its top (TabsHost), and the Diary also goes back to today.
 /// - Back after an hour or more, or on a new day: every tab starts on its main screen, the Diary on today, and the app
 ///   opens on the Diary. Not when something is still open on top (a sheet you were filling in): an unfinished task wins.
 @MainActor @Observable
@@ -19,6 +19,8 @@ final class TabMemory {
     var current: AppTab = AppTab(rawValue: UserDefaults.standard.string(forKey: "tab") ?? "") ?? .diary
     /// Goes up when the Diary's tab is tapped while it's already on its main screen: back to today.
     private(set) var diaryToday = 0
+    /// Goes up when the open tab's main screen should scroll back to its top (its tab tapped again there).
+    private(set) var scrollTop = 0
     /// Whether each tab is showing its main screen (not a screen pushed from it).
     @ObservationIgnored private var atRoot: [AppTab: Bool] = [:]
     @ObservationIgnored private var leftAt: Date?
@@ -34,8 +36,9 @@ final class TabMemory {
 
     /// The open tab was tapped again.
     func reselected(_ tab: AppTab) {
-        if atRoot[tab] == false { generation[tab, default: 0] += 1; atRoot[tab] = true }
-        else if tab == .diary { diaryToday += 1 }
+        if atRoot[tab] == false { generation[tab, default: 0] += 1; atRoot[tab] = true; return }
+        scrollTop += 1
+        if tab == .diary { diaryToday += 1 }
     }
 
     /// The app went to the background.

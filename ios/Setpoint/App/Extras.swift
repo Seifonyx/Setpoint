@@ -192,10 +192,6 @@ struct DeviceSettingsView: View {
             Section {
                 Link(destination: URL(string: UIApplication.openSettingsURLString)!) { TileLabel("Language", "globe", Brand.water) }
             } header: { Text("Language") } footer: { Text("Choose English or العربية for Setpoint in the Settings app.") }
-            Section {
-                NavigationLink { TabBarCheckView() } label: { TileLabel("Tab bar check", "checkmark.seal", Brand.ink2) }
-                    .accessibilityIdentifier("tabbar-check")
-            }
         }
         .brandList()
         .navigationTitle("Settings")
@@ -217,55 +213,5 @@ struct DeviceSettingsView: View {
     private func time(_ m: Binding<Int>) -> Binding<Date> {
         Binding(get: { Calendar.current.date(bySettingHour: m.wrappedValue / 60, minute: m.wrappedValue % 60, second: 0, of: Date()) ?? Date() },
                 set: { let c = Calendar.current.dateComponents([.hour, .minute], from: $0); m.wrappedValue = (c.hour ?? 0) * 60 + (c.minute ?? 0) })
-    }
-}
-
-
-/// Settings › Tab bar check: what this iPhone counted, frame by frame, about the tab bar and its green + since the
-/// app opened (or since Start again). All zeros means none of the glitches happened here.
-struct TabBarCheckView: View {
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-            let c = TabBarCheck.self
-            let clean = c.missing + c.outOfPlace + c.covered + c.bounces == 0
-            List {
-                Section {
-                    HStack(spacing: 12) {
-                        Image(systemName: clean ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                            .font(.title2).foregroundStyle(clean ? Brand.green : Brand.amber)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(clean ? "No glitches" : "Something glitched").font(.brand(.headline))
-                            Text("\(c.frames.formatted(.number)) frames watched since \(c.since.formatted(date: .omitted, time: .shortened))")
-                                .font(.brand(.subheadline)).foregroundStyle(Brand.ink2)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("check-result")
-                }
-                Section {
-                    row("+ missing", c.missing, "check-missing")
-                    row("+ away from the bar", c.outOfPlace, "check-place")
-                    row("+ covered", c.covered, "check-covered")
-                    row("Bar shrinking and growing back", c.bounces, "check-bounces")
-                } header: { Text("Frames or times") } footer: {
-                    if let l = c.last { Text("Last one at \(l.formatted(date: .omitted, time: .standard)).") }
-                }
-                Section {
-                    row("Bar changed size", c.resizes, "check-resizes")
-                    row("Odd glass places skipped", c.ignored, "check-ignored")
-                } footer: { Text("For reference: these happen normally.") }
-                Section { Button("Start again") { TabBarCheck.reset() }.accessibilityIdentifier("check-reset") }
-            }
-            .brandList()
-        }
-        .navigationTitle("Tab bar check")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-    private func row(_ title: LocalizedStringKey, _ n: Int, _ id: String) -> some View {
-        LabeledContent(title) {
-            Text(n.formatted(.number)).monospacedDigit().foregroundStyle(n == 0 ? Brand.ink2 : Brand.danger)
-        }
-        .accessibilityIdentifier(id)
-        .accessibilityValue(Text(verbatim: String(n)))
     }
 }
