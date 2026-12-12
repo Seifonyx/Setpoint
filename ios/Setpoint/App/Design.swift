@@ -63,6 +63,10 @@ enum Brand {
         let w = style == .headline && weight == .regular ? .semibold : weight
         return .custom(arabic ? plex(w) : figtree(w), size: size, relativeTo: style)
     }
+    /// A size that doesn't grow with the text size setting (the tab bar's names, as on the system's bar).
+    static func fixed(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom(arabic ? plex(weight) : figtree(weight), fixedSize: arabic ? size + 1 : size)
+    }
     private static func figtree(_ w: Font.Weight) -> String {
         w == .bold || w == .heavy || w == .black ? "Figtree-Bold" : w == .semibold ? "Figtree-SemiBold" : w == .medium ? "Figtree-Medium" : "Figtree-Regular"
     }

@@ -8,6 +8,15 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.1.0
+A new tab bar, made for Setpoint.
+
+- The tab bar is Setpoint's own now: the same Liquid Glass, with the big green + built into it, so the + can't flicker, jump or go missing any more.
+- Press the bar and the highlight comes to your finger; slide along it and let go on the tab you want.
+- The highlight springs across as you switch tabs.
+- Tapping the tab you're on scrolls its page back to the top.
+- Settings › Tab bar check is gone: there's nothing left for it to catch.
+
 ## 1.0.5
 The tab bar stays put.
 

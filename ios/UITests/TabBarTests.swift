@@ -3,70 +3,103 @@ import UIKit
 
 // The tab bar and the screens it opens, on demo data. One test per class (UITest.swift says why).
 
-/// The bar shrinks while you scroll down, comes back full size when you switch tabs, keeps every tab's name, and the
-/// green + is drawn in the middle on every tab and never goes missing mid-switch (it used to blink off, showing the
-/// system's small plain +, while the glass highlight slid between tabs).
+/// Setpoint's own glass tab bar: the system's bar is gone, the five places sit left to right with the green + in the
+/// middle, the + is green with a white + and stays exactly where it is on every tab, on a screen pushed inside a tab
+/// and in every screenshot taken straight after a tap (no frame where it's missing). The bar shrinks while you scroll
+/// down and is full again on a tab switch, sliding a finger along it opens the tab you let go on, and tapping the open
+/// tab again scrolls its page back to the top.
 final class TabBarShrinkAndPlus: UITest {
     @MainActor func test() { checks {
         let app = launch(["-tab", "diary"])
         check(app.buttons["Previous day"].firstMatch.waitForExistence(timeout: 15), "the Diary opens")
-        settle(1)
-        let diary = app.tabBars.buttons["Diary"].firstMatch
-        let full = height(diary)
-        check(full > 0, "the Diary tab shows in the bar", "\(full) pt tall")
-        check(greenPlus(app), "the green + shows in the middle of the bar on the Diary")
-        check(whitePlus(app), "the + on it is white, like the app's other green buttons")
+        check(tab(app, "Add").waitForExistence(timeout: 5), "Setpoint's tab bar is there")
+        check(app.tabBars.count == 0, "the system's tab bar isn't drawn at all", "\(app.tabBars.count) system bars")
 
+        let l = look(app)
+        let names = ["diary", "progress", "add", "foods", "you"]
+        let xs = names.map { l.frame("tab-\($0)")?.midX ?? -1 }
+        check(!xs.contains(-1) && zip(xs, xs.dropFirst()).allSatisfy { $0 < $1 }, "Diary, Progress, +, Foods and You, left to right",
+              xs.map { String(Int($0)) }.joined(separator: " "))
+        guard let home = l.frame("tab-add"), let diaryFull = l.frame("tab-diary") else { shot(app, "tabbar-missing"); return }
+        check(abs(home.midX - app.frame.midX) < 2, "the + is in the middle of the screen", "\(Int(home.midX)) of \(Int(app.frame.width))")
+        check(home.midY > app.frame.height * 0.85, "the bar sits at the bottom of the screen", "+ at \(Int(home.midY)) of \(Int(app.frame.height))")
+        check(tab(app, "Diary").isSelected, "the Diary is the open tab")
+        check(greenPlus(app, home), "the + is a green circle")
+        check(whitePlus(app, home), "the + on it is white, like the app's other green buttons")
+        shot(app, "tabbar-full")
+
+        // scrolling down shrinks it; the + shrinks with it and stays green
         app.swipeUp(velocity: .slow); settle(1)
-        let compact = height(diary)
-        check(compact > 0 && compact < full * 0.95, "scrolling down shrinks the bar", "\(full) → \(compact) pt")
-        check(greenPlus(app), "the green + shrinks with the bar and still shows")
+        let c = look(app)
+        let small = c.frame("tab-add") ?? .zero, diarySmall = c.frame("tab-diary") ?? .zero
+        check(diarySmall.height > 0 && diarySmall.height < diaryFull.height * 0.9, "scrolling down shrinks the bar",
+              "\(Int(diaryFull.height)) → \(Int(diarySmall.height)) pt")
+        check(small.height > 0 && small.height < home.height && abs(small.midX - home.midX) < 2, "the + shrinks with it, still in the middle",
+              "\(Int(home.height)) → \(Int(small.height)) pt")
+        check(greenPlus(app, small), "the small + is still green")
         shot(app, "tabbar-compact")
 
-        // switching tabs brings the bar back full size, with every name, and the + stays
+        // every tab: full size again, the right tab open, the + green and exactly where it was (not Progress: its
+        // drawing animations keep the app busy, and every question asked there waits for them)
         for name in ["Foods", "You", "Diary"] {
-            app.tabBars.buttons[name].firstMatch.tap(); settle(1)
-            let h = height(diary)
-            check(abs(h - full) < 2, "on \(name) the bar is full size again", "\(h) pt (full \(full))")
-            let names = ["Diary", "Progress", "Foods", "You"].filter { app.tabBars.buttons[$0].firstMatch.exists }
-            check(names.count == 4, "on \(name) every tab keeps its name", names.joined(separator: ", "))
-            check(greenPlus(app), "on \(name) the green + shows in the middle of the bar")
+            tab(app, name).tap(); settle(0.8)
+            let f = look(app).frame("tab-add") ?? .zero
+            check(f.integral == home.integral, "on \(name) the + is full size, in the same place", "\(f.integral) (was \(home.integral))")
+            check(tab(app, name).isSelected, "\(name) is the open tab")
+            check(greenPlus(app, home), "on \(name) the + is green")
         }
-        shot(app, "tabbar-full")
-        // the app counts, frame by frame, when the system hid its own + mid-switch (that used to take the green
-        // button with it) and any frame the green button was missing while the bar was on screen
-        // (and tapping the open tab again, where it last flickered)
-        for name in ["Progress", "Foods", "Foods", "Progress", "You", "Diary", "Diary"] { app.tabBars.buttons[name].firstMatch.tap() }
-        // and switching to Foods with Saved days open in it (the + jumped to the top of the screen there)
-        app.tabBars.buttons["Foods"].firstMatch.tap()
+
+        // straight after each tap, before anything settles: the + is there in every screenshot
+        var seen = 0
+        let quick = ["Foods", "Diary", "You", "Foods", "You", "Diary"]
+        for name in quick {
+            tab(app, name).tap()
+            if greenPlus(app, home) { seen += 1 }
+        }
+        check(seen == quick.count, "the + never goes missing as you switch tabs", "green in \(seen) of \(quick.count) shots taken right after a tap")
+
+        // a screen pushed inside a tab keeps the bar, and the + doesn't move
+        tab(app, "Foods").tap()
         let card = app.staticTexts["Saved days"].firstMatch
         if card.waitForExistence(timeout: 5) { card.tap() }
         check(app.navigationBars["Saved days"].waitForExistence(timeout: 5), "Saved days is open in Foods")
-        for name in ["Diary", "Foods", "Progress", "Foods", "Diary", "Foods"] { app.tabBars.buttons[name].firstMatch.tap() }
-        let counts = (try? plusTab(app).snapshot())?.value as? String ?? ""
-        let parts = counts.split(separator: " ").compactMap { Int($0) }
-        check(parts.count == 6 && parts[1] == 0 && parts[2] == 0, "the green + never went missing or under the bar while switching tabs",
-              "system + hidden \(parts.first ?? -1) frames, green missing \(parts.count > 1 ? parts[1] : -1), covered \(parts.count > 2 ? parts[2] : -1), bar faded \(parts.count > 3 ? parts[3] : -1)")
-        check(parts.count == 6 && parts[4] == 0, "the green + never left the bottom of the screen",
-              "frames up the screen \(parts.count > 4 ? parts[4] : -1), wrong places ignored \(parts.last ?? -1)")
+        let pushed = look(app).frame("tab-add") ?? .zero
+        check(pushed.integral == home.integral && greenPlus(app, home) && app.tabBars.count == 0, "in Saved days the green + stays put",
+              "\(pushed.integral)")
+        tab(app, "Foods").tap()
+        check(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'My foods'")).firstMatch.waitForExistence(timeout: 5),
+              "tapping Foods again goes back to its main screen")
+
+        // slide a finger along the bar from Diary to You: You opens
+        let b = look(app)
+        if let from = b.frame("tab-diary"), let to = b.frame("tab-you") {
+            point(app, from).press(forDuration: 0.15, thenDragTo: point(app, to))
+            settle(0.8)
+        }
+        check(tab(app, "You").isSelected, "sliding along the bar opens the tab you let go on")
+
+        // tapping the open tab on its main screen scrolls it back to the top
+        let plan = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plan'")).firstMatch
+        check(plan.waitForExistence(timeout: 8), "You has the Plan row at its top")
+        let top = y(plan)
+        app.swipeUp(velocity: .fast); app.swipeUp(velocity: .fast); settle(1)
+        let down = y(plan) // -1 once the list has let the row go
+        tab(app, "You").tap(); settle(1.2)
+        let back = plan.waitForExistence(timeout: 5) ? y(plan) : -1
+        // (back within a large title's height of where it was: the title may stay small)
+        check(down < top - 40 && back > 0 && abs(back - top) < 70 && plan.isHittable, "tapping You again scrolls back to the top",
+              "Plan row at \(top), scrolled to \(down), back at \(back)")
         app.terminate()
     } }
 
-    @MainActor private func height(_ e: XCUIElement) -> CGFloat { (try? e.snapshot())?.frame.height ?? 0 }
-    @MainActor private func plusTab(_ app: XCUIApplication) -> XCUIElement {
-        app.tabBars.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Add food'")).firstMatch
-    }
-
-    /// Looks at the screen itself around the + tab: most points of a small square there must be Setpoint's green (the
+    /// Looks at the screen itself around the +: most points of a small square there must be Setpoint's green (the
     /// + runs along the middle lines, so only the points off them are looked at).
-    @MainActor private func greenPlus(_ app: XCUIApplication) -> Bool {
-        let plus = app.tabBars.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Add food'")).firstMatch
-        guard plus.waitForExistence(timeout: 5), let f = (try? plus.snapshot())?.frame else { return false }
-        guard abs(f.midX - app.frame.midX) < 40 else { return false } // the + is the middle tab
+    @MainActor private func greenPlus(_ app: XCUIApplication, _ f: CGRect) -> Bool {
         let img = XCUIScreen.main.screenshot().image
+        let r = min(12, f.width * 0.3)
         var green = 0, seen = 0
-        for dx in stride(from: -12.0, through: 12.0, by: 6.0) {
-            for dy in stride(from: -12.0, through: 12.0, by: 6.0) where abs(dx) > 3 && abs(dy) > 3 { // off the +'s strokes
+        for dx in stride(from: -r, through: r, by: r / 2) {
+            for dy in stride(from: -r, through: r, by: r / 2) where abs(dx) > 3 && abs(dy) > 3 { // off the +'s strokes
                 guard let p = pixel(img, CGPoint(x: f.midX + dx, y: f.midY + dy)) else { continue }
                 seen += 1
                 if p.g > p.r + 40 && p.g > p.b + 12 { green += 1 }
@@ -76,10 +109,8 @@ final class TabBarShrinkAndPlus: UITest {
         return seen > 0 && green * 2 >= seen
     }
 
-    /// The + itself: its middle and its arms are white (it used to be black).
-    @MainActor private func whitePlus(_ app: XCUIApplication) -> Bool {
-        let plus = app.tabBars.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Add food'")).firstMatch
-        guard let f = (try? plus.snapshot())?.frame else { return false }
+    /// The + itself: its middle and its arms are white.
+    @MainActor private func whitePlus(_ app: XCUIApplication, _ f: CGRect) -> Bool {
         let img = XCUIScreen.main.screenshot().image
         let spots = [(0.0, 0.0), (0, -5), (0, 5), (-5, 0), (5, 0)]
         let white = spots.compactMap { pixel(img, CGPoint(x: f.midX + $0.0, y: f.midY + $0.1)) }.filter { $0.r > 200 && $0.g > 200 && $0.b > 200 }.count
@@ -112,7 +143,7 @@ final class ProgressCatchesUp: UITest {
         check(trend.waitForExistence(timeout: 15), "Progress opens with your trend weight")
         settle(1.5) // the number counts up as the page opens
         let before = label(trend) ?? ""
-        app.tabBars.buttons["Diary"].firstMatch.tap()
+        tab(app, "Diary").tap()
         let tile = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Weight'")).firstMatch
         check(tile.waitForExistence(timeout: 10), "the Diary has the weight tile")
         guard tile.exists else { return }
@@ -124,7 +155,7 @@ final class ProgressCatchesUp: UITest {
         if let v = box.value as? String, !v.isEmpty, v != "Weight" { box.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: v.count)) }
         box.typeText("40")
         app.navigationBars.buttons["Save"].firstMatch.tap()
-        app.tabBars.buttons["Progress"].firstMatch.tap()
+        tab(app, "Progress").tap()
         // a weigh-in far below the trend pulls it down
         let moved = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: trend)], timeout: 8) == .completed
         check(!before.isEmpty && moved, "Progress shows the new trend as soon as it opens", "\(before) → \(label(trend) ?? "")")
@@ -167,45 +198,6 @@ final class PlanOpens: UITest {
             app.navigationBars.buttons.element(boundBy: 0).tap(); settle(1)
             check(row.waitForExistence(timeout: 5) && row.isHittable, "round \(round): back on You")
         }
-        app.terminate()
-    } }
-}
-
-/// Settings › Tab bar check: the app counts the tab bar's glitches on the phone itself. After scrolling the Diary down
-/// and a little back up (where the bar used to shrink and grow over and over) and switching tabs, it shows all zeros.
-final class TabBarCheckScreen: UITest {
-    @MainActor func test() { checks {
-        let app = launch(["-tab", "diary"])
-        check(app.buttons["Previous day"].firstMatch.waitForExistence(timeout: 15), "the Diary opens")
-        app.swipeUp(velocity: .slow)                    // down the page: the bar shrinks once
-        app.swipeDown(velocity: .slow)                  // a little back up, then down again: it doesn't flip back and forth
-        app.swipeUp(velocity: .slow)
-        app.tabBars.buttons["Foods"].firstMatch.tap()   // a tab tapped right after it shrank: full again, not a bounce
-        // back on the Diary at its top, a short scroll near the top (where the bar's change used to move the page back
-        // to the top and grow the bar straight back)
-        app.tabBars.buttons["Diary"].firstMatch.tap()
-        let w = app.windows.firstMatch
-        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
-        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
-        for name in ["Progress", "You"] { app.tabBars.buttons[name].firstMatch.tap() }
-        let settings = app.buttons["Settings"].firstMatch
-        check(settings.waitForExistence(timeout: 8), "You has Settings")
-        guard settings.exists else { return }
-        settings.tap()
-        let row = el(app, "tabbar-check")
-        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .fast) }
-        check(row.exists, "Settings has Tab bar check")
-        guard row.exists else { shot(app, "tabbar-check-missing"); return }
-        row.tap()
-        check(el(app, "check-result").waitForExistence(timeout: 5), "it opens")
-        let s = look(app)
-        func n(_ id: String) -> Int { Int(s.items.first { $0.id == id }?.value ?? "") ?? -1 }
-        check(n("check-missing") == 0, "the + was never missing", "\(n("check-missing")) frames")
-        check(n("check-place") == 0, "the + never left the bar", "\(n("check-place")) frames")
-        check(n("check-covered") == 0, "nothing covered the +", "\(n("check-covered")) frames")
-        check(n("check-bounces") == 0, "the bar never shrank and grew straight back", "\(n("check-bounces")) times")
-        check(n("check-resizes") > 0, "it really counts (the bar's size changes were seen)", "\(n("check-resizes")) changes")
-        shot(app, "tabbar-check")
         app.terminate()
     } }
 }

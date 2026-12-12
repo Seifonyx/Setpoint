@@ -46,9 +46,9 @@ final class FoodsCards: UITest {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.swipeUp(velocity: .slow)
         if el(app, "tile-planner").waitForExistence(timeout: 5) { el(app, "tile-planner").tap() }
-        check(el(app, "planner-save").waitForExistence(timeout: 10) && app.tabBars.firstMatch.exists, "Plan my day keeps the tab bar")
+        check(el(app, "planner-save").waitForExistence(timeout: 10) && tab(app, "Diary").exists, "Plan my day keeps the tab bar")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.tabBars.buttons["Diary"].firstMatch.tap()
+        tab(app, "Diary").tap()
         check(el(app, "food-a0").waitForExistence(timeout: 15), "after going back from Plan my day the app still answers")
         app.terminate()
     } }
@@ -241,9 +241,9 @@ final class TabBarInMyFoods: UITest {
         check(mine.waitForExistence(timeout: 15), "Foods has the My foods card")
         guard mine.exists else { shot(tb, "tabbar-missing"); return }
         mine.tap(); settle(1.5)
-        check(tb.tabBars.buttons["Diary"].firstMatch.isHittable, "the tab bar shows in My foods")
+        check(tab(tb, "Diary").isHittable, "the tab bar shows in My foods")
         tb.navigationBars.buttons.element(boundBy: 0).tap(); settle(0.3)
-        check(tb.tabBars.buttons["Diary"].firstMatch.isHittable, "the tab bar shows right after going back")
+        check(tab(tb, "Diary").isHittable, "the tab bar shows right after going back")
         tb.terminate()
     } }
 }
