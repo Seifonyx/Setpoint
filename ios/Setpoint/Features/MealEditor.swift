@@ -12,6 +12,8 @@ struct MealEditor: View {
     @State private var picking = false
     @State private var editing: Part?
     @State private var confirmDelete = false
+    @State private var uses: UsePlan?                  // after a change: where it's still used as it was
+    @State private var busy = false
     struct Part: Identifiable { let id = UUID(); let index: Int; let item: [String: JSONValue] }
 
     private var total: Totals {
@@ -55,9 +57,10 @@ struct MealEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || items.isEmpty).buttonStyle(.glassProminent).tint(Brand.green)
+                    Button("Save", action: save).disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty || items.isEmpty).buttonStyle(.glassProminent).tint(Brand.green)
                 }
             }
+            .sheet(item: $uses, onDismiss: { dismiss() }) { UpdateUsesSheet(plan: $0) }
             .navigationDestination(isPresented: $picking) {
                 AddFoodSheet(meal: store.meals.first?.key ?? "breakfast", day: Day.today, pick: { raw in
                     var x = raw; for k in ["id", "meal", "t", "plan", "u"] { x.removeValue(forKey: k) }
@@ -89,9 +92,21 @@ struct MealEditor: View {
         var all = (store.root["meals"]?.array ?? []).compactMap { $0.object }
         let id = meal?["id"]?.string ?? ("m" + Ids.new())
         let rec: [String: JSONValue] = ["id": .string(id), "name": .string(String(name.trimmingCharacters(in: .whitespaces).prefix(40))), "items": .array(items.prefix(40).map { .object($0) })]
+        let old = all.first { $0["id"]?.string == id }
         if let i = all.firstIndex(where: { $0["id"]?.string == id }) { all[i] = rec } else { all.append(rec) }
         store.setRoot("meals", .array(all.map { .object($0) }))
-        dismiss()
+        // changed, not new: offer to carry it to where it's used (the diary, saved days, repeats)
+        guard let old else { dismiss(); return }
+        busy = true
+        let oldItems = (old["items"]?.array ?? []).compactMap { $0.object }
+        let kcal = { (l: [[String: JSONValue]]) in l.reduce(0) { $0 + ($1["kcal"]?.number ?? 0) } }
+        let change = UseChange(kind: .meal, id: id, name: rec["name"]?.string ?? "", oldName: old["name"]?.string ?? "",
+                               oldItems: oldItems, before: kcal(oldItems), after: kcal(items))
+        Task {
+            let p = await Uses.find(change, store)
+            busy = false
+            if p.isEmpty { dismiss() } else { uses = p }
+        }
     }
     private func remove() {
         guard let id = meal?["id"]?.string else { return }

@@ -732,33 +732,50 @@
     if (t === 'r') { const rc = find(state.recipes); return rc ? recipeFood(rc) : null; }
     return foodDB ? foodDB.byId[ref] || null : coreDB ? coreDB.byId[ref] || null : null;
   }
-  // After you change one of your foods or recipes, redo the numbers everywhere it was used (diary days and meals).
-  function refreshRefs(ids) {
+  // After you change one of your foods or recipes: which logged items use it (directly, inside a recipe, or inside a
+  // meal logged as one entry), and each one redone with the food as it is now. ids: { id: true }; names: { id: { from,
+  // to } } follows a rename (only items still called by the old name). one(it) changes it in place and says
+  // { hit, changed }.
+  function refFixer(ids, names) {
+    names = names || {};
     const inRc = function (items) { return (items || []).some(function (x) { return ids[x.ref]; }); };
     const hit = function (it) {
-      if (!it.ref || !it.g) return false;
+      if (!it || !it.ref) return false;
       if (ids[it.ref] || it.rc && inRc(it.rc.items)) return true;
       const rc = it.ref.charAt(0) === 'r' && !it.rc && state.recipes.find(function (x) { return x.id === it.ref; });
       return !!(rc && inRc(rc.items));
     };
     const fix = function (it) {
-      if (!hit(it)) return false;
-      const f = itemFood(it); if (!f) return false;
+      let ch = false;
+      const nm = names[it.ref];
+      if (nm && nm.to && it.name === nm.from && nm.from !== nm.to) { it.name = nm.to; ch = true; }
+      if (!it.g) return ch;
+      const f = itemFood(it); if (!f) return ch;
       // Logged as "1 piece" or "2 servings": follow the new serving weight too.
       const u = it.qty && it.unit && it.unit !== 'g' && it.unit !== 'oz' ? unitsFor(f).find(function (x) { return x.label === it.unit && !x.mine; }) : null;
       const g = u ? Math.round(it.qty * u.g * 10) / 10 : it.g, m = macrosFor(f, g);
-      if (g === it.g && m.kcal === it.kcal && m.protein === it.protein && m.carbs === it.carbs && m.fat === it.fat) return false;
+      if (g === it.g && m.kcal === it.kcal && m.protein === it.protein && m.carbs === it.carbs && m.fat === it.fat) return ch;
       it.g = g; Object.assign(it, m); return true;
     };
     const sumUp = function (o, items) { ['kcal', 'protein', 'carbs', 'fat'].forEach(function (k) { o[k] = Math.round(items.reduce(function (a, x) { return a + (x[k] || 0); }, 0)); }); };
+    return function one(it) {
+      if (!it) return { hit: false, changed: false };
+      if (Array.isArray(it.mi)) {
+        let h = false, ch = false;
+        it.mi.forEach(function (x) { if (hit(x)) { h = true; if (fix(x)) ch = true; } });
+        if (ch) sumUp(it, it.mi);
+        return { hit: h, changed: ch };
+      }
+      if (!hit(it)) return { hit: false, changed: false };
+      return { hit: true, changed: fix(it) };
+    };
+  }
+  // Redo the numbers everywhere they were used (diary days and meals), as the web app did.
+  function refreshRefs(ids) {
+    const one = refFixer(ids);
     let logged = 0, meals = 0;
-    Object.keys(state.food).forEach(function (d) {
-      state.food[d].forEach(function (it) {
-        if (Array.isArray(it.mi)) { let ch = false; it.mi.forEach(function (x) { if (fix(x)) ch = true; }); if (ch) { sumUp(it, it.mi); logged++; } }
-        else if (fix(it)) logged++;
-      });
-    });
-    state.meals.forEach(function (m) { let ch = false; m.items.forEach(function (x) { if (fix(x)) ch = true; }); if (ch) meals++; });
+    Object.keys(state.food).forEach(function (d) { state.food[d].forEach(function (it) { if (one(it).changed) logged++; }); });
+    state.meals.forEach(function (m) { let ch = false; m.items.forEach(function (x) { if (one(x).changed) ch = true; }); if (ch) meals++; });
     return { logged: logged, meals: meals };
   }
   function refreshNote(r) {

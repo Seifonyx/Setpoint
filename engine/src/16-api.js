@@ -409,6 +409,13 @@
     macros: function (id, qty, label) { var f = getFood(id); if (!f) return 'null'; var it = itemFor(f, qty, label, 'snacks'); return J({ kcal: it.kcal, protein: it.protein, carbs: it.carbs, fat: it.fat, g: it.g }); },
     // A new diary item for a food at an amount, exactly as the web app logs it.
     item: function (id, qty, label, meal) { var f = getFood(id); return f ? J(itemFor(f, qty, label, meal)) : 'null'; },
+    // Items (diary foods, meal parts, saved days' foods, repeats) that use your changed food or recipe, each redone
+    // with it as it is now: [{ hit, changed, item }] in the same order. ids: [id]; names: { id: { from, to } }.
+    refreshItems: function (txt, idsTxt, namesTxt) {
+      var ids = {}; JSON.parse(idsTxt).forEach(function (x) { ids[x] = true; });
+      var one = refFixer(ids, JSON.parse(namesTxt || '{}'));
+      return J(JSON.parse(txt).map(function (it) { var r = one(it); return { hit: r.hit, changed: r.changed, item: it }; }));
+    },
     // A logged food at a new amount (keeps its id, meal, time and note).
     reamount: function (txt, qty, label) {
       var it = JSON.parse(txt), f = itemFood(it); if (!f) return 'null';

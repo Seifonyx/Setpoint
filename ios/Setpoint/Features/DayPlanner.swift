@@ -412,11 +412,17 @@ struct SavedDaysView: View {
     @State private var editing: DayJob?
     @State private var logging: SavedDay?
     @State private var loggedTo: String?
+    @State private var query = ""
     struct DayJob: Identifiable { let id = UUID(); let day: SavedDay? }
     var body: some View {
-        let days = SavedDays.load(store) // decoded once per redraw
+        let all = SavedDays.load(store) // decoded once per redraw
+        let q = query.trimmingCharacters(in: .whitespaces)
+        // searched by its name or any food in it
+        let days = q.isEmpty ? all : all.filter { d in
+            FoodSearch.has(d.name, q) || d.plan.meals.contains { $0.on && $0.items.contains { FoodSearch.has($0.name, q) } }
+        }
         List {
-            if days.isEmpty {
+            if all.isEmpty {
                 Section {
                     EmptyState(icon: "calendar.badge.checkmark", title: "No saved days yet",
                                message: "Build one with +, or save one from Plan my day or the Diary.",
@@ -448,6 +454,8 @@ struct SavedDaysView: View {
             }
         }
         .brandList()
+        .overlay { if !q.isEmpty && days.isEmpty && !all.isEmpty { ContentUnavailableView.search(text: q) } }
+        .modifier(FoodSearch.Field(text: $query, on: !all.isEmpty))
         .navigationTitle("Saved days")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

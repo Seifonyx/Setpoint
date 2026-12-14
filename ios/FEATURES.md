@@ -40,6 +40,8 @@ What the app does, and what's still to come. (The web-parity checklist is finish
 
 ## Foods
 - ✅ My foods and recipes (make, edit, delete), saved meals (delete), favorites (remove); the round + on each food, recipe and meal logs it without leaving Foods
+- ✅ Search: the Foods page searches your foods, recipes, meals and saved days together (by name or by a food in them); My foods, Recipes, Meals and Saved days each have their own search
+- ✅ Update where it's used: after changing your food, a recipe or a meal, a question lists where it's still used with the old numbers (today and days ahead, earlier days, meals, saved days, repeats) with how many of each, to update the ones you pick (one undo)
 - ✅ Find duplicates (My foods › Possible duplicates, shown when there are any; merge with undo)
 
 ## You and settings

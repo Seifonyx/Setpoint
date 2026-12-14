@@ -519,6 +519,33 @@ final class Store {
         }
     }
 
+    /// A change to one of your foods, recipes or meals carried to where it's used: diary foods (day → id → the food
+    /// redone), and whole new lists for meals, repeats and saved days. One undo puts them all back as they were.
+    func applyUses(food changes: [String: [String: [String: JSONValue]]], meals: JSONValue?, repeats: JSONValue?,
+                   savedDays: JSONValue?, label: String) {
+        let before = root
+        let ms = JSONValue.number(Self.nowMs)
+        for (day, byID) in changes {
+            guard var list = food[day] else { continue }
+            for i in list.indices { if var r = byID[list[i].id] { r["u"] = ms; list[i] = FoodItem(raw: r) } }
+            food[day] = list
+        }
+        if let meals { root["meals"] = meals }
+        if let repeats { root["repeats"] = repeats }
+        if let savedDays { var o = root["ios"]?.object ?? [:]; o["savedDays"] = savedDays; root["ios"] = .object(o) }
+        changeKind = .edit
+        changeCount += 1
+        rowsChange += 1
+        save(); flushSave()
+        undoSnap = nil
+        undoLabel = label
+        undoAction = { [weak self] in
+            guard let self, let data = try? JSONEncoder().encode(JSONValue.object(before)) else { return }
+            self.load(data)
+            self.save(); self.flushSave()
+        }
+    }
+
     private func stamp(_ item: inout FoodItem) { item.raw["u"] = .number((Date().timeIntervalSince1970 * 1000).rounded()) }
 
     private func edit(_ day: String, _ id: String, _ change: (inout FoodItem) -> Void) {

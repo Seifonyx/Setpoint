@@ -49,6 +49,8 @@ fi
 if [ "$MODE" != shots ]; then
     limit 90 node engine/search-check.js "$RES/search-check.txt" > "$RES/search.txt" 2>&1
     cat "$RES/search.txt"; grep -E "checks: " "$RES/search.txt" | tail -1 >> "$RES/summary.txt" || say "search checks: no result -- FAIL"
+    limit 90 node engine/uses-check.js > "$RES/uses.txt" 2>&1
+    cat "$RES/uses.txt"; grep -E "checks: " "$RES/uses.txt" | tail -1 >> "$RES/summary.txt" || say "uses checks: no result -- FAIL"
     limit 90 node ci/strings-check.js > "$RES/strings.txt" 2>&1
     cat "$RES/strings.txt"; grep -E "checks: " "$RES/strings.txt" | tail -1 >> "$RES/summary.txt" || say "strings checks: no result -- FAIL"
 fi

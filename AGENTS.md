@@ -67,6 +67,7 @@ engine/
   ar.js                   Egyptian Arabic for engine text
   build.js                writes ios/Setpoint/Resources/engine.js and copies foods.json into the app
   search-check.js         common searches must put the right food first
+  uses-check.js           a changed food or recipe reaches every place it's used (refreshItems)
   check-recipe-import.js  recipe import against real recipe sites (needs internet)
 foods.json                the built-in food list
 tools/foods/              Python pipeline that rebuilds foods.json (build.py, off_fetch.py, egypt_dishes.py…)
@@ -194,6 +195,17 @@ today hold planned food only. Planned food counts toward a day only on days stil
   it on today, and each row's round + puts it on a day you pick. Plan my day isn't on the card or in the list: it
   has its own Save day (bottom bar). A saved day
   is a `DayPlanResult` in `ios.savedDays`; the engine's `dayFromItems` / `dayAsPlan` turn foods into one.
+- Search in Foods (`FoodSearch` in `FoodsView.swift`): the Foods page searches all four lists at once (results open their
+  editor), and each list has its own. The box sits under the title (`.navigationBarDrawer`), never at the bottom where
+  the tab bar is.
+- Update where it's used (`Features/UpdateUses.swift`): saving a change to your food, a recipe or a meal (not a new
+  one) runs `Uses.find`, which finds every copy still holding the old numbers and redoes it: diary foods (split into
+  today and days ahead / earlier days), meals' foods, repeats' foods and saved days (made again with `dayFromItems`).
+  Foods and recipes are redone by the engine's `refreshItems` (`refFixer` in 06: directly, inside a recipe, inside a
+  meal logged as one entry; a rename follows where the old name was kept); a meal logged as one entry (`mid`) is made
+  again with `logMeal` at the servings it had. Recipes need no update: they work their numbers out from their foods each
+  time. `UpdateUsesSheet` shows each place with its count and a switch (earlier days start off), and
+  `Store.applyUses` writes the ones picked as one undo. Nothing changed (or nothing uses it): no question.
 
 ### Other parts
 - Widgets and Live Activity: `App/WidgetBridge.swift` writes today's summary to the shared app group; water added and
@@ -210,7 +222,7 @@ today hold planned food only. Planned food counts toward a day only on days stil
 
 What you can run locally (Windows, Node):
 ```
-node engine/build.js && node engine/search-check.js && node ci/strings-check.js
+node engine/build.js && node engine/search-check.js && node engine/uses-check.js && node ci/strings-check.js
 node engine/check-recipe-import.js        # needs internet; some sites block scripts
 ```
 

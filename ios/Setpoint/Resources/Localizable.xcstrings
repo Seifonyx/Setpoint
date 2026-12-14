@@ -121,6 +121,16 @@
         }
       }
     },
+    "%@ has changed. Here's where it's still used as it was.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ اتغيّر. دي الأماكن اللي لسه فيها زي ما كان."
+          }
+        }
+      }
+    },
     "%@ kcal": {
       "localizations": {
         "ar": {
@@ -1637,6 +1647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "عندك حساب؟"
+          }
+        }
+      }
+    },
+    "Always up to date": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دايمًا متحدّثة"
           }
         }
       }
@@ -3321,6 +3341,26 @@
         }
       }
     },
+    "Earlier days": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأيام اللي فاتت"
+          }
+        }
+      }
+    },
+    "Earlier days' totals change with them.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجموع الأيام اللي فاتت هيتغيّر معاها."
+          }
+        }
+      }
+    },
     "Easy": {
       "localizations": {
         "ar": {
@@ -4761,6 +4801,16 @@
         }
       }
     },
+    "In your diary": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في يومياتك"
+          }
+        }
+      }
+    },
     "Ingredients": {
       "localizations": {
         "ar": {
@@ -4857,6 +4907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "إبريق"
+          }
+        }
+      }
+    },
+    "Keep them as they are": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيبهم زي ما هم"
           }
         }
       }
@@ -8317,6 +8377,16 @@
         }
       }
     },
+    "Search your foods": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوّر في أكلاتك"
+          }
+        }
+      }
+    },
     "Sedentary": {
       "localizations": {
         "ar": {
@@ -9677,6 +9747,16 @@
         }
       }
     },
+    "Today and days ahead": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النهارده والأيام الجاية"
+          }
+        }
+      }
+    },
     "Today's calories left, on the Lock Screen and in the Dynamic Island.": {
       "localizations": {
         "ar": {
@@ -10003,6 +10083,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "في تحديث جديد"
+          }
+        }
+      }
+    },
+    "Update where it's used?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نحدّثه في كل حتة موجود فيها؟"
+          }
+        }
+      }
+    },
+    "Updated where %@ is used": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتحدّث %@ في كل حتة"
           }
         }
       }

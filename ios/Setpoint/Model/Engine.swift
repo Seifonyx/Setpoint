@@ -121,8 +121,17 @@ actor Engine {
         guard let d = try? JSONEncoder().encode(JSONValue.object(item)), let s = String(data: d, encoding: .utf8) else { return nil }
         return decode(JSONValue.self, "reamount", [s, qty, unit])?.object
     }
+    /// Items that use one of your changed foods or recipes (directly, inside a recipe or inside a logged meal), each
+    /// redone with it as it is now, in the same order. names: id → (old name, new name), followed by items still
+    /// called by the old one.
+    func refreshItems(_ items: [[String: JSONValue]], ids: [String], names: [String: (String, String)] = [:]) -> [Refreshed] {
+        guard !items.isEmpty else { return [] }
+        let n = JSONValue.object(names.mapValues { .object(["from": .string($0.0), "to": .string($0.1)]) })
+        let enc = { (v: JSONValue) in (try? JSONEncoder().encode(v)).map { String(decoding: $0, as: UTF8.self) } ?? "null" }
+        return decode([Refreshed].self, "refreshItems", [enc(.array(items.map { .object($0) })), enc(.array(ids.map { .string($0) })), enc(n)]) ?? []
+    }
     func amountText(_ qty: Double, _ unit: String) -> String { call("fmtAmt", [qty, unit]) ?? "" }
-    func logMeal(_ id: String, meal: String, factor: Double = 1) -> [[String: JSONValue]] { (decode(JSONValue.self, "logMeal", [id, meal, factor, UserDefaults.standard.bool(forKey: "mealsSeparate")])?.array ?? []).compactMap { $0.object } }
+    func logMeal(_ id: String, meal: String, factor: Double = 1, separate: Bool = UserDefaults.standard.bool(forKey: "mealsSeparate")) -> [[String: JSONValue]] { (decode(JSONValue.self, "logMeal", [id, meal, factor, separate])?.array ?? []).compactMap { $0.object } }
     func toggleFavorite(_ id: String) -> JSONValue? { decode(JSONValue.self, "toggleFav", [id]) }
     func barcodeLocal(_ code: String) -> String? { decode(String.self, "barcodeLocal", [code]) }
     func validBarcode(_ code: String) -> Bool { sp.invokeMethod("validBarcode", withArguments: [code])?.toBool() ?? false }
@@ -321,6 +330,8 @@ struct FoodInfo: Decodable, Sendable {
 }
 
 struct Macros: Decodable, Equatable, Sendable { let kcal: Double; let protein: Double; let carbs: Double; let fat: Double; let g: Double }
+/// One item from refreshItems: whether it uses the changed food, whether its numbers changed, and the item redone.
+struct Refreshed: Decodable, Sendable { let hit: Bool; let changed: Bool; let item: JSONValue }
 
 /// Your data, written out as JSON once, off the main thread, by whichever needs it first (the save file or the engine).
 /// Encoding everything on the main thread after every change held the app up for a moment with a lot of data.

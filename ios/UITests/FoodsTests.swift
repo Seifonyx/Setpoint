@@ -277,3 +277,110 @@ final class FormKeypad: UITest {
         n.terminate()
     } }
 }
+
+/// Search in Foods: one search on the Foods page finds your foods, recipes, meals and saved days (a meal by a food in
+/// it too), and each list has its own search.
+final class FoodsSearch: UITest {
+    @MainActor func test() { checks {
+        let a = launch(["-tab", "foods"])
+        let field = a.searchFields.firstMatch
+        check(field.waitForExistence(timeout: 15), "Foods has a search box")
+        guard field.exists else { return }
+        field.tap(); field.typeText("lentil")
+        let hits = a.buttons.matching(identifier: "foods-hit")
+        check(hits.matching(NSPredicate(format: "label CONTAINS[c] 'lentil soup'")).firstMatch.waitForExistence(timeout: 6),
+              "searching \"lentil\" finds Mum's lentil soup in My foods")
+        check(!hits.matching(NSPredicate(format: "label CONTAINS[c] 'Oven potatoes'")).firstMatch.exists, "and nothing that doesn't match")
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "banana")
+        check(hits.matching(NSPredicate(format: "label CONTAINS[c] 'Usual breakfast'")).firstMatch.waitForExistence(timeout: 6),
+              "searching \"banana\" finds the meal with a banana in it")
+        shot(a, "foods-search")
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6))
+        let mine = a.staticTexts["My foods"].firstMatch
+        check(mine.waitForExistence(timeout: 6), "clearing the search brings the cards back")
+        mine.tap()
+        let listField = a.searchFields.firstMatch
+        check(listField.waitForExistence(timeout: 6), "My foods has its own search box")
+        guard listField.exists else { return }
+        listField.tap(); listField.typeText("shake")
+        check(a.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Protein shake'")).firstMatch.waitForExistence(timeout: 6),
+              "searching My foods for \"shake\" keeps the protein shake")
+        check(!a.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'lentil'")).firstMatch.exists, "and hides the lentil soup")
+        a.terminate()
+    } }
+}
+
+/// Changing one of your foods asks whether to update where it's used, says how many, and updating does it: saving it
+/// again with nothing different asks nothing, because everything already has the new numbers.
+final class UpdateWhereUsed: UITest {
+    @MainActor func test() { checks {
+        let a = launch(["-tab", "foods", "-open", "mine"])
+        let plus = el(a, "log-row") // the first food: Protein shake, 160 kcal a scoop
+        check(plus.waitForExistence(timeout: 15), "My foods opens")
+        guard plus.exists else { return }
+        plus.tap()
+        let add = a.navigationBars.buttons["Add"].firstMatch
+        if add.waitForExistence(timeout: 8) {
+            _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: add)], timeout: 8)
+            add.tap()
+        }
+        check(el(a, "added-note").waitForExistence(timeout: 6), "the shake is in today's diary")
+        let row = a.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Protein shake'")).firstMatch
+        row.tap()
+        let kcal = a.textFields.matching(NSPredicate(format: "value == '160'")).firstMatch
+        check(kcal.waitForExistence(timeout: 6), "its editor opens with 160 kcal")
+        guard kcal.exists else { return }
+        kcal.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        kcal.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "200")
+        a.navigationBars.buttons["Save"].firstMatch.tap()
+        check(el(a, "uses-title").waitForExistence(timeout: 8), "saving asks whether to update where it's used")
+        let ahead = el(a, "uses-ahead")
+        check(ahead.exists && (label(ahead) ?? "").contains("1"), "it says it's in today's diary once", label(ahead) ?? "no row")
+        shot(a, "update-where-used")
+        el(a, "uses-update").tap()
+        check(a.navigationBars["Edit food"].waitForNonExistence(timeout: 6), "updating closes the question and the editor")
+        // saved again as it is: nothing left with the old numbers, so nothing to ask
+        row.tap()
+        let save = a.navigationBars.buttons["Save"].firstMatch
+        if save.waitForExistence(timeout: 6) { save.tap() }
+        let closed = a.navigationBars["Edit food"].waitForNonExistence(timeout: 8)
+        check(closed && !el(a, "uses-title").exists, "saving it again asks nothing: today's shake already has the new numbers")
+        a.terminate()
+    } }
+}
+
+/// Changing a meal you've logged: it asks whether to update the logged copy, and updating does it.
+final class MealUpdateWhereUsed: UITest {
+    @MainActor func test() { checks {
+        let a = launch(["-tab", "foods"])
+        let meals = a.staticTexts["Meals"].firstMatch
+        check(meals.waitForExistence(timeout: 15), "Foods opens")
+        meals.tap()
+        let plus = el(a, "log-row")
+        check(plus.waitForExistence(timeout: 8), "Meals opens")
+        guard plus.exists else { return }
+        plus.tap()
+        let add = a.navigationBars.buttons["Add"].firstMatch
+        if add.waitForExistence(timeout: 6) { add.tap() }
+        check(el(a, "added-note").waitForExistence(timeout: 6), "Usual breakfast is in today's diary")
+        let meal = a.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Usual breakfast'")).firstMatch
+        meal.tap()
+        let banana = a.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Banana'")).firstMatch
+        check(banana.waitForExistence(timeout: 6), "the meal opens with its banana")
+        guard banana.exists else { return }
+        banana.swipeLeft()
+        let remove = a.buttons["Remove"].firstMatch
+        if remove.waitForExistence(timeout: 4) { remove.tap() }
+        a.navigationBars.buttons["Save"].firstMatch.tap()
+        check(el(a, "uses-title").waitForExistence(timeout: 8), "saving the meal asks whether to update the logged one")
+        check(el(a, "uses-ahead").exists, "it lists today's diary")
+        el(a, "uses-update").tap()
+        check(a.navigationBars["Edit meal"].waitForNonExistence(timeout: 6), "updating closes the question and the meal")
+        meal.tap()
+        let save = a.navigationBars.buttons["Save"].firstMatch
+        if save.waitForExistence(timeout: 6) { save.tap() }
+        let closed = a.navigationBars["Edit meal"].waitForNonExistence(timeout: 8)
+        check(closed && !el(a, "uses-title").exists, "saving it again asks nothing: the logged meal is already the new one")
+        a.terminate()
+    } }
+}

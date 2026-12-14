@@ -8,6 +8,12 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.2.0
+Search your foods, and changes reach everywhere you used them.
+
+- Search on the Foods page finds your foods, recipes, meals and saved days in one go, by name or by what's in them. My foods, Recipes, Meals and Saved days each have their own search too.
+- Change one of your foods, a recipe or a meal and Setpoint asks whether to update where it's used, and says how many: today and the days ahead, earlier days, meals, saved days and foods on repeat. Pick which ones, and undo it from the Diary if you change your mind.
+
 ## 1.1.1
 Sliding along the tab bar opens the tab you meant.
 

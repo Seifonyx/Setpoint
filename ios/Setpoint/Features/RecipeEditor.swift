@@ -13,6 +13,8 @@ struct RecipeEditor: View {
     @State private var kinds: [String: String] = [:]
     @State private var picking = false
     @State private var error: String?
+    @State private var uses: UsePlan?                  // after a change: where it's still used with the old numbers
+    @State private var busy = false
 
     var body: some View {
         NavigationStack {
@@ -47,8 +49,9 @@ struct RecipeEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).buttonStyle(.glassProminent).tint(Brand.green) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).buttonStyle(.glassProminent).tint(Brand.green).disabled(busy) }
             }
+            .sheet(item: $uses, onDismiss: { dismiss() }) { UpdateUsesSheet(plan: $0) }
             .navigationDestination(isPresented: $picking) {
                 AddFoodSheet(meal: "lunch", day: Day.today, pick: { items.append($0) }, title: "Add ingredient", withMeals: false)
             }
@@ -92,8 +95,17 @@ struct RecipeEditor: View {
             .object(["ref": it["ref"] ?? .null, "name": it["name"] ?? .null, "g": it["g"] ?? .null, "qty": it["qty"] ?? .null, "unit": it["unit"] ?? .null])
         })
         var all = (store.root["recipes"]?.array ?? []).compactMap { $0.object }
+        let old = all.first { $0["id"]?.string == v["id"]?.string }
         if let i = all.firstIndex(where: { $0["id"]?.string == v["id"]?.string }) { all[i] = v } else { all.append(v) }
         store.setRoot("recipes", .array(all.map { .object($0) }))
-        dismiss()
+        // changed, not new: offer to carry it to where it's used
+        guard let old, let id = v["id"]?.string else { dismiss(); return }
+        busy = true
+        let change = UseChange(kind: .recipe, id: id, name: v["name"]?.string ?? "", oldName: old["name"]?.string ?? "")
+        Task {
+            let p = await Uses.find(change, store)
+            busy = false
+            if p.isEmpty { dismiss() } else { uses = p }
+        }
     }
 }

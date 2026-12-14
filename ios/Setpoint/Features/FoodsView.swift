@@ -16,6 +16,7 @@ struct FoodLists: View {
     @State private var logMeal: LogJob?
     @State private var added: String?               // the day it went on, for the note
     struct LogJob: Identifiable { let id = UUID(); let ref: String; let name: String }
+    @State private var query = ""
 
     private var title: LocalizedStringKey {
         switch kind { case .mine: "My foods"; case .recipes: "Recipes"; case .meals: "Meals"; case .favorites: "Favorites" }
@@ -24,6 +25,15 @@ struct FoodLists: View {
     struct EditFood: Identifiable { let id: String; let food: [String: JSONValue]? }
 
     private func list(_ key: String) -> [[String: JSONValue]] { (store.root[key]?.array ?? []).compactMap { $0.object } }
+    /// The list as you search it: by name, and a recipe or meal by what's in it too.
+    private func found(_ key: String) -> [[String: JSONValue]] {
+        let all = list(key)
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return all }
+        return all.filter { x in
+            FoodSearch.has(x["name"]?.string, q) || (x["items"]?.array ?? []).contains { FoodSearch.has($0["name"]?.string, q) }
+        }
+    }
     private func remove(_ key: String, id: String) {
         store.setRoot(key, .array(list(key).filter { $0["id"]?.string != id }.map { .object($0) }))
     }
@@ -51,8 +61,8 @@ struct FoodLists: View {
                     }
                 }
                 Section {
-                    let mine = list("myFoods")
-                    if mine.isEmpty { Text("Foods you make show up here.").foregroundStyle(.secondary) }
+                    let mine = found("myFoods")
+                    if mine.isEmpty && query.isEmpty { Text("Foods you make show up here.").foregroundStyle(.secondary) }
                     ForEach(mine.indices, id: \.self) { i in
                         let f = mine[i]
                         HStack(spacing: 8) {
@@ -73,7 +83,7 @@ struct FoodLists: View {
                 }
 
                 case .recipes:
-                let recipes = list("recipes")
+                let recipes = found("recipes")
                 Section {
                     ForEach(recipes.indices, id: \.self) { i in
                         let r = recipes[i]
@@ -97,8 +107,8 @@ struct FoodLists: View {
                 }
 
                 case .meals:
-                let meals = list("meals")
-                if meals.isEmpty {
+                let meals = found("meals")
+                if meals.isEmpty && query.isEmpty {
                     Section {
                         EmptyState(art: .plate, title: "No meals yet",
                                    message: "Make one with +, or save a meal from the Diary.")
@@ -146,6 +156,12 @@ struct FoodLists: View {
                 }
             }
             .brandList()
+            .overlay {
+                if !query.trimmingCharacters(in: .whitespaces).isEmpty && found(kind == .mine ? "myFoods" : kind == .recipes ? "recipes" : "meals").isEmpty {
+                    ContentUnavailableView.search(text: query)
+                }
+            }
+            .modifier(FoodSearch.Field(text: $query, on: kind != .favorites))
             .navigationTitle(title)
             .toolbar {
                 // a + up top for making a new one
@@ -211,6 +227,8 @@ struct CustomFoodSheet: View {
     @State private var f = ""
     @State private var nuts: [String: String] = [:]   // every other nutrient, per serving
     @State private var error: String?
+    @State private var uses: UsePlan?                  // after a change: where it's still used with the old numbers
+    @State private var busy = false
 
     /// All the nutrients you can add, grouped like a full nutrition label.
     static var groups: [(LocalizedStringKey, [(String, LocalizedStringKey, String)])] { [
@@ -272,8 +290,9 @@ struct CustomFoodSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).buttonStyle(.glassProminent).tint(Brand.green) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).buttonStyle(.glassProminent).tint(Brand.green).disabled(busy) }
             }
+            .sheet(item: $uses, onDismiss: { dismiss() }) { UpdateUsesSheet(plan: $0) }
             .onAppear {
                 guard let x = food else {
                     if name.isEmpty { name = prefill }
@@ -320,9 +339,19 @@ struct CustomFoodSheet: View {
         for (k, t) in nuts { if let d = num(t), d >= 0 { n[k] = .number(d) } }
         v["n"] = .object(n)
         var all = (store.root["myFoods"]?.array ?? []).compactMap { $0.object }
+        let old = all.first { $0["id"]?.string == v["id"]?.string }
         if let i = all.firstIndex(where: { $0["id"]?.string == v["id"]?.string }) { all[i] = v } else { all.append(v) }
         store.setRoot("myFoods", .array(all.map { .object($0) }))
-        dismiss()
+        // changed, not new: offer to carry it to where it's used
+        guard let old, let id = v["id"]?.string else { dismiss(); return }
+        busy = true
+        let change = UseChange(kind: .food, id: id, name: v["name"]?.string ?? "", oldName: old["name"]?.string ?? "",
+                               before: old["kcal"]?.number, after: v["kcal"]?.number)
+        Task {
+            let p = await Uses.find(change, store)
+            busy = false
+            if p.isEmpty { dismiss() } else { uses = p }
+        }
     }
 }
 
@@ -345,6 +374,12 @@ struct FoodsView: View {
     struct Imported: Identifiable { let id = UUID(); let recipe: [String: JSONValue] }
     @State private var shotList: FoodLists.Kind?   // build-server screenshots
     @State private var openDups = false            // build-server screenshots
+    // searching from here: what you found opens straight away
+    @State private var query = ""
+    @State private var openFood: FoodLists.EditFood?
+    @State private var openRecipe: FoodLists.EditFood?
+    @State private var openMeal: FoodLists.MealJob?
+    @State private var openDay: SavedDaysView.DayJob?
     private func count(_ k: String) -> Int { store.root[k]?.array?.count ?? 0 }
     private var repeating: [[String: JSONValue]] {
         (store.root["repeats"]?.array ?? []).compactMap { $0.object }.filter { $0["paused"]?.bool != true }
@@ -354,6 +389,7 @@ struct FoodsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
+                    if !query.trimmingCharacters(in: .whitespaces).isEmpty { results } else {
                     card(.list(.mine), FoodType.mine.icon, FoodType.mine.color, "My foods", "Foods with your own label",
                          count("myFoods"), make: "New food") { newFood = true }
                     card(.list(.recipes), FoodType.recipe.icon, FoodType.recipe.color, "Recipes", "Cooked dishes, by the serving",
@@ -363,6 +399,7 @@ struct FoodsView: View {
                     card(.savedDays, "calendar.badge.checkmark", Brand.amber, "Saved days", "Whole days to log again",
                          store.ios("savedDays")?.array?.count ?? 0, make: "New day") { newDay = true }
                     tools
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
@@ -370,6 +407,7 @@ struct FoodsView: View {
             .tabRoot(.foods) // tapping Foods again comes back here
             .paperPage()
             .shrinksTabBar()
+            .modifier(FoodSearch.Field(text: $query, prompt: "Search your foods"))
             .navigationTitle("Foods")
             .navigationDestination(for: FoodsRoute.self) { r in
                 switch r {
@@ -391,6 +429,10 @@ struct FoodsView: View {
             .sheet(item: $imported) { RecipeEditor(recipe: $0.recipe) }
             .sheet(isPresented: $newMeal) { MealEditor(meal: nil) }
             .sheet(isPresented: $newDay) { DayEditor(day: nil) }
+            .sheet(item: $openFood) { CustomFoodSheet(food: $0.food) }
+            .sheet(item: $openRecipe) { RecipeEditor(recipe: $0.food) }
+            .sheet(item: $openMeal) { MealEditor(meal: $0.meal) }
+            .sheet(item: $openDay) { DayEditor(day: $0.day) }
             .task { // build-server screenshots: -open planner / repeating / recipe / mine / dups / newfood / newmeal / newday / saveddays
                 SavedDays.moveOld(store)
                 let o = UserDefaults.standard.string(forKey: "open")
@@ -398,6 +440,98 @@ struct FoodsView: View {
                 shotList = o == "recipe" ? .recipes : o == "mine" ? .mine : nil
                 newFood = o == "newfood"; newMeal = o == "newmeal"; newDay = o == "newday"; openDups = o == "dups"; openSaved = o == "saveddays"
             }
+        }
+    }
+
+    /// One thing found by the search: what it is (its icon), its name, a line about it, and its calories.
+    private struct Hit: Identifiable {
+        let id: String; let icon: String; let color: Color; let name: String; let detail: String; let kcal: Double?
+        let open: () -> Void
+    }
+
+    /// Searching from Foods: your foods, recipes, meals and saved days in one go, each under its own name, by name or by
+    /// what's in them.
+    @ViewBuilder private var results: some View {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        let h = hits(q)
+        if h.mine.isEmpty && h.recipes.isEmpty && h.meals.isEmpty && h.days.isEmpty {
+            ContentUnavailableView.search(text: q).padding(.top, 40)
+        }
+        found("My foods", h.mine)
+        found("Recipes", h.recipes)
+        found("Meals", h.meals)
+        found("Saved days", h.days)
+    }
+
+    private func hits(_ q: String) -> (mine: [Hit], recipes: [Hit], meals: [Hit], days: [Hit]) {
+        let list = { (k: String) -> [[String: JSONValue]] in (store.root[k]?.array ?? []).compactMap { $0.object }.filter { x in
+            FoodSearch.has(x["name"]?.string, q) || (x["items"]?.array ?? []).contains { FoodSearch.has($0["name"]?.string, q) } } }
+        let mine = list("myFoods").map { f -> Hit in
+            Hit(id: f["id"]?.string ?? "", icon: FoodType.mine.icon, color: FoodType.mine.color, name: f["name"]?.string ?? "",
+                detail: Fmt.amount(1, f["unit"]?.string ?? "serving"), kcal: f["kcal"]?.number) {
+                openFood = FoodLists.EditFood(id: f["id"]?.string ?? "", food: f)
+            }
+        }
+        let recipes = list("recipes").map { r -> Hit in
+            Hit(id: r["id"]?.string ?? "", icon: FoodType.recipe.icon, color: FoodType.recipe.color, name: r["name"]?.string ?? "",
+                detail: String(localized: "\(Int(r["servings"]?.number ?? 1)) servings"), kcal: nil) {
+                openRecipe = FoodLists.EditFood(id: r["id"]?.string ?? "", food: r)
+            }
+        }
+        let meals = list("meals").map { m -> Hit in
+            let items = (m["items"]?.array ?? []).compactMap { $0.object }
+            return Hit(id: m["id"]?.string ?? "", icon: FoodType.meal.icon, color: FoodType.meal.color, name: m["name"]?.string ?? "",
+                       detail: items.compactMap { $0["name"]?.string }.joined(separator: ", "),
+                       kcal: items.reduce(0) { $0 + ($1["kcal"]?.number ?? 0) }) { openMeal = FoodLists.MealJob(meal: m) }
+        }
+        let days = SavedDays.load(store).filter { d in
+            FoodSearch.has(d.name, q) || d.plan.meals.contains { $0.on && $0.items.contains { FoodSearch.has($0.name, q) } }
+        }.map { d -> Hit in
+            let on = d.plan.meals.filter { $0.on && !$0.items.isEmpty }
+            let foods = on.reduce(0) { $0 + $1.items.count }
+            return Hit(id: d.id, icon: "calendar", color: Brand.amber, name: d.name,
+                       detail: (on.map(\.name) + [String(localized: "\(foods) foods")]).joined(separator: " · "),
+                       kcal: d.plan.total.kcal) { openDay = SavedDaysView.DayJob(day: d) }
+        }
+        return (mine, recipes, meals, days)
+    }
+
+    @ViewBuilder private func found(_ title: LocalizedStringKey, _ hits: [Hit]) -> some View {
+        if !hits.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.brand(.subheadline, .semibold)).foregroundStyle(Brand.ink2)
+                    .padding(.leading, 6)
+                    .accessibilityAddTraits(.isHeader)
+                VStack(spacing: 0) {
+                    ForEach(hits.indices, id: \.self) { i in
+                        let h = hits[i]
+                        Button(action: h.open) {
+                            HStack(spacing: 12) {
+                                Image(systemName: h.icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(h.color)
+                                    .frame(width: 32, height: 32)
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(h.name).font(.brand(.body)).foregroundStyle(Brand.ink).lineLimit(2)
+                                    if !h.detail.isEmpty {
+                                        Text(h.detail).font(.brand(.footnote)).foregroundStyle(Brand.ink2).lineLimit(1)
+                                    }
+                                }
+                                Spacer(minLength: 8)
+                                if let k = h.kcal {
+                                    Text(Fmt.kcal(k)).font(Brand.num(18, .semibold)).monospacedDigit().foregroundStyle(Brand.ink2)
+                                }
+                            }
+                            .padding(.horizontal, 14).padding(.vertical, 11)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("foods-hit")
+                        if i < hits.count - 1 { Divider().overlay(Brand.line).padding(.leading, 58) }
+                    }
+                }
+                .brandCard(padding: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -493,5 +627,28 @@ struct FoodsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .brandCard(padding: 16)
         .contentShape(.rect)
+    }
+}
+
+/// Searching your own lists: every word you type, in any order, any case or accent ("soup lentil" finds "Mum's
+/// lentil soup").
+enum FoodSearch {
+    static func has(_ text: String?, _ q: String) -> Bool {
+        guard let t = text, !t.isEmpty else { return false }
+        let words = q.split(separator: " ")
+        return !words.isEmpty && words.allSatisfy { t.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) != nil }
+    }
+    /// The search box, under the title and always there (the bottom of the screen is the tab bar's).
+    struct Field: ViewModifier {
+        @Binding var text: String
+        var on = true
+        var prompt: LocalizedStringKey? = nil
+        func body(content: Content) -> some View {
+            if on {
+                content.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt.map { Text($0) })
+            } else {
+                content
+            }
+        }
     }
 }
