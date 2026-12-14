@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.2.0",
+          "buildVersion": "436",
+          "date": "2026-12-14T15:38:27Z",
+          "localizedDescription": "Search your foods, and changes reach everywhere you used them.\n\n• Search on the Foods page finds your foods, recipes, meals and saved days in one go, by name or by what's in them. My foods, Recipes, Meals and Saved days each have their own search too.\n• Change one of your foods, a recipe or a meal and Setpoint asks whether to update where it's used, and says how many: today and the days ahead, earlier days, meals, saved days and foods on repeat. Pick which ones, and undo it from the Diary if you change your mind.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.2.0/Setpoint.ipa",
+          "size": 12156532,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.1.1",
           "buildVersion": "433",
           "date": "2026-12-12T21:08:16Z",
