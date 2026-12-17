@@ -113,7 +113,7 @@ final class TickPlanned: UITest {
         if row.exists { row.tap() }
         let plan = el(t, "select-plan")
         if plan.waitForExistence(timeout: 4) { plan.tap() }
-        let again = el(t, "tick-" + id)
+        let again = t.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark Protein bar'")).firstMatch
         check(again.waitForExistence(timeout: 6), "planning it again brings its tick circle back")
         check(again.exists && !again.isSelected, "and the circle is empty, not still ticked")
         shot(t, "tick-2-planned-again")
