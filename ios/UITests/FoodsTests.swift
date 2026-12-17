@@ -75,7 +75,7 @@ final class SavedDaysBuild: UITest {
         let pick = el(a, "pick-food")
         if pick.waitForExistence(timeout: 10) { chooseFood(a, pick) }
         check(el(a, "day-food").waitForExistence(timeout: 6), "the picked food is in the day")
-        let name = a.textFields.firstMatch
+        let name = a.textFields.matching(NSPredicate(format: "identifier != %@", "foods-search")).firstMatch // the day's name, not Foods' search
         if name.waitForExistence(timeout: 3) { name.tap(); name.typeText("Rest day") }
         shot(a, "new-day")
         check(save.isEnabled, "Save is on with a name and a food")

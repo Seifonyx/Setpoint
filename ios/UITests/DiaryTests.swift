@@ -95,12 +95,12 @@ final class TickPlanned: UITest {
         check(tick.exists && tick.isHittable, "the planned protein bar has a tick circle")
         guard tick.exists && tick.isHittable else { shot(t, "tick-missing"); return }
         shot(t, "tick-0-planned")
+        let id = String(tick.identifier.dropFirst("tick-".count)) // read before ticking: then the circle is gone
         tick.tap(); _ = tick.waitForNonExistence(timeout: 3)
         let ticked = !t.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark Protein bar'")).firstMatch.exists
         check(ticked && running, "ticking it off marks it eaten", "app running \(running)")
         shot(t, "tick-1-eaten")
         // planned again (⋯ › Select › Plan): the circle is back and empty, not still ticked
-        let id = String(tick.identifier.dropFirst("tick-".count))
         let more = el(t, "diary-more")
         guard !id.isEmpty, more.exists else { check(false, "the Diary's ⋯ menu is there to plan it again"); return }
         more.tap()
