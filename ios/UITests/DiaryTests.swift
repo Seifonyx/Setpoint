@@ -107,7 +107,10 @@ final class TickPlanned: UITest {
         let select = t.buttons["Select"].firstMatch
         _ = select.waitForExistence(timeout: 8); select.tap()
         let row = el(t, "food-" + id)
-        if row.waitForExistence(timeout: 4) { row.tap() }
+        _ = row.waitForExistence(timeout: 4)
+        // Select starts at the top of the Diary: scroll the protein bar up clear of the bottom bars
+        for _ in 0..<4 where !(row.exists && row.isHittable && row.frame.midY < t.frame.height * 0.65) { t.swipeUp(velocity: .slow) }
+        if row.exists { row.tap() }
         let plan = el(t, "select-plan")
         if plan.waitForExistence(timeout: 4) { plan.tap() }
         let again = el(t, "tick-" + id)
