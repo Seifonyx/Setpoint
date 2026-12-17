@@ -99,6 +99,21 @@ final class TickPlanned: UITest {
         let ticked = !t.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark Protein bar'")).firstMatch.exists
         check(ticked && running, "ticking it off marks it eaten", "app running \(running)")
         shot(t, "tick-1-eaten")
+        // planned again (⋯ › Select › Plan): the circle is back and empty, not still ticked
+        let id = String(tick.identifier.dropFirst("tick-".count))
+        let more = el(t, "diary-more")
+        guard !id.isEmpty, more.exists else { check(false, "the Diary's ⋯ menu is there to plan it again"); return }
+        more.tap()
+        let select = t.buttons["Select"].firstMatch
+        _ = select.waitForExistence(timeout: 8); select.tap()
+        let row = el(t, "food-" + id)
+        if row.waitForExistence(timeout: 4) { row.tap() }
+        let plan = el(t, "select-plan")
+        if plan.waitForExistence(timeout: 4) { plan.tap() }
+        let again = el(t, "tick-" + id)
+        check(again.waitForExistence(timeout: 6), "planning it again brings its tick circle back")
+        check(again.exists && !again.isSelected, "and the circle is empty, not still ticked")
+        shot(t, "tick-2-planned-again")
         t.terminate()
     } }
 }

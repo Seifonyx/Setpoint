@@ -638,17 +638,43 @@ enum FoodSearch {
         let words = q.split(separator: " ")
         return !words.isEmpty && words.allSatisfy { t.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) != nil }
     }
-    /// The search box, under the title and always there (the bottom of the screen is the tab bar's).
+    /// The search box, under the title and always there (the bottom of the screen is the tab bar's). Setpoint's own
+    /// glass capsule, the same as Add food's: the system's search box looked different on every page, vanished for a
+    /// moment on coming back to Foods, and slid the page up and back when you left it.
     struct Field: ViewModifier {
         @Binding var text: String
         var on = true
-        var prompt: LocalizedStringKey? = nil
+        var prompt: LocalizedStringKey = "Search"
+        @FocusState private var focused: Bool
         func body(content: Content) -> some View {
             if on {
-                content.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt.map { Text($0) })
+                content
+                    .safeAreaInset(edge: .top, spacing: 0) { bar }
+                    .scrollDismissesKeyboard(.immediately)
             } else {
                 content
             }
+        }
+        private var bar: some View {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(Brand.ink2)
+                TextField(prompt, text: $text)
+                    .font(.brand(.body)).submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
+                    .focused($focused)
+                    .accessibilityIdentifier("foods-search")
+                if !text.isEmpty {
+                    Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.ink2).frame(width: 30, height: 40) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Clear"))
+                        .accessibilityIdentifier("foods-search-clear")
+                }
+            }
+            .padding(.leading, 14).padding(.trailing, 8)
+            .frame(height: 44)
+            .contentShape(.capsule)
+            .onTapGesture { focused = true }
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
         }
     }
 }

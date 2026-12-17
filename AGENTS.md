@@ -196,8 +196,9 @@ today hold planned food only. Planned food counts toward a day only on days stil
   has its own Save day (bottom bar). A saved day
   is a `DayPlanResult` in `ios.savedDays`; the engine's `dayFromItems` / `dayAsPlan` turn foods into one.
 - Search in Foods (`FoodSearch` in `FoodsView.swift`): the Foods page searches all four lists at once (results open their
-  editor), and each list has its own. The box sits under the title (`.navigationBarDrawer`), never at the bottom where
-  the tab bar is.
+  editor), and each list has its own. The box is Setpoint's own glass capsule (`FoodSearch.Field`, like Add food's),
+  pinned under the title with `safeAreaInset(edge: .top)`, never at the bottom where the tab bar is. Not `.searchable`:
+  the system's box looked different on each page, vanished for a moment on going back, and slid the page on leaving it.
 - Update where it's used (`Features/UpdateUses.swift`): saving a change to your food, a recipe or a meal (not a new
   one) runs `Uses.find`, which finds every copy still holding the old numbers and redoes it: diary foods (split into
   today and days ahead / earlier days), meals' foods, repeats' foods and saved days (made again with `dayFromItems`).

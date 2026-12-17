@@ -317,6 +317,7 @@ struct MealFoodRow: View {
                 .buttonStyle(.plain)
                 .sensoryFeedback(.success, trigger: ticked) { _, now in now }
                 .accessibilityLabel(Text("Mark \(food.displayName) as eaten"))
+                .accessibilityAddTraits(ticked ? .isSelected : [])
                 .accessibilityIdentifier("tick-\(food.id)")
             }
             Button { open = food } label: { FoodRow(food: food, day: day, kind: kind) }
@@ -324,6 +325,8 @@ struct MealFoodRow: View {
             }
         }
             .accessibilityIdentifier("food-\(food.id)")
+            // planned again (Plan, Select › Plan, undo): the circle starts empty, not still ticked from before
+            .onChange(of: tickable) { _, now in if now { ticked = false } }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { actions.frames["food-" + food.id] = $0 }
             .swipeActions(edge: .trailing) {
                 if !selecting {

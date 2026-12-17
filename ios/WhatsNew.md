@@ -8,6 +8,11 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.2.1
+Smoother search in Foods, and a tick fix.
+- The search box in Foods and in each of its lists is the same glass bar everywhere, stays put when you go back, and no longer makes the page jump when you leave it.
+- A planned food you had ticked and then planned again showed as ticked until you reopened the app. Its circle is empty again now.
+
 ## 1.2.0
 Search your foods, and changes reach everywhere you used them.
 

@@ -283,7 +283,7 @@ final class FormKeypad: UITest {
 final class FoodsSearch: UITest {
     @MainActor func test() { checks {
         let a = launch(["-tab", "foods"])
-        let field = a.searchFields.firstMatch
+        let field = el(a, "foods-search")
         check(field.waitForExistence(timeout: 15), "Foods has a search box")
         guard field.exists else { return }
         field.tap(); field.typeText("lentil")
@@ -295,17 +295,26 @@ final class FoodsSearch: UITest {
         check(hits.matching(NSPredicate(format: "label CONTAINS[c] 'Usual breakfast'")).firstMatch.waitForExistence(timeout: 6),
               "searching \"banana\" finds the meal with a banana in it")
         shot(a, "foods-search")
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6))
+        el(a, "foods-search-clear").tap()
         let mine = a.staticTexts["My foods"].firstMatch
         check(mine.waitForExistence(timeout: 6), "clearing the search brings the cards back")
         mine.tap()
-        let listField = a.searchFields.firstMatch
-        check(listField.waitForExistence(timeout: 6), "My foods has its own search box")
-        guard listField.exists else { return }
+        let title = a.navigationBars.staticTexts["My foods"].firstMatch
+        let listField = el(a, "foods-search")
+        check(title.waitForExistence(timeout: 6) && listField.waitForExistence(timeout: 6), "My foods has the same search box")
+        guard listField.exists, title.exists else { return }
+        let before = title.frame
         listField.tap(); listField.typeText("shake")
+        // the page stays put: the title doesn't slide away while you search, or come back with a jump after
+        check(title.exists && abs(title.frame.minY - before.minY) < 2, "searching leaves the title where it was",
+              "title \(before.minY) then \(title.exists ? title.frame.minY : -1)")
         check(a.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Protein shake'")).firstMatch.waitForExistence(timeout: 6),
               "searching My foods for \"shake\" keeps the protein shake")
         check(!a.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'lentil'")).firstMatch.exists, "and hides the lentil soup")
+        shot(a, "foods-list-search")
+        // back on Foods its own search box is there at once
+        a.navigationBars.buttons.firstMatch.tap()
+        check(el(a, "foods-search").exists, "coming back to Foods, its search box is there straight away")
         a.terminate()
     } }
 }

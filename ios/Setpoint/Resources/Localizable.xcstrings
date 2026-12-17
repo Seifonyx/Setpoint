@@ -8317,6 +8317,16 @@
         }
       }
     },
+    "Search": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوّر"
+          }
+        }
+      }
+    },
     "Search all foods": {
       "localizations": {
         "ar": {
