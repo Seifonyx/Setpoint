@@ -26,11 +26,11 @@
       "versions": [
         {
           "version": "1.2.1",
-          "buildVersion": "439",
-          "date": "2026-12-17T10:51:00Z",
+          "buildVersion": "443",
+          "date": "2026-12-17T13:09:14Z",
           "localizedDescription": "Smoother search in Foods, and a tick fix.\n\n• The search box in Foods and in each of its lists is the same glass bar everywhere, stays put when you go back, and no longer makes the page jump when you leave it.\n• A planned food you had ticked and then planned again showed as ticked until you reopened the app. Its circle is empty again now.",
           "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.2.1/Setpoint.ipa",
-          "size": 12167600,
+          "size": 12167575,
           "minOSVersion": "26.0"
         },
         {
