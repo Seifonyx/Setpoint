@@ -126,7 +126,7 @@ enum Uses {
             guard done.contains(where: { $0.changed }),
                   let p = await eng.dayFromItems(done.map { $0.item }, date: today, target: store.plans[today] ?? store.plan(today)),
                   let data = try? JSONEncoder().encode(SavedDay(id: d.id, name: d.name, created: d.created, plan: p, u: Store.nowMs)),
-                  let v = try? JSONDecoder().decode(JSONValue.self, from: data),
+                  let v = JSONValue.parse(data),
                   let i = list.firstIndex(where: { $0["id"]?.string == d.id }) else { continue }
             list[i] = v
             plan.dayNames.append(d.name)

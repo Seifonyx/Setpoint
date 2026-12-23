@@ -65,6 +65,7 @@ struct ImportRecipeSheet: View {
             }
             .task { if pasting && !pasted.isEmpty && rows.isEmpty { await match(pasted.components(separatedBy: .newlines), title: "Pancakes", serves: 4) } }
         }
+        .keepsChanges(!rows.isEmpty, canSave: false) // the matches aren't kept until Continue
     }
     private struct Swap: Identifiable, Hashable { let index: Int; var id: Int { index } }
     private struct Browse: Identifiable { let url: URL; var id: String { url.absoluteString } }

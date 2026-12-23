@@ -11,10 +11,17 @@ struct RecipeEditor: View {
     @State private var cooked = ""
     @State private var items: [[String: JSONValue]] = []
     @State private var kinds: [String: String] = [:]
+    @State private var original: [AnyHashable]?     // as it opened: a swipe down asks first once this has changed
     @State private var picking = false
     @State private var error: String?
     @State private var uses: UsePlan?                  // after a change: where it's still used with the old numbers
     @State private var busy = false
+
+    /// What you can change (not the calories: those are looked up after it opens).
+    private var fields: [AnyHashable] {
+        let amounts: [[JSONValue]] = items.map { [$0["ref"] ?? .null, $0["qty"] ?? .null, $0["unit"] ?? .null] }
+        return [name, servings, cooked, amounts]
+    }
 
     var body: some View {
         NavigationStack {
@@ -56,15 +63,19 @@ struct RecipeEditor: View {
                 AddFoodSheet(meal: "lunch", day: Day.today, pick: { items.append($0) }, title: "Add ingredient", withMeals: false)
             }
             .task {
-                guard let r = recipe else { return }
+                guard original == nil else { return } // once: coming back from Add food keeps the ingredient you added
+                guard let r = recipe else { original = fields; return }
+                if r["id"]?.string == nil { original = fields } // just imported, not saved anywhere yet: that's a change
                 name = r["name"]?.string ?? ""; servings = Int(r["servings"]?.number ?? 1)
                 cooked = r["cookedG"]?.number.map { String(Int($0)) } ?? ""
                 items = (r["items"]?.array ?? []).compactMap { $0.object }
+                if original == nil { original = fields }
             }
             // Each ingredient's calories and icon (recipes only store the amounts); again once the food list has
             // loaded, so opening a recipe straight after launch never shows 0 kcal.
             .task(id: "\(store.foodsReady)|\(items.count)") { await fillIn() }
         }
+        .keepsChanges(original != nil && fields != original, canSave: !busy && !items.isEmpty && !name.trimmingCharacters(in: .whitespaces).isEmpty, save: save)
     }
 
     private func fillIn() async {
@@ -98,6 +109,7 @@ struct RecipeEditor: View {
         let old = all.first { $0["id"]?.string == v["id"]?.string }
         if let i = all.firstIndex(where: { $0["id"]?.string == v["id"]?.string }) { all[i] = v } else { all.append(v) }
         store.setRoot("recipes", .array(all.map { .object($0) }))
+        original = fields
         // changed, not new: offer to carry it to where it's used
         guard let old, let id = v["id"]?.string else { dismiss(); return }
         busy = true

@@ -9,6 +9,7 @@ struct MealEditor: View {
     let meal: [String: JSONValue]?
     @State private var name = ""
     @State private var items: [[String: JSONValue]] = []
+    @State private var original: [AnyHashable]?     // as it opened: a swipe down asks first once this has changed
     @State private var picking = false
     @State private var editing: Part?
     @State private var confirmDelete = false
@@ -16,6 +17,8 @@ struct MealEditor: View {
     @State private var busy = false
     struct Part: Identifiable { let id = UUID(); let index: Int; let item: [String: JSONValue] }
 
+    private var fields: [AnyHashable] { [name, items] }
+    private var canSave: Bool { !busy && !name.trimmingCharacters(in: .whitespaces).isEmpty && !items.isEmpty }
     private var total: Totals {
         items.reduce(into: Totals()) { t, x in t.kcal += x["kcal"]?.number ?? 0; t.protein += x["protein"]?.number ?? 0; t.carbs += x["carbs"]?.number ?? 0; t.fat += x["fat"]?.number ?? 0 }
     }
@@ -57,7 +60,7 @@ struct MealEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty || items.isEmpty).buttonStyle(.glassProminent).tint(Brand.green)
+                    Button("Save", action: save).disabled(!canSave).buttonStyle(.glassProminent).tint(Brand.green)
                 }
             }
             .sheet(item: $uses, onDismiss: { dismiss() }) { UpdateUsesSheet(plan: $0) }
@@ -74,11 +77,12 @@ struct MealEditor: View {
                 Button("Delete", role: .destructive) { remove(); dismiss() }
             }
             .onAppear {
-                guard let m = meal, items.isEmpty else { return }
-                name = m["name"]?.string ?? ""
-                items = (m["items"]?.array ?? []).compactMap { $0.object }
+                guard original == nil else { return } // once: coming back from Add food keeps what you changed
+                if let m = meal { name = m["name"]?.string ?? ""; items = (m["items"]?.array ?? []).compactMap { $0.object } }
+                original = fields
             }
         }
+        .keepsChanges(original != nil && fields != original, canSave: canSave, save: save)
     }
 
     private func stat(_ l: LocalizedStringKey, _ v: String) -> some View {
@@ -95,6 +99,7 @@ struct MealEditor: View {
         let old = all.first { $0["id"]?.string == id }
         if let i = all.firstIndex(where: { $0["id"]?.string == id }) { all[i] = rec } else { all.append(rec) }
         store.setRoot("meals", .array(all.map { .object($0) }))
+        original = fields
         // changed, not new: offer to carry it to where it's used (the diary, saved days, repeats)
         guard let old else { dismiss(); return }
         busy = true

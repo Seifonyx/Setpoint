@@ -24,6 +24,7 @@ struct AddFoodSheet: View {
     @State private var tab = Tab(rawValue: UserDefaults.standard.string(forKey: "addtab") ?? "") ?? .all // -addtab: build-server screenshots
     @State private var hits: [FoodHit] = []
     @State private var online: [FoodHit] = []   // Open Food Facts, when the built-in list has little
+    @State private var onlineFor: String?       // the words Open Food Facts was last asked for
     @State private var recents: [FoodHit] = []
     @State private var frequent: [FoodHit] = []
     @State private var mealRecents: [FoodHit] = []   // the same, at this meal only (the All tab's "This meal")
@@ -73,6 +74,8 @@ struct AddFoodSheet: View {
             NavigationStack(path: $path) {
                 page.navigationDestination(for: String.self) { id in amount(id) }
             }
+            // foods picked with "select several" and not added yet
+            .keepsChanges(!selected.isEmpty) { addSelected(close: true) }
         }
     }
 
@@ -174,15 +177,27 @@ struct AddFoodSheet: View {
             .alert(scanMessage ?? "", isPresented: Binding(get: { scanMessage != nil }, set: { if !$0 { scanMessage = nil } })) { Button("OK", role: .cancel) {} }
             .task(id: "\(meal)|\(store.version)|\(store.foodsReady)|\(favSort)|\(favVerified)|\(mineSort)") { await loadLists() }
             .task(id: "\(query)|\(meal)|\(store.foodsReady)|\(sort)|\(verifiedOnly)|\(tab)|\(favSort)|\(favVerified)|\(mineSort)|\(store.version)") {
-                guard !query.isEmpty else { hits = []; online = []; return }
-                try? await Task.sleep(for: .milliseconds(150)) // wait for typing to pause
-                // search stays inside the tab you're on: All searches everything, Favorites and My foods only themselves
-                switch tab {
-                case .all: hits = await store.engineRef.search(query, meal: meal, sort: sort, verifiedOnly: verifiedOnly)
-                case .favorites: hits = await store.engineRef.searchIn(query, meal: meal, kind: "favorites", sort: favSort, verifiedOnly: favVerified)
-                case .mine: hits = await store.engineRef.searchIn(query, meal: meal, kind: "mine", sort: mineSort, verifiedOnly: false)
+                guard !query.isEmpty else {
+                    if !hits.isEmpty { hits = [] }
+                    if !online.isEmpty { online = [] }
+                    onlineFor = nil
+                    return
                 }
+                try? await Task.sleep(for: .milliseconds(150)) // wait for typing to pause
+                guard !Task.isCancelled else { return } // another letter came: that search answers instead
+                // search stays inside the tab you're on: All searches everything, Favorites and My foods only themselves
+                let found = switch tab {
+                case .all: await store.engineRef.search(query, meal: meal, sort: sort, verifiedOnly: verifiedOnly)
+                case .favorites: await store.engineRef.searchIn(query, meal: meal, kind: "favorites", sort: favSort, verifiedOnly: favVerified)
+                case .mine: await store.engineRef.searchIn(query, meal: meal, kind: "mine", sort: mineSort, verifiedOnly: false)
+                }
+                guard !Task.isCancelled else { return }
+                if found != hits { hits = found }
+                // online only for new words (or another tab): adding a food searched the internet for the same ones again
+                let words = "\(tab.rawValue)|\(query)"
+                guard words != onlineFor else { return }
                 await searchOnline()
+                if !Task.isCancelled { onlineFor = words }
             }
             .onAppear { if startIDs.isEmpty { startIDs = Set(store.items(day).map(\.id)) } }
     }
@@ -555,13 +570,19 @@ struct AddFoodSheet: View {
 
     private func loadLists() async {
         let e = store.engineRef
-        recents = await e.list("recents", meal: meal)
-        frequent = await e.list("frequent", meal: meal)
-        mealRecents = await e.mealList(meal, sort: "recent")
-        mealFrequent = await e.mealList(meal, sort: "frequent")
-        favorites = await e.list("favorites", meal: meal, sort: favSort, verifiedOnly: favVerified)
-        meals = await e.savedMeals()
-        allMine = await e.mineAll(meal: meal, sort: mineSort)
+        let rec = await e.list("recents", meal: meal), freq = await e.list("frequent", meal: meal)
+        let mRec = await e.mealList(meal, sort: "recent"), mFreq = await e.mealList(meal, sort: "frequent")
+        let fav = await e.list("favorites", meal: meal, sort: favSort, verifiedOnly: favVerified)
+        let saved = await e.savedMeals(), mine = await e.mineAll(meal: meal, sort: mineSort)
+        guard !Task.isCancelled else { return }
+        // all together, and only the lists that changed: one by one, each redrew the page (seven times per food added)
+        if rec != recents { recents = rec }
+        if freq != frequent { frequent = freq }
+        if mRec != mealRecents { mealRecents = mRec }
+        if mFreq != mealFrequent { mealFrequent = mFreq }
+        if fav != favorites { favorites = fav }
+        if saved != meals { meals = saved }
+        if mine != allMine { allMine = mine }
     }
     private func toggle(_ h: FoodHit) {
         if selected[h.id] != nil { selected[h.id] = nil } else { selected[h.id] = h }
@@ -574,7 +595,7 @@ struct AddFoodSheet: View {
             take([item], label: String(localized: "Added \(h.name)"))
         }
     }
-    private func addSelected(planned: Bool = false) {
+    private func addSelected(planned: Bool = false, close: Bool = false) {
         let list = Array(selected.values)
         Task {
             var items: [[String: JSONValue]] = []
@@ -589,6 +610,7 @@ struct AddFoodSheet: View {
             }
             if pick != nil { take(items, label: "") } else { withAnimation { store.add(items, to: day, planned: planned) } }
             selected = [:]; selecting = false
+            if close { dismiss() }
         }
     }
     private func toggleFav(_ h: FoodHit) {
@@ -723,7 +745,7 @@ struct IngredientRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            FoodIcon(kind: found ?? kind, size: 32, name: name)
+            FoodIcon(kind: found ?? ref.flatMap { Self.known[$0] } ?? kind, size: 32, name: name)
             VStack(alignment: .leading, spacing: 2) {
                 // the whole name, up to two lines; only the amount is grey
                 Text(Self.clean(name)).font(.brand(.body)).foregroundStyle(Brand.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
@@ -737,10 +759,14 @@ struct IngredientRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityValue((found ?? kind) == "meal" ? Text("Meal") : Text(verbatim: ""))
         .task(id: "\(ref ?? "")|\(store.foodsReady)") {
-            guard let ref, store.foodsReady else { return }
-            found = await store.engineRef.kinds(of: [ref])[ref]
+            guard let ref, store.foodsReady, Self.known[ref] == nil else { return }
+            let k = await store.engineRef.kinds(of: [ref])[ref]
+            found = k
+            if ref.hasPrefix("u") { Self.known[ref] = k } // the food list's own foods keep their kind; yours may change
         }
     }
+    /// Kinds looked up before, so a row scrolled back into view (or in the next list) has its icon at once.
+    @MainActor private static var known: [String: String] = [:]
 
     /// Words that only file a food under a heading ("Beverages, water, tap"): skipped so the food itself leads.
     private static let filing: Set<String> = ["Beverages", "Spices", "Snacks", "Fast foods", "Restaurant", "Babyfood", "Soup", "Sauce"]

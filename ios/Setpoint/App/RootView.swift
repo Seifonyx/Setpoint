@@ -85,10 +85,10 @@ struct RootView: View {
         // SwiftUI's own tabs, with the system's bar hidden on each (TabPage); Setpoint's own bar is drawn over them
         // (App/BrandTabBar.swift) and shrinks while you scroll a page down
         TabView(selection: $tab) {
-            Tab("Diary", systemImage: "book.pages", value: AppTab.diary) { DiaryView(importing: $importing).id(tabs.id(.diary)).modifier(TabPage()) }
-            Tab("Progress", systemImage: "chart.bar", value: AppTab.progress) { ProgressScreen().id(tabs.id(.progress)).modifier(TabPage()) }
-            Tab("Foods", systemImage: "fork.knife.circle", value: AppTab.foods) { FoodsView().id(tabs.id(.foods)).modifier(TabPage()) }
-            Tab("You", systemImage: "person.crop.circle", value: AppTab.you) { YouView(importing: $importing).id(tabs.id(.you)).modifier(TabPage()) }
+            Tab("Diary", systemImage: "book.pages", value: AppTab.diary) { DiaryView(importing: $importing).id(tabs.id(.diary)).modifier(TabPage(tab: .diary)) }
+            Tab("Progress", systemImage: "chart.bar", value: AppTab.progress) { ProgressScreen().id(tabs.id(.progress)).modifier(TabPage(tab: .progress)) }
+            Tab("Foods", systemImage: "fork.knife.circle", value: AppTab.foods) { FoodsView().id(tabs.id(.foods)).modifier(TabPage(tab: .foods)) }
+            Tab("You", systemImage: "person.crop.circle", value: AppTab.you) { YouView(importing: $importing).id(tabs.id(.you)).modifier(TabPage(tab: .you)) }
         }
         .overlay { TabBarHost(tab: tab, badge: weekReady, select: select) }
         .onChange(of: tab) { tabBar.set(false, byScroll: false) }

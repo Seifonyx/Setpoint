@@ -33,7 +33,10 @@ struct NutrientsView: View {
         .brandList()
         .navigationTitle("Vitamins & minerals")
         .navigationSubtitle(Day.date(day).formatted(.dateTime.weekday(.wide).month(.wide).day()))
-        .task(id: "\(day)|\(store.version)|\(store.foodsReady)") { data = await store.engineRef.nutrients(day) }
+        .taskWhenShown(id: "\(day)|\(store.version)|\(store.foodsReady)") {
+            let d = await store.engineRef.nutrients(day)
+            if d != data { data = d }
+        }
     }
 
     private func amount(_ v: Double, _ unit: String) -> String {

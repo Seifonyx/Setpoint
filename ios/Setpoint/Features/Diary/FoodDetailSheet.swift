@@ -17,6 +17,8 @@ struct FoodDetailSheet: View {
     @State private var qtyText = ""
     @FocusState private var amountFocused
     @State private var unit = ""
+    @State private var opened: [String]?       // the amount and unit it opened with
+    @State private var handed = false          // a saved day has been given a change from here
     @State private var factor = 1.0            // for quick adds and meals: how many of the logged amount
     @State private var live: Totals?
     @State private var parts: [MealPart] = []   // a meal's foods, as edited
@@ -56,12 +58,19 @@ struct FoodDetailSheet: View {
     var body: some View {
         if onSave == nil {
             NavigationStack { page }
+                .keepsChanges(changed, canSave: canSave, save: save)
                 .presentationDetents([.large])
                 .sensoryFeedback(.selection, trigger: qtyText)
         } else {
             page.sensoryFeedback(.selection, trigger: qtyText) // opened inside a saved day's screen, with its back button
         }
     }
+
+    /// Something you changed here isn't saved yet.
+    private var changed: Bool {
+        partsEdited || recipeEdited || resetRecipe || factor != 1 || (byFood && opened != nil && opened != [qtyText, unit])
+    }
+    private var canSave: Bool { !(isMeal && parts.isEmpty) && !(byFood && qty == nil) }
 
     private var page: some View {
             List {
@@ -91,7 +100,7 @@ struct FoodDetailSheet: View {
                     } label: { Image(systemName: "ellipsis") }
                 } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).disabled(isMeal && parts.isEmpty).buttonStyle(.glassProminent).tint(Brand.green)
+                    Button("Save", action: save).disabled(!canSave).buttonStyle(.glassProminent).tint(Brand.green)
                 }
             }
             .sheet(item: $editingPart) { job in
@@ -379,6 +388,7 @@ struct FoodDetailSheet: View {
             qtyText = (food.qty ?? i.def.qty).formatted(.number.precision(.fractionLength(0...3)).grouping(.never).locale(Locale(identifier: "en_US_POSIX")))
             unit = food.unit ?? i.def.unit
         }
+        opened = [qtyText, unit]
     }
     private func loadRecipe(saved: Bool) async {
         var raw = food.raw
@@ -396,11 +406,11 @@ struct FoodDetailSheet: View {
     }
     private func recalc() async {
         let r = await edited()
-        let list = await store.engineRef.itemNutrientRows(r)
-        let k = byFood ? 1 : factor
-        rows = list.map { NutrientRow(key: $0.key, label: $0.label, unit: $0.unit, v: $0.v * k, goal: $0.goal, hi: $0.hi) }
+        // inside a saved day: each change goes back to the day as you make it, so going back (or swiping the day down)
+        // never loses it. The day has its own Save.
+        if let onSave, canSave, changed || handed { handed = true; onSave(finished(r)) }
+        guard !Task.isCancelled else { return }
         if isRecipe && (recipeEdited || resetRecipe) {
-            let r = await edited()
             live = Totals(kcal: r["kcal"]?.number ?? 0, protein: r["protein"]?.number ?? 0, carbs: r["carbs"]?.number ?? 0, fat: r["fat"]?.number ?? 0)
         } else if byFood, let q = qty, let m = await store.engineRef.macros(food.ref!, qty: q, unit: unit) {
             live = Totals(kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat)
@@ -409,6 +419,13 @@ struct FoodDetailSheet: View {
         } else if !byFood {
             live = Totals(kcal: food.kcal * factor, protein: food.protein * factor, carbs: food.carbs * factor, fat: food.fat * factor)
         }
+        // the calories above follow every key you press; the long list of nutrients once you stop for a moment
+        if !rows.isEmpty { try? await Task.sleep(for: .milliseconds(180)) }
+        guard !Task.isCancelled else { return }
+        let list = await store.engineRef.itemNutrientRows(r)
+        guard !Task.isCancelled else { return }
+        let k = byFood ? 1 : factor
+        rows = list.map { NutrientRow(key: $0.key, label: $0.label, unit: $0.unit, v: $0.v * k, goal: $0.goal, hi: $0.hi) }
     }
 
     /// A meal's foods at the amount being saved (rounded the way they're stored).
@@ -425,20 +442,23 @@ struct FoodDetailSheet: View {
         items.reduce(into: Totals()) { t, x in t.kcal += x["kcal"]?.number ?? 0; t.protein += x["protein"]?.number ?? 0; t.carbs += x["carbs"]?.number ?? 0; t.fat += x["fat"]?.number ?? 0 }
     }
 
+    /// The food as it's saved: a meal's foods (or a quick add's calories) at the amount chosen.
+    private func finished(_ item: [String: JSONValue]) -> [String: JSONValue] {
+        var raw = item
+        guard isMeal || !byFood, factor != 1 || partsEdited else { return raw }
+        // a meal's total is always the sum of its foods as saved, so the two can't disagree
+        let s: Totals
+        if isMeal { let mi = scaledParts; raw["mi"] = .array(mi.map { .object($0) }); raw["adj"] = .bool(true); s = Self.sum(mi) } // adjusted for this day, like the web app
+        else { s = Totals(kcal: food.kcal * factor, protein: food.protein * factor, carbs: food.carbs * factor, fat: food.fat * factor) }
+        raw["kcal"] = .number(min(10000, s.kcal.rounded())); raw["protein"] = .number(s.protein.rounded())
+        raw["carbs"] = .number(s.carbs.rounded()); raw["fat"] = .number(s.fat.rounded())
+        return raw
+    }
+
     private func save() {
         Task {
-            var raw = await edited()
-            if isMeal || !byFood {
-                if factor != 1 || partsEdited {
-                    // a meal's total is always the sum of its foods as saved, so the two can't disagree
-                    let s: Totals
-                    if isMeal { let mi = scaledParts; raw["mi"] = .array(mi.map { .object($0) }); raw["adj"] = .bool(true); s = Self.sum(mi) } // adjusted for this day, like the web app
-                    else { s = Totals(kcal: food.kcal * factor, protein: food.protein * factor, carbs: food.carbs * factor, fat: food.fat * factor) }
-                    raw["kcal"] = .number(min(10000, s.kcal.rounded())); raw["protein"] = .number(s.protein.rounded())
-                    raw["carbs"] = .number(s.carbs.rounded()); raw["fat"] = .number(s.fat.rounded())
-                }
-            }
-            if raw != food.raw {
+            let raw = finished(await edited())
+            if raw != food.raw || onSave != nil { // (a saved day may already have an earlier change from here)
                 if let onSave { onSave(raw) } else { store.replace(food, with: raw, on: day) }
             }
             dismiss()
@@ -484,6 +504,7 @@ struct PartAmountSheet: View {
     @State private var qtyText = ""
     @State private var unit = ""
     @State private var kcal: Double?
+    @State private var opened: [String]?       // the amount and unit it opened with
     @FocusState private var amountFocused
 
     private var qty: Double? { Double(qtyText.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "٫", with: ".")).flatMap { $0 > 0 ? $0 : nil } }
@@ -527,12 +548,14 @@ struct PartAmountSheet: View {
                 } else {
                     unit = info.def.unit; qtyText = fmt(info.def.qty)
                 }
+                opened = [qtyText, unit]
             }
             .task(id: "\(qtyText)|\(unit)") {
                 guard let ref = part["ref"]?.string, let q = qty, !unit.isEmpty else { return }
                 kcal = await store.engineRef.macros(ref, qty: q, unit: unit)?.kcal
             }
         }
+        .keepsChanges(opened != nil && opened != [qtyText, unit], canSave: qty != nil, save: save)
         .presentationDetents([.height(280)])
     }
     private func save() {

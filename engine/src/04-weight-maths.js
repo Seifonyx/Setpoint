@@ -4,6 +4,18 @@
   // Only for reading: nothing in a pass changes your data.
   let pass = null;
   function onePass(fn) { if (pass) return fn(); pass = {}; try { return fn(); } finally { pass = null; } }
+  // The screens ask for many things after one change (the day's plan, its score, its vitamins, your trend). Those
+  // questions (READS in 16-api.js) share one pass until the data or the day changes, so what they have in common is
+  // worked out once, not once per question. Anything else the app calls starts a new one (dropPass).
+  let kept = null;
+  function readPass(fn) {
+    if (pass) return fn();
+    const day = todayISO();
+    if (!kept || kept.ver !== dataVer || kept.day !== day) kept = { ver: dataVer, day: day, pass: {} };
+    pass = kept.pass;
+    try { return fn(); } finally { pass = null; }
+  }
+  function dropPass() { kept = null; }
   function inPass(k, fn) { if (!pass) return fn(); if (!(k in pass)) pass[k] = fn(); return pass[k]; }
   function entries() { return state.entries; }
   function findEntry(date) {

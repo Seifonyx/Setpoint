@@ -41,7 +41,7 @@ enum Brand {
     }
 
     // MARK: Type
-    static var arabic: Bool { Bundle.main.preferredLocalizations.first?.hasPrefix("ar") == true }
+    static let arabic = Bundle.main.preferredLocalizations.first?.hasPrefix("ar") == true // asked by every font, so looked up once
     /// Headlines and big numbers.
     static func display(_ size: CGFloat, _ weight: Font.Weight = .bold, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
         if arabic { return .custom(plex(weight), size: size, relativeTo: style) }
@@ -141,7 +141,7 @@ struct BrandCardStyle: ViewModifier {
     func body(content: Content) -> some View {
         content.padding(padding)
             .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Brand.card)
-                .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.06), radius: 14, y: 5)
+                .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.06), radius: scheme == .dark ? 0 : 14, y: 5) // none to blur in the dark
                 .overlay(CardSheen(cornerRadius: Radius.card)))
     }
 }

@@ -10,12 +10,23 @@ final class PhotoLibrary {
     struct Photo: Identifiable, Hashable { let id: String; var date: String; let added: Double; var pose: String?; let full: String; let thumb: String; var u: Double? = nil; var syncUid: String? = nil }
     private(set) var photos: [Photo] = []
     private var other: [String: JSONValue] = [:]
-    private var loaded = false
+    private var loading: Task<Void, Never>?
+    private var writing: Task<Void, Never>?
 
-    func load() {
-        guard !loaded else { return }
-        loaded = true
-        guard let d = try? Data(contentsOf: Store.photosURL), let v = try? JSONDecoder().decode(JSONValue.self, from: d), var o = v.object else { return }
+    /// Reads the photos (once). The file is all of them as text, tens of MB, so it's read off the main thread: every
+    /// open of the app needs it to sync them.
+    func load() async {
+        if let l = loading { return await l.value }
+        let t = Task {
+            let url = Store.photosURL
+            let whole = await Task.detached(priority: .userInitiated) { (try? Data(contentsOf: url)).flatMap { JSONValue.parse($0)?.object } }.value
+            if !Task.isCancelled, let whole { take(whole) }
+        }
+        loading = t
+        await t.value
+    }
+    private func take(_ whole: [String: JSONValue]) {
+        var o = whole
         let list = o.removeValue(forKey: "bodyPhotos")?.array ?? []
         other = o
         photos = list.compactMap { $0.object }.compactMap { p in
@@ -25,6 +36,7 @@ final class PhotoLibrary {
         sort()
     }
     private func sort() { photos.sort { $0.date != $1.date ? $0.date > $1.date : $0.added > $1.added } }
+    /// Written off the main thread, one after another; a newer save takes the place of one still waiting.
     private func save() {
         var o = other
         o["bodyPhotos"] = .array(photos.map { p in
@@ -33,10 +45,21 @@ final class PhotoLibrary {
             if let s = p.syncUid { o["syncUid"] = .string(s) }
             return .object(o)
         })
-        if let d = try? JSONEncoder().encode(JSONValue.object(o)) { try? d.write(to: Store.photosURL, options: .atomic) }
+        let all = JSONValue.object(o), url = Store.photosURL, before = writing
+        before?.cancel()
+        writing = Task.detached(priority: .userInitiated) {
+            await before?.value
+            guard !Task.isCancelled, let d = all.encoded(), !Task.isCancelled else { return }
+            try? d.write(to: url, options: .atomic)
+        }
     }
-    func add(_ data: Data, date: String, pose: String?) {
-        guard let img = UIImage(data: data), let full = Self.dataURL(img, max: 1600, q: 0.8), let thumb = Self.dataURL(img, max: 400, q: 0.7) else { return }
+    func add(_ data: Data, date: String, pose: String?) async {
+        await load() // never saved over photos that weren't read yet
+        let sizes = await Task.detached(priority: .userInitiated) { () -> (String, String)? in
+            guard let img = UIImage(data: data), let full = Self.dataURL(img, max: 1600, q: 0.8), let thumb = Self.dataURL(img, max: 400, q: 0.7) else { return nil }
+            return (full, thumb)
+        }.value
+        guard let (full, thumb) = sizes else { return }
         photos.append(Photo(id: "p" + Ids.new(), date: date, added: Store.nowMs, pose: pose, full: full, thumb: thumb, u: Store.nowMs))
         sort(); save()
         Task { await Account.shared.photoSync() }
@@ -65,25 +88,59 @@ final class PhotoLibrary {
         photos.append(Photo(id: id, date: date, added: added, pose: pose, full: full, thumb: thumb, u: u, syncUid: uid)); sort(); save()
     }
     /// A copy small enough for one cloud record (under about 900 KB), like the web app's.
-    static func cloudCopy(_ url: String) -> String {
-        guard url.count > 900_000, let img = image(url) else { return url }
-        for (m, q) in [(1280.0, 0.8), (1080.0, 0.72), (900.0, 0.65)] {
-            if let u = dataURL(img, max: m, q: q), u.count <= 900_000 { return u }
-        }
-        return dataURL(img, max: 800, q: 0.6) ?? url
+    static func cloudCopy(_ url: String) async -> String {
+        guard url.utf8.count > 900_000 else { return url }
+        return await Task.detached(priority: .utility) {
+            guard let img = image(url) else { return url }
+            for (m, q) in [(1280.0, 0.8), (1080.0, 0.72), (900.0, 0.65)] {
+                if let u = dataURL(img, max: m, q: q), u.utf8.count <= 900_000 { return u }
+            }
+            return dataURL(img, max: 800, q: 0.6) ?? url
+        }.value
     }
     /// After a backup import replaced photos.json.
-    func reload() { loaded = false; photos = []; load() }
+    func reload() {
+        writing?.cancel(); loading?.cancel()
+        loading = nil; photos = []; other = [:]
+        Self.pictures.removeAllObjects()
+        Task { await load() }
+    }
 
-    static func dataURL(_ img: UIImage, max: CGFloat, q: CGFloat) -> String? {
+    /// Pictures ready to show, by photo: turning one from text into a picture takes a moment, and the grid asked for
+    /// all of them again on every redraw.
+    private static let pictures = NSCache<NSString, UIImage>()
+    static func ready(_ key: String) -> UIImage? { pictures.object(forKey: key as NSString) }
+    static func picture(_ key: String, _ url: String) async -> UIImage? {
+        if let ui = ready(key) { return ui }
+        let ui = await Task.detached(priority: .userInitiated) { image(url).map { $0.preparingForDisplay() ?? $0 } }.value
+        if let ui { pictures.setObject(ui, forKey: key as NSString) }
+        return ui
+    }
+
+    nonisolated static func dataURL(_ img: UIImage, max: CGFloat, q: CGFloat) -> String? {
         let k = min(1, max / Swift.max(img.size.width, img.size.height))
         let size = CGSize(width: (img.size.width * k).rounded(), height: (img.size.height * k).rounded())
         let small = UIGraphicsImageRenderer(size: size).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
         return small.jpegData(compressionQuality: q).map { "data:image/jpeg;base64," + $0.base64EncodedString() }
     }
-    static func image(_ url: String) -> UIImage? {
+    nonisolated static func image(_ url: String) -> UIImage? {
         guard let i = url.range(of: "base64,") else { return nil }
         return Data(base64Encoded: String(url[i.upperBound...])).flatMap(UIImage.init(data:))
+    }
+}
+
+/// A progress photo, made into a picture off the main thread (at once if it's been shown before).
+private struct PhotoPicture<Shown: View>: View {
+    let photo: PhotoLibrary.Photo
+    var full = false
+    @ViewBuilder let shown: (Image) -> Shown
+    @State private var ui: UIImage?
+    private var key: String { photo.id + (full ? "|full" : "|thumb") }
+    var body: some View {
+        Group {
+            if let ui = PhotoLibrary.ready(key) ?? ui { shown(Image(uiImage: ui)) } else { Color.gray.opacity(0.2) }
+        }
+        .task(id: key) { ui = await PhotoLibrary.picture(key, full ? photo.full : photo.thumb) }
     }
 }
 
@@ -103,7 +160,7 @@ struct PhotosSection: View {
                     ForEach(lib.photos) { p in
                         Button { showing = p } label: {
                             ZStack(alignment: .bottomLeading) {
-                                if let ui = PhotoLibrary.image(p.thumb) { Image(uiImage: ui).resizable().scaledToFill() } else { Color.gray.opacity(0.2) }
+                                PhotoPicture(photo: p) { $0.resizable().scaledToFill() }
                                 Text(Day.date(p.date), format: .dateTime.month(.abbreviated).day()).font(.brand(.caption2, .semibold))
                                     .padding(.horizontal, 6).padding(.vertical, 3).background(.ultraThinMaterial, in: Capsule()).padding(4)
                             }
@@ -118,11 +175,11 @@ struct PhotosSection: View {
             Picker("Pose", selection: $pose) { Text("Front").tag("front"); Text("Side").tag("side"); Text("Back").tag("back") }
             PhotosPicker(selection: $picks, maxSelectionCount: 6, matching: .images) { Label("Add photos", systemImage: "photo.badge.plus") }
         } header: { Text("Progress photos") }
-        .task { lib.load() }
+        .task { await lib.load() }
         .onChange(of: picks) { _, items in
             guard !items.isEmpty else { return }
             Task {
-                for it in items { if let d = try? await it.loadTransferable(type: Data.self) { lib.add(d, date: Day.today, pose: pose) } }
+                for it in items { if let d = try? await it.loadTransferable(type: Data.self) { await lib.add(d, date: Day.today, pose: pose) } }
                 picks = []
             }
         }
@@ -137,7 +194,7 @@ private struct PhotoViewer: View {
     @State private var confirm = false
     var body: some View {
         NavigationStack {
-            Group { if let ui = PhotoLibrary.image(photo.full) { Image(uiImage: ui).resizable().scaledToFit() } }
+            PhotoPicture(photo: photo, full: true) { $0.resizable().scaledToFit() }
                 .frame(maxWidth: .infinity, maxHeight: .infinity).background(.black)
                 .brandList()
                 .navigationTitle(Day.date(photo.date).formatted(.dateTime.month(.wide).day().year()))
@@ -175,8 +232,8 @@ private struct CompareView: View {
     }
     private func side(_ sel: Binding<String>) -> some View {
         VStack {
-            if let p = photos.first(where: { $0.id == sel.wrappedValue }), let ui = PhotoLibrary.image(p.full) {
-                Image(uiImage: ui).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: Radius.chip))
+            if let p = photos.first(where: { $0.id == sel.wrappedValue }) {
+                PhotoPicture(photo: p, full: true) { $0.resizable().scaledToFit() }.clipShape(RoundedRectangle(cornerRadius: Radius.chip))
             }
             Picker("Photo", selection: sel) {
                 ForEach(photos) { p in Text(Day.date(p.date), format: .dateTime.month(.abbreviated).day().year()).tag(p.id) }

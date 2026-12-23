@@ -53,6 +53,9 @@ actor Engine {
         return try? JSONDecoder().decode(T.self, from: d)
     }
 
+    /// An answer kept as it is (a food, part of your data), read straight from its text.
+    private func json(_ fn: String, _ args: [Any] = []) -> JSONValue? { call(fn, args).flatMap { JSONValue.parse($0) } }
+
     // MARK: Data
 
     /// Hands the engine your data. Older versions arriving late are ignored.
@@ -62,8 +65,11 @@ actor Engine {
         stateVersion = version
         _ = call("setState", [json])
     }
-    func state() -> String? { call("getState") }
-    func part(_ key: String) -> JSONValue? { decode(JSONValue.self, "part", [key]) }
+    /// The engine's copy of your data, read here (off the main thread: it's all of it).
+    func state() -> [String: JSONValue]? { json("getState")?.object }
+    /// Reads JSON text off the main thread.
+    func read(_ text: String) -> [String: JSONValue]? { JSONValue.parse(text)?.object }
+    func part(_ key: String) -> JSONValue? { json("part", [key]) }
 
     func loadFoods() {
         guard !foodsReady, let u = Bundle.main.url(forResource: "foods", withExtension: "json"), let s = try? String(contentsOf: u, encoding: .utf8) else { return }
@@ -116,10 +122,10 @@ actor Engine {
     func savedMeals() -> [SavedMeal] { decode([SavedMeal].self, "savedMeals") ?? [] }
     func food(_ id: String, meal: String) -> FoodInfo? { decode(FoodInfo.self, "food", [id, meal]) }
     func macros(_ id: String, qty: Double, unit: String) -> Macros? { decode(Macros.self, "macros", [id, qty, unit]) }
-    func item(_ id: String, qty: Double, unit: String, meal: String) -> [String: JSONValue]? { decode(JSONValue.self, "item", [id, qty, unit, meal])?.object }
+    func item(_ id: String, qty: Double, unit: String, meal: String) -> [String: JSONValue]? { json("item", [id, qty, unit, meal])?.object }
     func reamount(_ item: [String: JSONValue], qty: Double, unit: String) -> [String: JSONValue]? {
-        guard let d = try? JSONEncoder().encode(JSONValue.object(item)), let s = String(data: d, encoding: .utf8) else { return nil }
-        return decode(JSONValue.self, "reamount", [s, qty, unit])?.object
+        guard let s = text(item) else { return nil }
+        return json("reamount", [s, qty, unit])?.object
     }
     /// Items that use one of your changed foods or recipes (directly, inside a recipe or inside a logged meal), each
     /// redone with it as it is now, in the same order. names: id → (old name, new name), followed by items still
@@ -127,27 +133,32 @@ actor Engine {
     func refreshItems(_ items: [[String: JSONValue]], ids: [String], names: [String: (String, String)] = [:]) -> [Refreshed] {
         guard !items.isEmpty else { return [] }
         let n = JSONValue.object(names.mapValues { .object(["from": .string($0.0), "to": .string($0.1)]) })
-        let enc = { (v: JSONValue) in (try? JSONEncoder().encode(v)).map { String(decoding: $0, as: UTF8.self) } ?? "null" }
+        let enc = { (v: JSONValue) in v.jsonText ?? "null" }
         return decode([Refreshed].self, "refreshItems", [enc(.array(items.map { .object($0) })), enc(.array(ids.map { .string($0) })), enc(n)]) ?? []
     }
     func amountText(_ qty: Double, _ unit: String) -> String { call("fmtAmt", [qty, unit]) ?? "" }
-    func logMeal(_ id: String, meal: String, factor: Double = 1, separate: Bool = UserDefaults.standard.bool(forKey: "mealsSeparate")) -> [[String: JSONValue]] { (decode(JSONValue.self, "logMeal", [id, meal, factor, separate])?.array ?? []).compactMap { $0.object } }
-    func toggleFavorite(_ id: String) -> JSONValue? { decode(JSONValue.self, "toggleFav", [id]) }
+    func logMeal(_ id: String, meal: String, factor: Double = 1, separate: Bool = UserDefaults.standard.bool(forKey: "mealsSeparate")) -> [[String: JSONValue]] { (json("logMeal", [id, meal, factor, separate])?.array ?? []).compactMap { $0.object } }
+    func toggleFavorite(_ id: String) -> JSONValue? { json("toggleFav", [id]) }
     func barcodeLocal(_ code: String) -> String? { decode(String.self, "barcodeLocal", [code]) }
     func validBarcode(_ code: String) -> Bool { sp.invokeMethod("validBarcode", withArguments: [code])?.toBool() ?? false }
     /// An Open Food Facts answer, read the way the web app reads it. Returns the food's id, or nil if it isn't usable.
     /// Open Food Facts search results, as rows (not saved until one is picked).
     func offSearchRows(_ json: String) -> [FoodHit] { decode([FoodHit].self, "offSearchRows", [json]) ?? [] }
     /// The online product you picked, kept like a scanned one: its id to open.
-    func offPick(_ code: String) -> String? { decode(JSONValue.self, "offPick", [code])?["id"]?.string }
+    func offPick(_ code: String) -> String? { json("offPick", [code])?["id"]?.string }
     func offProduct(_ json: String, code: String) -> String? {
-        guard let r = decode(JSONValue.self, "offProduct", [json, code]) else { return nil }
+        guard let r = self.json("offProduct", [json, code]) else { return nil }
         return r["id"]?.string
     }
 
     // MARK: Plan and maths
 
     func dayPlan(_ day: String) -> DayPlan? { decode(DayPlan.self, "dayPlan", [day]) }
+    /// Several days' targets in one go.
+    func dayPlans(_ days: [String]) -> [String: DayPlan] {
+        guard let t = JSONValue.array(days.map { .string($0) }).jsonText else { return [:] }
+        return decode([String: DayPlan].self, "dayPlans", [t]) ?? [:]
+    }
     func trend(_ day: String) -> Double? { decode(Double.self, "trend", [day]) }
     func overview() -> Overview? { decode(Overview.self, "overview") }
     // Account sync: the web app's merge.
@@ -173,7 +184,7 @@ actor Engine {
     func dayScore(_ day: String) -> DayScore? { decode(DayScore.self, "dayScore", [day]) }
     /// A logged item's vitamins, minerals and fiber against your daily targets.
     func itemNutrientRows(_ item: [String: JSONValue]) -> [NutrientRow] {
-        guard let d = try? JSONEncoder().encode(JSONValue.object(item)), let s = String(data: d, encoding: .utf8) else { return [] }
+        guard let s = text(item) else { return [] }
         return decode([NutrientRow].self, "itemNutrientRows", [s]) ?? []
     }
     func repeatKinds() -> [String: String] { decode([String: String].self, "repeatKinds") ?? [:] }
@@ -183,21 +194,19 @@ actor Engine {
     /// A logged recipe's ingredients (its own copy for this day if adjusted, else the saved recipe).
     func recipeOf(_ item: [String: JSONValue]) -> [String: JSONValue]? {
         guard let t = text(item) else { return nil }
-        return decode(JSONValue.self, "recipeOf", [t])?.object
+        return json("recipeOf", [t])?.object
     }
     /// The logged recipe with its ingredients for this day (nil goes back to the saved recipe).
     func applyRecipe(_ item: [String: JSONValue], _ rc: [String: JSONValue]?) -> [String: JSONValue]? {
         guard let t = text(item) else { return nil }
-        return decode(JSONValue.self, "applyRecipe", [t, rc.flatMap { text($0) } ?? NSNull()])?.object
+        return json("applyRecipe", [t, rc.flatMap { text($0) } ?? NSNull()])?.object
     }
-    private func text(_ o: [String: JSONValue]) -> String? {
-        (try? JSONEncoder().encode(JSONValue.object(o))).map { String(decoding: $0, as: UTF8.self) }
-    }
+    private func text(_ o: [String: JSONValue]) -> String? { JSONValue.object(o).jsonText }
     func progress() -> ProgressData? { decode(ProgressData.self, "progress") }
     func nutrition(days: Int) -> [NutritionDay] { decode([NutritionDay].self, "nutrition", [days]) ?? [] }
     func paceValue(_ dir: String, _ i: Int) -> Double { sp.invokeMethod("paceValue", withArguments: [dir, i])?.toDouble() ?? 0 }
     /// What the web app does on every open: a due weekly adjustment, reaching your goal, today's targets remembered.
-    func tick() -> JSONValue? { decode(JSONValue.self, "tick") }
+    func tick() -> JSONValue? { json("tick") }
     /// Writes today's target from your current plan; true when it changed.
     func recordGoal() -> Bool { call("recordGoal") == "changed" }
     func undoTune() { _ = call("undoTune") }
@@ -344,7 +353,7 @@ final class EncodedData: @unchecked Sendable {
     /// nil if it couldn't be encoded (then nothing is written or handed over).
     var data: Data? {
         lock.lock(); defer { lock.unlock() }
-        if !done { result = try? JSONEncoder().encode(JSONValue.object(value)); done = true }
+        if !done { result = JSONValue.object(value).encoded(); done = true }
         return result
     }
 }
@@ -387,12 +396,23 @@ struct Overview: Decodable, Equatable, Sendable {
     let plan: Plan?
 }
 
-struct ProgressData: Decodable, Sendable {
-    struct Point: Decodable, Sendable, Identifiable { let date: String; let kg: Double; let trend: Double; let x: Bool; let note: String; let kcal: Double?; var id: String { date } }
-    struct Week: Decodable, Sendable, Identifiable { let start: String; let label: String; let n: Int; let avg: Double; let lo: Double; let hi: Double; let kcal: Double?; let delta: Double?; var id: String { start } }
+struct ProgressData: Decodable, Equatable, Sendable {
+    struct Point: Decodable, Equatable, Sendable, Identifiable {
+        let date: String; let kg: Double; let trend: Double; let x: Bool; let note: String; let kcal: Double?; var id: String { date }
+        /// The day as a date and as a number, worked out here once: the chart asks for every point's on each redraw.
+        let at: Date; let n: Int
+        enum CodingKeys: String, CodingKey { case date, kg, trend, x, note, kcal }
+        init(from d: Decoder) throws {
+            let c = try d.container(keyedBy: CodingKeys.self)
+            date = try c.decode(String.self, forKey: .date); kg = try c.decode(Double.self, forKey: .kg); trend = try c.decode(Double.self, forKey: .trend)
+            x = try c.decode(Bool.self, forKey: .x); note = try c.decode(String.self, forKey: .note); kcal = try c.decodeIfPresent(Double.self, forKey: .kcal)
+            at = Day.date(date); n = Day.number(date)
+        }
+    }
+    struct Week: Decodable, Equatable, Sendable, Identifiable { let start: String; let label: String; let n: Int; let avg: Double; let lo: Double; let hi: Double; let kcal: Double?; let delta: Double?; var id: String { start } }
     let points: [Point]
     let weeks: [Week]
-    struct Window: Decodable, Sendable { let from: String; let to: String; let guess: Bool }
+    struct Window: Decodable, Equatable, Sendable { let from: String; let to: String; let guess: Bool }
     let cycle: [Window]?
     let down: Bool?
     let goalKg: Double?
@@ -400,15 +420,25 @@ struct ProgressData: Decodable, Sendable {
     let unit: String
 }
 
-struct NutritionDay: Decodable, Sendable, Identifiable {
+struct NutritionDay: Decodable, Equatable, Sendable, Identifiable {
     let date: String; let kcal: Double; let protein: Double; let carbs: Double; let fat: Double; let target: Double?; let proteinTarget: Double?
     var id: String { date }
+    /// The day as a date, worked out once (as in ProgressData.Point).
+    let at: Date
+    enum CodingKeys: String, CodingKey { case date, kcal, protein, carbs, fat, target, proteinTarget }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        date = try c.decode(String.self, forKey: .date); kcal = try c.decode(Double.self, forKey: .kcal); protein = try c.decode(Double.self, forKey: .protein)
+        carbs = try c.decode(Double.self, forKey: .carbs); fat = try c.decode(Double.self, forKey: .fat)
+        target = try c.decodeIfPresent(Double.self, forKey: .target); proteinTarget = try c.decodeIfPresent(Double.self, forKey: .proteinTarget)
+        at = Day.date(date)
+    }
 }
 
-struct NutrientData: Decodable, Sendable {
-    struct Group: Decodable, Sendable { let key: String; let label: String }
-    struct Row: Decodable, Sendable { let key: String; let label: String; let unit: String; let group: String; let v: Double; let cov: Double; let goal: Double?; let hi: Double? }
-    struct Low: Decodable, Sendable { let key: String; let label: String; let pct: Double }
+struct NutrientData: Decodable, Equatable, Sendable {
+    struct Group: Decodable, Equatable, Sendable { let key: String; let label: String }
+    struct Row: Decodable, Equatable, Sendable { let key: String; let label: String; let unit: String; let group: String; let v: Double; let cov: Double; let goal: Double?; let hi: Double? }
+    struct Low: Decodable, Equatable, Sendable { let key: String; let label: String; let pct: Double }
     let items: Int
     let groups: [Group]
     let rows: [Row]
@@ -426,28 +456,28 @@ struct Achievements: Decodable, Equatable, Sendable {
     let list: [Item]
 }
 
-struct PrayerTimes: Decodable, Sendable {
+struct PrayerTimes: Decodable, Equatable, Sendable {
     let fajr: Double; let maghrib: Double; let fajrNext: Double
 }
-struct City: Decodable, Sendable, Hashable { let name: String; let lat: Double; let lon: Double; let fa: Double }
+struct City: Decodable, Equatable, Sendable, Hashable { let name: String; let lat: Double; let lon: Double; let fa: Double }
 
-struct Insights: Decodable, Sendable {
-    struct Item: Decodable, Sendable { let t: String; let d: Double; let s: String; let note: String }
+struct Insights: Decodable, Equatable, Sendable {
+    struct Item: Decodable, Equatable, Sendable { let t: String; let d: Double; let s: String; let note: String }
     let n: Int
     let items: [Item]
 }
 
-struct DayScore: Decodable, Sendable, Equatable {
-    struct Part: Decodable, Sendable, Equatable { let label: String; let pts: Double; let max: Double; let note: String }
+struct DayScore: Decodable, Equatable, Sendable {
+    struct Part: Decodable, Equatable, Sendable { let label: String; let pts: Double; let max: Double; let note: String }
     let score: Int; let grade: String; let parts: [Part]
 }
 
-struct ExpPoint: Decodable, Sendable, Identifiable {
+struct ExpPoint: Decodable, Equatable, Sendable, Identifiable {
     let date: String; let tdee: Double?; let intake: Double?; let target: Double?; let trend: Double?
     var id: String { date }
 }
-struct NutrientSources: Decodable, Sendable {
-    struct Item: Decodable, Sendable { let name: String; let v: Double; let times: Int }
+struct NutrientSources: Decodable, Equatable, Sendable {
+    struct Item: Decodable, Equatable, Sendable { let name: String; let v: Double; let times: Int }
     let unit: String; let label: String; let list: [Item]
 }
 
@@ -474,15 +504,15 @@ struct DayPlanResult: Codable, Sendable, Equatable {
     let met: Int
 }
 
-struct NutrientRow: Decodable, Sendable, Identifiable, Equatable {
+struct NutrientRow: Decodable, Equatable, Sendable, Identifiable {
     let key: String; let label: String; let unit: String; let v: Double; let goal: Double?; let hi: Double?
     var id: String { key }
 }
 
-struct HighIn: Decodable, Sendable { let label: String; let unit: String; let rows: [HighInRow] }
+struct HighIn: Decodable, Equatable, Sendable { let label: String; let unit: String; let rows: [HighInRow] }
 
 /// A food rich in a nutrient: how much one serving (or 100 kcal) has, and what share of your target that is.
-struct HighInRow: Decodable, Sendable, Identifiable {
+struct HighInRow: Decodable, Equatable, Sendable, Identifiable {
     let hit: FoodHit
     let v: Double
     let sub: String
@@ -491,14 +521,14 @@ struct HighInRow: Decodable, Sendable, Identifiable {
 }
 
 /// A recipe as a web page describes it (schema.org Recipe).
-struct PageRecipe: Decodable, Sendable {
+struct PageRecipe: Decodable, Equatable, Sendable {
     let name: String
     let servings: Int?
     let lines: [String]
 }
 
 /// One ingredient line, matched: the food, the amount and its calories, or not found / nothing to count.
-struct ImportedLine: Decodable, Sendable, Identifiable {
+struct ImportedLine: Decodable, Equatable, Sendable, Identifiable {
     let id = UUID()
     let line: String
     let ok: Bool

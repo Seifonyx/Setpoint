@@ -9,8 +9,10 @@ struct WeightSheet: View {
     @State private var note = ""
     @State private var excluded = false
     @State private var kcal = ""
+    @State private var original: [AnyHashable]?     // as it opened: a swipe down asks first once this has changed
     @State private var confirmDelete = false
     @FocusState private var focused: Bool
+    private var fields: [AnyHashable] { [text, note, excluded, kcal] }
 
     var body: some View {
         NavigationStack {
@@ -55,10 +57,13 @@ struct WeightSheet: View {
                 Button("Delete", role: .destructive) { store.deleteWeight(on: day); dismiss() }
             }
             .onAppear {
+                guard original == nil else { return }
                 if let e = store.entry(day) { text = Fmt.weight(e.kg, unit: store.unit); note = e.note; excluded = e.excluded; kcal = e.kcal.map { String(Int($0)) } ?? "" }
+                original = fields
                 focused = true
             }
         }
+        .keepsChanges(original != nil && fields != original, canSave: value != nil, save: save)
         .presentationDetents([.medium, .large])
     }
 

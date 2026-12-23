@@ -179,8 +179,8 @@ struct FoodLists: View {
                 }
             }
             .taskWhenShown(.foods, id: "\(store.version)|\(store.foodsReady)") {
-                if kind == .mine { dupGroups = await store.engineRef.dupGroups().count }
-                if kind == .favorites { favorites = await store.engineRef.list("favorites", meal: "snacks") }
+                if kind == .mine { let n = await store.engineRef.dupGroups().count; if n != dupGroups { dupGroups = n } }
+                if kind == .favorites { let f = await store.engineRef.list("favorites", meal: "snacks"); if f != favorites { favorites = f } }
             }
             .sheet(item: $editing) { e in CustomFoodSheet(food: e.food) }
             .sheet(item: $logFood) { j in LogFoodSheet(foodID: j.ref) { showAdded(Day.today) } }
@@ -226,6 +226,7 @@ struct CustomFoodSheet: View {
     @State private var c = ""
     @State private var f = ""
     @State private var nuts: [String: String] = [:]   // every other nutrient, per serving
+    @State private var original: [AnyHashable]?     // as it opened: a swipe down asks first once this has changed
     @State private var error: String?
     @State private var uses: UsePlan?                  // after a change: where it's still used with the old numbers
     @State private var busy = false
@@ -243,6 +244,7 @@ struct CustomFoodSheet: View {
         ("Other", [("water", "Water", "g"), ("caff", "Caffeine", "mg"), ("alc", "Alcohol", "g")]),
     ] }
 
+    private var fields: [AnyHashable] { [name, unit, grams, kcal, p, c, f, nuts.filter { !$0.value.isEmpty }] }
     private func num(_ s: String) -> Double? { s.isEmpty ? nil : Double(s.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "٫", with: ".")) }
 
     var body: some View {
@@ -294,9 +296,12 @@ struct CustomFoodSheet: View {
             }
             .sheet(item: $uses, onDismiss: { dismiss() }) { UpdateUsesSheet(plan: $0) }
             .onAppear {
+                guard original == nil else { return }
+                defer { if original == nil { original = fields } }
                 guard let x = food else {
                     if name.isEmpty { name = prefill }
                     if let v = values {
+                        original = fields // what the label's photo filled in isn't saved anywhere yet: that's a change
                         func t(_ d: Double?) -> String { d.map { $0.formatted(.number.grouping(.never).locale(Locale(identifier: "en_US_POSIX"))) } ?? "" }
                         kcal = t(v.kcal); p = t(v.protein); c = t(v.carbs); f = t(v.fat); grams = t(v.grams)
                     }
@@ -311,6 +316,7 @@ struct CustomFoodSheet: View {
                 for (k, v) in x["n"]?.object ?? [:] { if let d = v.number { nuts[k] = d.formatted(.number.grouping(.never).locale(Locale(identifier: "en_US_POSIX"))) } }
             }
         }
+        .keepsChanges(original != nil && fields != original, canSave: !busy && !name.trimmingCharacters(in: .whitespaces).isEmpty && (num(kcal) ?? estimate) != nil, save: save)
     }
     private var estimate: Double? {
         let pp = num(p) ?? 0, cc = num(c) ?? 0, ff = num(f) ?? 0
@@ -342,6 +348,7 @@ struct CustomFoodSheet: View {
         let old = all.first { $0["id"]?.string == v["id"]?.string }
         if let i = all.firstIndex(where: { $0["id"]?.string == v["id"]?.string }) { all[i] = v } else { all.append(v) }
         store.setRoot("myFoods", .array(all.map { .object($0) }))
+        original = fields
         // changed, not new: offer to carry it to where it's used
         guard let old, let id = v["id"]?.string else { dismiss(); return }
         busy = true

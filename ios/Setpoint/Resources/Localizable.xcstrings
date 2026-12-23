@@ -3301,6 +3301,26 @@
         }
       }
     },
+    "Discard changes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلغاء التعديلات"
+          }
+        }
+      }
+    },
+    "Discard your changes?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلغي التعديلات؟"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "ar": {
@@ -4907,6 +4927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "إبريق"
+          }
+        }
+      }
+    },
+    "Keep editing": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كمّل تعديل"
           }
         }
       }
@@ -8183,6 +8213,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "احفظ أوزانك في Apple Health"
+          }
+        }
+      }
+    },
+    "Save your changes?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحفظ التعديلات؟"
           }
         }
       }

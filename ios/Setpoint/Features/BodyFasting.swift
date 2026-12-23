@@ -15,7 +15,7 @@ struct FastingView: View {
     var body: some View {
         List {
             Section {
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                TimelineView(.periodic(from: start ?? .now, by: 60)) { ctx in // it shows minutes, so it redraws once a minute, as each one passes
                     let elapsed = start.map { ctx.date.timeIntervalSince($0) } ?? 0
                     let goalS = Double(goal) * 3600
                     VStack(spacing: 14) {
@@ -171,6 +171,7 @@ struct MeasureSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).buttonStyle(.glassProminent).tint(Brand.green) }
             }
         }
+        .keepsChanges(vals.contains { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }, save: save)
     }
     private func save() {
         let day = Day.iso(date)

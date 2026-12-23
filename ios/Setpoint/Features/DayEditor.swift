@@ -11,6 +11,7 @@ struct DayEditor: View {
     @State private var name = ""
     /// The day's foods as they'd be logged, each with its "meal" and an "id" of its own while you edit.
     @State private var items: [[String: JSONValue]] = []
+    @State private var original: [AnyHashable]?     // as it opened: a swipe down asks first once this has changed
     @State private var loading = false
     @State private var picking: Pick?
     @State private var editing: Part?
@@ -26,6 +27,8 @@ struct DayEditor: View {
         let id = UUID(); let index: Int; let food: FoodItem }
     struct Adding: Identifiable { let id = UUID(); let plan: DayPlanResult }
 
+    private var fields: [AnyHashable] { [name, items] }
+    private var canSave: Bool { !named.isEmpty && !items.isEmpty && !busy && !loading }
     private var total: Totals {
         items.reduce(into: Totals()) { t, x in t.kcal += x["kcal"]?.number ?? 0; t.protein += x["protein"]?.number ?? 0; t.carbs += x["carbs"]?.number ?? 0; t.fat += x["fat"]?.number ?? 0 }
     }
@@ -86,7 +89,7 @@ struct DayEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
-                        .disabled(named.isEmpty || items.isEmpty || busy || loading).buttonStyle(.glassProminent).tint(Brand.green)
+                        .disabled(!canSave).buttonStyle(.glassProminent).tint(Brand.green)
                 }
             }
             .navigationDestination(item: $picking) { p in
@@ -117,6 +120,7 @@ struct DayEditor: View {
             }
             .task { await load() }
         }
+        .keepsChanges(original != nil && fields != original, canSave: canSave) { Task { await save() } }
     }
 
     /// A meal (its foods) or a recipe (its ingredients) opens in full; any other food just asks for its amount.
@@ -137,7 +141,8 @@ struct DayEditor: View {
     /// A saved day's foods, as they'd be logged: one saved from the Diary keeps each food exactly; one from Plan my day
     /// looks each food up again at its amount.
     private func load() async {
-        guard let d = day, items.isEmpty, !loading else { return }
+        guard original == nil, !loading else { return }
+        guard let d = day else { original = fields; return }
         name = d.name
         loading = true
         var out: [[String: JSONValue]] = []
@@ -152,6 +157,7 @@ struct DayEditor: View {
         }
         items = out
         loading = false
+        original = [d.name, out] // (a name typed while it loaded is a change)
     }
     private func plan() async -> DayPlanResult? {
         await store.engineRef.dayFromItems(items, date: Day.today, target: target)

@@ -45,7 +45,7 @@ ios/                      the iPhone app
   FEATURES.md             feature list: done, partly, not yet
   WhatsNew.md             release notes (AltStore's What's New); its top heading is the version
   Setpoint/App/           app shell: RootView (tabs, launch, sign-in overlay), Design (Brand colours, fonts),
-                          BrandTabBar (green + button), TabMemory, Components, Extras (settings tiles), Health,
+                          BrandTabBar (green + button), TabMemory, KeepChanges (swipe down asks to save), Components, Extras (settings tiles), Health,
                           Intents (Siri), WidgetBridge (widgets + Live Activity), UpdateCheck, DialHandoff, Sounds
   Setpoint/Model/         Store (all data, saving, undo), Engine (JavaScriptCore bridge), Account (sign-in + sync),
                           Models (FoodItem, WeighIn, DayPlan…), Format (Day dates, Fmt numbers), JSONValue
@@ -60,13 +60,15 @@ ios/                      the iPhone app
   Setpoint/Resources/     Localizable.xcstrings, Demo.json (screenshot data), Legal.json, Fonts, Sounds, assets.
                           engine.js and foods.json here are build outputs (gitignored)
   Widgets/                widgets and the Live Activity
-  UITests/                the UI tests: UITest.swift (checks), DiaryTests, FoodsTests, AddFoodTests, TabBarTests
+  UITests/                the UI tests: UITest.swift (checks), DiaryTests, FoodsTests, AddFoodTests, TabBarTests,
+                          KeepChangesTests, JSONTests (JSONValue and Day on their own, no app)
   legal/                  legal pages; `node ios/legal/build.js` writes Resources/Legal.json
 engine/
   src/01…16-*.js          search and maths, concatenated in order by build.js
   ar.js                   Egyptian Arabic for engine text
   build.js                writes ios/Setpoint/Resources/engine.js and copies foods.json into the app
   search-check.js         common searches must put the right food first
+  pass-check.js           answers kept between questions are never old ones (readPass)
   uses-check.js           a changed food or recipe reaches every place it's used (refreshItems)
   check-recipe-import.js  recipe import against real recipe sites (needs internet)
 foods.json                the built-in food list
@@ -114,7 +116,9 @@ today hold planned food only. Planned food counts toward a day only on days stil
 
 ### Store (`Model/Store.swift`)
 - `@MainActor @Observable` singleton (`Store.shared`), used by screens, Siri and widgets. `food`, `entries` and
-  `water` are kept decoded; the rest stays JSON in `root`.
+  `water` are kept decoded, and `sync` apart; the rest stays JSON in `root`. `root` has none of those four (each change
+  of `root` redraws every screen reading a setting, and food changes all day): `whole` puts everything back together
+  for the file, the engine, uploads and backups. Use `whole`, not `root`, for "all the data".
 - Every change calls `save()`: it updates `root` at once and writes the file (and hands the data to the engine)
   about 450 ms later, so several quick changes write once and nothing lands mid-animation. `flushSave()` writes now
   (done when the app leaves the foreground, before backups, and for settings/profile changes).
@@ -123,6 +127,10 @@ today hold planned food only. Planned food counts toward a day only on days stil
   them. The JSON text is made once off the main thread (`EncodedData`, used by the file write and the engine), and
   the upload's text too (`cloudParts()` is async). Set screen state from the engine only when it changed
   (`refreshOverview`): setting an equal value still redraws every screen that reads it.
+- `edits` goes up with each change as it's made (`version` only at the save). Work that waited on something and then
+  loads a copy (`adoptEngineState`, `applyCloud`) compares it first, so a change made meanwhile is never overwritten.
+- Sync bookkeeping (`setSync`) writes the file only: no engine hand-over, no `version` bump, no redraw.
+- JSON text goes through `JSONValue.parse` / `encoded`, never `JSONDecoder` for a `JSONValue` (many times slower).
 - Undo: `remember(label)` snapshots `food`, `entries` and `water` and shows the label in the undo banner; `undo()`
   puts the snapshot back. Changes outside those three need their own `undoAction` (see `mergeFoods`, `tick`).
 - `changeKind`/`changeCount` drive haptics and the tick sound; `rowsChange` animates the Diary list.
@@ -137,6 +145,10 @@ today hold planned food only. Planned food counts toward a day only on days stil
   15 day planner (Plan my day), 16 the API the app calls.
 - To add an engine call: add it to `engine/src/16-api.js`, wrap it in `Engine.swift`, run
   `node engine/build.js && node engine/search-check.js`.
+- Questions share their work through `readPass` (04): the day-by-day sums are kept until the data (`dataVer`) or the day
+  changes. In 16's lists, `READS` are calls that change nothing (they keep it) and `NEITHER` ones that look after it
+  themselves; every other call drops it. A call that changes data must not be in `READS`.
+- Several days' targets: `dayPlans`, not `dayPlan` in a loop.
 - When the engine changes data itself (weekly target tuning, repeats, merges), the app takes its copy with
   `Store.adoptEngineState()`.
 
@@ -176,6 +188,8 @@ today hold planned food only. Planned food counts toward a day only on days stil
   `.taskWhenShown(tab, id:)` (`App/TabMemory.swift`), not `.task(id:)`: in the background it waits, and catches up
   when opened. Otherwise every food added on the Diary set off Progress' and You's sums too, queued in the engine ahead
   of the Diary's own.
+- A screen several tabs open, or a sheet, uses `.taskWhenShown(id:)`: it waits while its own tab (`homeTab`, set by
+  `TabPage`) is away. And set state from the engine only when it's different: an equal value still redraws.
 - Tab behaviour (re-tap goes back to the tab's main screen, fresh after an hour away or on a new day) is in
   `App/TabMemory.swift`.
 - Diary: day summary dial, weight and water tiles, meals (drag to reorder or move between meals, swipe for options),
@@ -185,6 +199,11 @@ today hold planned food only. Planned food counts toward a day only on days stil
 - Layers: inside a sheet, going deeper (a saved day's meal or recipe via `FoodDetailSheet` with `onSave`, choosing a food
   with `AddFoodSheet(pick:)`) pushes on that sheet's own screen with a back button. Only
   small question sheets (an amount, which day, with detents), the camera and web pages open over a sheet.
+- Swiping down a page with a Save button must never lose changes: put `.keepsChanges(changed, canSave:, save:)`
+  (`App/KeepChanges.swift`) on the sheet's NavigationStack, with `changed` comparing the fields with how they opened.
+  Untouched, it closes; changed, it asks Save / Discard changes / Keep editing. Cancel still discards. Load a page's
+  fields once (`.task` runs again on coming back from a pushed screen, which wiped what was added there). Inside a saved
+  day, `FoodDetailSheet` hands each change back as it's made.
 - Choosing foods for something (a saved day, a meal, a recipe, a repeat) is the Diary's Add food with `pick:`: each
   food is handed back instead of logged, and it's pushed on the caller's screen. There is no other food picker.
 - Logging from a list is the round + at the end of the row (`AddRowButton` in `App/Components.swift`): Add food's
@@ -223,7 +242,7 @@ today hold planned food only. Planned food counts toward a day only on days stil
 
 What you can run locally (Windows, Node):
 ```
-node engine/build.js && node engine/search-check.js && node engine/uses-check.js && node ci/strings-check.js
+node engine/build.js && node engine/search-check.js && node engine/uses-check.js && node engine/pass-check.js && node ci/strings-check.js
 node engine/check-recipe-import.js        # needs internet; some sites block scripts
 ```
 
@@ -333,18 +352,16 @@ Remove an item when it's fixed.
    filled with "٨٥٫٩" and `WeightSheet.value` drops those digits (`Features/Diary/Sheets.swift:66`). Same for goal
    weight (`Plan/PlanSheets.swift:136`), amounts, quick add, the food editor, About you and onboarding. Only
    `GuestPlanView.num` converts them; make it one shared helper.
-2. `Day.iso` uses the phone's calendar (`Model/Format.swift:6`): with the Islamic, Buddhist or Japanese calendar set
-   on the phone, days are written with the wrong year. Use a Gregorian calendar in local time.
-3. Undo does nothing after "Meal saved", "Repeat saved" and "Stopped repeating" (`Store.saveMeal`, `saveRepeat`,
+2. Undo does nothing after "Meal saved", "Repeat saved" and "Stopped repeating" (`Store.saveMeal`, `saveRepeat`,
    `stopRepeat`): the snapshot doesn't cover `meals` or `repeats`.
-4. Undo restores the whole food log, so it also reverses changes made after it without their own undo (a drag via
+3. Undo restores the whole food log, so it also reverses changes made after it without their own undo (a drag via
    `place`, a tick via `markEaten`).
-5. A weigh-in deleted in Setpoint comes back from Apple Health on the next open (`Health.sync` fills any day without
+4. A weigh-in deleted in Setpoint comes back from Apple Health on the next open (`Health.sync` fills any day without
    an entry).
-6. No plural forms in the string catalog: "Planned 1 foods", "Removed 1 foods"; Arabic counts read wrong too.
-7. The Arabic Diary still shows "kcal" and "g P · g C · g F" in English.
-8. Siri water/weight with the app closed relies on the 450 ms save timer; the change could be lost if iOS suspends the
+5. No plural forms in the string catalog: "Planned 1 foods", "Removed 1 foods"; Arabic counts read wrong too.
+6. The Arabic Diary still shows "kcal" and "g P · g C · g F" in English.
+7. Siri water/weight with the app closed relies on the 450 ms save timer; the change could be lost if iOS suspends the
    app first (unverified).
-9. A pull asked for while a push is running is turned into a push (`Account.run`), so pull-to-refresh can skip
+8. A pull asked for while a push is running is turned into a push (`Account.run`), so pull-to-refresh can skip
    bringing in another device's changes.
-10. Recipe import needs schema.org Recipe data on the page; BBC Good Food has none.
+9. Recipe import needs schema.org Recipe data on the page; BBC Good Food has none.

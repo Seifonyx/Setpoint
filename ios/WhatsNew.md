@@ -8,6 +8,17 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.3.0
+Faster everywhere, and swiping a page down never loses your changes.
+
+- Swipe a page down with something changed on it (a meal, a recipe, a food's amount, a saved day, your plan…) and Setpoint asks whether to save it, instead of throwing it away. Nothing changed? It closes as before.
+- The app does much less work behind each food, weigh-in and water you log, so scrolling and typing stay smooth, most of all with months of food in your diary.
+- Search answers sooner, your lists in Add food update in one go, and Weight factors and Nutrition open quicker.
+- Reading a day off the weight chart follows your finger more smoothly, and progress photos scroll without waiting for each picture.
+- An ingredient added to a saved recipe stays when you come back to the recipe. It used to disappear before you could save it.
+- A food added while the app was still syncing can't be overwritten by the older copy.
+- Days are saved right on iPhones set to the Islamic, Buddhist or Japanese calendar.
+
 ## 1.2.1
 Smoother search in Foods, and a tick fix.
 - The search box in Foods and in each of its lists is the same glass bar everywhere, stays put when you go back, and no longer makes the page jump when you leave it.

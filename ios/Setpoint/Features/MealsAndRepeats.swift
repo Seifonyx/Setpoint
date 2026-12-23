@@ -100,7 +100,10 @@ struct RepeatingView: View {
         }
         .sheet(item: $editing) { e in RepeatSheet(item: e.item, existing: e.rec) }
         .sheet(item: $newItem) { e in RepeatSheet(item: e.item) }
-        .task(id: store.version) { kinds = await store.engineRef.repeatKinds() }
+        .taskWhenShown(id: "\(store.version)") {
+            let k = await store.engineRef.repeatKinds()
+            if k != kinds { kinds = k }
+        }
         .sensoryFeedback(.selection, trigger: day)
     }
 
@@ -264,6 +267,8 @@ struct RepeatSheet: View {
     @State private var timed = false
     @State private var time = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()) ?? Date()
     @State private var paused = false
+    @State private var original: [AnyHashable]?     // as it opened: a swipe down asks first once this has changed
+    private var fields: [AnyHashable] { [meal, days, timed, timed ? hm : "", paused] }
 
     var body: some View {
         NavigationStack {
@@ -308,14 +313,17 @@ struct RepeatSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button(existing == nil ? "Start" : "Save", action: save).buttonStyle(.glassProminent).tint(Brand.green) }
             }
             .onAppear {
+                guard original == nil else { return }
                 meal = existing?["meal"]?.string ?? item["meal"]?.string ?? store.meals.first?.key ?? "breakfast"
                 days = Set((existing?["days"]?.array ?? []).compactMap { $0.number.map(Int.init) })
                 if let t = existing?["time"]?.string, let h = Int(t.prefix(2)), let m = Int(t.suffix(2)) {
                     timed = true; time = Calendar.current.date(bySettingHour: h, minute: m, second: 0, of: Date()) ?? time
                 }
                 paused = existing?["paused"]?.bool == true
+                original = fields
             }
         }
+        .keepsChanges(original != nil && fields != original, save: save)
     }
     private var order: [Int] { let ws = Int(store.root["settings"]?["weekStart"]?.number ?? 5); return (0..<7).map { (ws + $0) % 7 } }
     private var hm: String { let c = Calendar.current.dateComponents([.hour, .minute], from: time); return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0) }

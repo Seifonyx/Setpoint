@@ -296,13 +296,19 @@ enum SavedDays {
         UserDefaults.standard.removeObject(forKey: oldKey)
         for day in (try? JSONDecoder().decode([SavedDay].self, from: d)) ?? [] { add(day, store) }
     }
+    /// The saved days as last read, and what they were read from: the lists ask on every redraw, and they rarely change.
+    private static var last: (from: JSONValue, days: [SavedDay])?
     static func load(_ store: Store) -> [SavedDay] {
-        guard let v = store.ios("savedDays"), let d = try? JSONEncoder().encode(v) else { return [] }
-        return (try? JSONDecoder().decode([SavedDay].self, from: d)) ?? []
+        guard let v = store.ios("savedDays") else { return [] }
+        if let l = last, l.from == v { return l.days }
+        guard let d = v.encoded() else { return [] }
+        let days = (try? JSONDecoder().decode([SavedDay].self, from: d)) ?? []
+        last = (v, days)
+        return days
     }
     static func add(_ day: SavedDay, _ store: Store) {
         var day = day; day.u = Store.nowMs
-        guard let d = try? JSONEncoder().encode(day), let v = try? JSONDecoder().decode(JSONValue.self, from: d) else { return }
+        guard let d = try? JSONEncoder().encode(day), let v = JSONValue.parse(d) else { return }
         store.setIos { o in
             var list = o["savedDays"]?.array ?? []
             list.removeAll { $0["id"]?.string == day.id }

@@ -133,6 +133,7 @@ struct PlateSheet: View {
             .task { await read() }
             .sensoryFeedback(.success, trigger: reading) { old, new in old && !new && !found.isEmpty }
         }
+        .keepsChanges(!found.isEmpty, canSave: false) // the photo isn't kept, so a stray swipe would lose what it found
     }
 
     private var pickedKcal: String { Fmt.kcal(found.filter(\.on).reduce(0.0) { $0 + ($1.hit.kcal ?? 0) * $1.factor }) }

@@ -1,8 +1,8 @@
 import SwiftUI
 
-struct TargetsData: Decodable, Sendable {
+struct TargetsData: Decodable, Equatable, Sendable {
     struct Range: Decodable, Sendable, Equatable { let goal: Double?; let hi: Double? }
-    struct Row: Decodable, Sendable, Identifiable {
+    struct Row: Decodable, Equatable, Sendable, Identifiable {
         let key: String; let label: String; let unit: String; let group: String
         let plan: Bool          // calories and macros: the minimum comes from your plan
         let rec: Range          // recommended for your age and sex
@@ -10,7 +10,7 @@ struct TargetsData: Decodable, Sendable {
         let use: Range          // what's in use
         var id: String { key }
     }
-    struct Group: Decodable, Sendable { let key: String; let label: String }
+    struct Group: Decodable, Equatable, Sendable { let key: String; let label: String }
     let groups: [Group]
     let rows: [Row]
 }
@@ -42,7 +42,10 @@ struct TargetsView: View {
         }
         .brandList()
         .navigationTitle("Targets")
-        .task(id: "\(store.version)") { data = await store.engineRef.targets(Day.today) }
+        .taskWhenShown(id: "\(store.version)") {
+            let d = await store.engineRef.targets(Day.today)
+            if d != data { data = d } // the same again would still redraw every row
+        }
         .sheet(item: $editing) { r in TargetEditor(row: r).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $highlighting) { HighlightPicker() }
     }
@@ -86,6 +89,8 @@ struct TargetEditor: View {
     @State private var minText = ""
     @State private var maxText = ""
     @State private var highlighted = false
+    @State private var original: [AnyHashable]?     // as it opened: a swipe down asks first once this has changed
+    private var fields: [AnyHashable] { [minText, maxText, highlighted] }
 
     var body: some View {
         NavigationStack {
@@ -126,11 +131,14 @@ struct TargetEditor: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(invalid).buttonStyle(.glassProminent).tint(Brand.green) }
             }
             .onAppear {
+                guard original == nil else { return }
                 minText = row.use.goal.map(UnitList.text) ?? ""   // plain digits, no thousands separator, so it reads back exactly
                 maxText = row.use.hi.map(UnitList.text) ?? ""
                 highlighted = Highlights.keys(store).contains(row.key)
+                original = fields
             }
         }
+        .keepsChanges(original != nil && fields != original, canSave: !invalid, save: save)
     }
 
     private func value(_ s: String) -> Double? { UnitList.number(s.trimmingCharacters(in: .whitespaces)) }
@@ -190,6 +198,7 @@ struct HighlightPicker: View {
     @Environment(\.dismiss) private var dismiss
     @State private var data: TargetsData?
     @State private var picked: [String] = []
+    @State private var original: [String]?          // as it opened: a swipe down asks first once this has changed
 
     var body: some View {
         NavigationStack {
@@ -207,12 +216,17 @@ struct HighlightPicker: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { Highlights.set(picked, store); dismiss() }.disabled(picked.isEmpty).buttonStyle(.glassProminent).tint(Brand.green) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(picked.isEmpty).buttonStyle(.glassProminent).tint(Brand.green) }
             }
             .sensoryFeedback(.selection, trigger: picked)
-            .task { picked = Highlights.keys(store); data = await store.engineRef.targets(Day.today) }
+            .task {
+                if original == nil { picked = Highlights.keys(store); original = picked }
+                data = await store.engineRef.targets(Day.today)
+            }
         }
+        .keepsChanges(original != nil && picked != original, canSave: !picked.isEmpty, save: save)
     }
+    private func save() { Highlights.set(picked, store); dismiss() }
 
     private func groups(_ d: TargetsData) -> [TargetsData.Group] {
         let first: [TargetsData.Group] = d.groups.filter { $0.key != "gen" }

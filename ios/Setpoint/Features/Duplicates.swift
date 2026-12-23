@@ -52,9 +52,9 @@ struct DuplicatesView: View {
         .navigationTitle("Possible duplicates")
         .navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottom) { if merged { UndoBanner().animation(.snappy, value: store.undoLabel) } }
-        .task(id: "\(store.version)|\(store.foodsReady)") {
+        .taskWhenShown(id: "\(store.version)|\(store.foodsReady)") {
             let gs = await store.engineRef.dupGroups()
-            withAnimation(loaded ? Animation.snappy : nil) { groups = gs }
+            if gs != groups { withAnimation(loaded ? Animation.snappy : nil) { groups = gs } }
             loaded = true
         }
     }

@@ -67,6 +67,8 @@ targets:
       - path: Setpoint/Shared
       - path: Setpoint/App/Design.swift
       - path: Setpoint/Model/Format.swift
+      - path: Setpoint/Resources/Demo.json
+        buildPhase: resources
       - path: Setpoint/Resources/Localizable.xcstrings
       - path: Setpoint/Resources/Fonts
         buildPhase: resources
@@ -94,6 +96,10 @@ targets:
     platform: iOS
     sources:
       - path: UITests
+      - path: Setpoint/Model/JSONValue.swift # checked on their own by UITests/JSONTests.swift
+      - path: Setpoint/Model/Format.swift
+      - path: Setpoint/Resources/Demo.json
+        buildPhase: resources
     dependencies:
       - target: Setpoint
     settings:

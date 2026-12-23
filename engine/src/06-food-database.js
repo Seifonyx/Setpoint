@@ -856,7 +856,8 @@
   // What you've eaten in the last 120 days, newest first: each food once (order) with how often (use).
   // Meals you logged are kept apart (meals / mUse, keys "m:<id>"), and the foods inside them count as eaten too.
   // all / allUse mix both, newest first, for the lists that show meals and foods together.
-  function foodUse() {
+  function foodUse() { return inPass('fu', foodUseNow); }
+  function foodUseNow() {
     const use = {}, order = [], mUse = {}, meals = [], from = dayNum(todayISO()) - 120; let n = 0;
     const add = function (k, it) { if (!use[k]) { use[k] = 0; order.push({ key: k, item: it, s: n++ }); } use[k]++; };
     Object.keys(state.food).sort().reverse().forEach(function (dt) {
@@ -905,6 +906,18 @@
       a.slice().forEach(function (x) { const s = FOOD_SYNONYMS[x]; if (s) a.push(stem(s)); });
       return a;
     });
+  }
+  // Rules out most foods quickly: a search word can only match one with a word starting like it (or, for a word typed
+  // together, "peanutbutter", one starting with its first letter). One look through the food's words as text, instead
+  // of word by word: every letter you type goes through the whole food list.
+  function mayMatch(toks, f) {
+    const s = f.wj || (f.wj = ' ' + f.w.join(' '));
+    for (let t = 0; t < toks.length; t++) {
+      const a = toks[t]; let hit = a[0].length >= 5 && s.indexOf(' ' + a[0][0]) >= 0;
+      for (let k = 0; !hit && k < a.length; k++) hit = s.indexOf(' ' + a[k]) >= 0;
+      if (!hit) return false;
+    }
+    return true;
   }
   function matchTok(alts, w) {
     let hit = -1;
@@ -983,7 +996,8 @@
     if (!oneLetter) pool = pool.concat(foodDB ? foodDB.list : coreDB ? coreDB.list : []);
     const DB = foodDB || coreDB, res = [], wantsProcessed = /dry|mix|powder|dehydrat|frozen|canned/.test(q.toLowerCase()), vocab = DB && DB.vocab;
     for (let i = 0; i < pool.length; i++) {
-      const f = pool[i], w = f.w; let score = 0, ok = true, viaSyn = false;
+      const f = pool[i], w = f.w; if (!mayMatch(toks, f)) continue;
+      let score = 0, ok = true, viaSyn = false;
       for (let t = 0; t < toks.length; t++) {
         const m = matchTok(toks[t], w);
         if (!m) { ok = false; break; }
@@ -999,7 +1013,8 @@
       if ((f.heads || [f.first[0]]).some(function (h) { return f0.indexOf(h) >= 0; }) || (CLASS_WORDS.indexOf(f.first[0]) >= 0 && f0.indexOf(f.first[1]) >= 0)) score += 12;
       if (f.first.length === toks.length && toks.every(function (a) { return a.some(function (t) { return f.first.indexOf(t) >= 0; }); })) score += 6;
       score -= (f.len || w.length) * 0.6 + (CAT_PENALTY[f.cat] || (/^Baby food/.test(f.cat || '') && !qset.baby ? 30 : 0)); // baby food only when you ask for it
-      if (!wantsProcessed && /dry mix|dehydrated|powder|freeze-dried|frozen|canned/i.test(f.on || f.name)) score -= 4;
+      if (f.dry == null) f.dry = /dry mix|dehydrated|powder|freeze-dried|frozen|canned/i.test(f.on || f.name);
+      if (!wantsProcessed && f.dry) score -= 4;
       if (/\bas ingredient\b/i.test(f.on || f.name)) score -= 12; // a recipe part ("tomatoes as ingredient in omelet"), not something you eat as is
       if (f.pop) score += 9 * f.pop;
       if (f.custom || f.recipe || f.off) score += 25;
@@ -1011,7 +1026,7 @@
       const isPack = f.off || f.cat === 'Packaged foods';
       if (qBrand) { if (isPack && normText(f.name).indexOf(qBrand) >= 0) score += 35; }
       else if (isPack && !use[f.id]) score -= 8;
-      const nn = normText((f.on || f.name).split(' · ')[0]);
+      const nn = f.nn || (f.nn = normText((f.on || f.name).split(' · ')[0])); // kept: the same for every search
       if (!isPack || qBrand) { if (nn === pq) score += 15; else if (nn.indexOf(pq) === 0) score += 5; } // the name is what you typed
       if (opts && opts.mealUse && opts.mealUse[f.id]) score += 4 * Math.min(opts.mealUse[f.id], 5); // what you have at this meal
       if (opts && opts.mem && opts.mem[f.id]) score += 30 + 8 * Math.min(opts.mem[f.id], 4); // you picked this for this search before

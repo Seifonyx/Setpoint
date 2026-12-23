@@ -31,10 +31,10 @@ struct WeekPlanSection: View {
                 LabeledContent("Cycle and weight") { Text(settings["cycle"]?["on"]?.bool == true ? String(localized: "On") : String(localized: "Off")).foregroundStyle(.secondary) }
             }.tint(.primary)
         } header: { Text("Your week") }
-        .task(id: store.version) {
-            var out: [(String, DayPlan)] = []
-            for i in 0..<7 { let d = Day.add(Day.today, i); if let p = await store.engineRef.dayPlan(d) { out.append((d, p)) } }
-            days = out
+        .taskWhenShown(id: "\(store.version)") {
+            let week = (0..<7).map { Day.add(Day.today, $0) }, plans = await store.engineRef.dayPlans(week)
+            let out = week.compactMap { d in plans[d].map { (d, $0) } }
+            if !out.elementsEqual(days, by: { $0 == $1 }) { days = out }
         }
         .sheet(item: $sheet) { s in
             switch s {
@@ -85,6 +85,7 @@ struct TrainingDaysSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var picked: Set<Int> = []
+    @State private var original: Set<Int>?          // as it opened: a swipe down asks first once this has changed
 
     var body: some View {
         NavigationStack {
@@ -103,8 +104,13 @@ struct TrainingDaysSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).buttonStyle(.glassProminent).tint(Brand.green) }
             }
-            .onAppear { picked = Set((store.root["settings"]?["train"]?["days"]?.array ?? []).compactMap { $0.number.map(Int.init) }) }
+            .onAppear {
+                guard original == nil else { return }
+                picked = Set((store.root["settings"]?["train"]?["days"]?.array ?? []).compactMap { $0.number.map(Int.init) })
+                original = picked
+            }
         }
+        .keepsChanges(original != nil && picked != original, save: save)
         .presentationDetents([.medium])
     }
     private func save() {
@@ -126,6 +132,8 @@ struct FlexSheet: View {
     @State private var on = false
     @State private var big: Set<Int> = [5]
     @State private var extra = 0
+    @State private var original: [AnyHashable]?     // as it opened: a swipe down asks first once this has changed
+    private var fields: [AnyHashable] { [on, big, extra] }
 
     var body: some View {
         NavigationStack {
@@ -155,12 +163,17 @@ struct FlexSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).buttonStyle(.glassProminent).tint(Brand.green) }
             }
             .onAppear {
+                guard original == nil else { return }
                 let f = store.root["settings"]?["flex"]
                 on = f?["on"]?.bool == true; extra = Int(f?["extra"]?.number ?? 0)
                 if let b = f?["big"]?.number { big = [Int(b)] }
+                original = fields
             }
-            .onChange(of: big) { _, b in if !b.isEmpty && extra == 0 { extra = 400 } }
+            .onChange(of: big) { _, b in // (your own pick, not the saved day being read in)
+                if !b.isEmpty && extra == 0 && original != nil && fields != original { extra = 400 }
+            }
         }
+        .keepsChanges(original != nil && fields != original, save: save)
         .presentationDetents([.large])
     }
     private func save() {

@@ -8,6 +8,8 @@ struct AboutYouSheet: View {
     @State private var age = ""
     @State private var height = ""
     @State private var bodyFat = ""
+    @State private var original: [AnyHashable]?     // as it opened: a swipe down asks first once this has changed
+    private var fields: [AnyHashable] { [sex, age, height, bodyFat] }
 
     private func num(_ s: String) -> Double? { Double(s.replacingOccurrences(of: ",", with: ".")) }
     private var valid: Bool { (13...100).contains(Int(num(age) ?? 0)) && (120...230).contains(num(height) ?? 0) && (bodyFat.isEmpty || (3...60).contains(num(bodyFat) ?? 0)) }
@@ -33,6 +35,8 @@ struct AboutYouSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(!valid).buttonStyle(.glassProminent).tint(Brand.green) }
             }
             .onAppear {
+                guard original == nil else { return }
+                defer { original = fields }
                 guard let p = store.overview?.profile else { return }
                 sex = p.sex ?? "female"
                 if let a = store.overview?.age { age = String(a) }
@@ -40,6 +44,7 @@ struct AboutYouSheet: View {
                 if let b = p.bodyFat { bodyFat = b.formatted(.number.grouping(.never).locale(Locale(identifier: "en_US_POSIX"))) }
             }
         }
+        .keepsChanges(original != nil && fields != original, canSave: valid, save: save)
         .presentationDetents([.medium, .large])
     }
 
@@ -67,6 +72,8 @@ struct ActivitySheet: View {
     @State private var type = "lifting"
     @State private var minutes = 60
     @State private var intensity = "moderate"
+    @State private var original: [AnyHashable]?     // as it opened: a swipe down asks first once this has changed
+    private var fields: [AnyHashable] { [steps, days, type, minutes, intensity] }
 
     var body: some View {
         NavigationStack {
@@ -92,11 +99,14 @@ struct ActivitySheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).buttonStyle(.glassProminent).tint(Brand.green) }
             }
             .onAppear {
+                guard original == nil else { return }
+                defer { original = fields }
                 guard let p = store.overview?.profile else { return }
                 steps = Double(p.steps ?? 6000)
                 if let t = p.training { days = t.days; type = t.type; minutes = t.minutes; intensity = t.intensity }
             }
         }
+        .keepsChanges(original != nil && fields != original, save: save)
         .presentationDetents([.medium, .large])
     }
 
@@ -114,6 +124,7 @@ struct GoalWeightSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+    @State private var original: String?            // as it opened: a swipe down asks first once this has changed
 
     var body: some View {
         NavigationStack {
@@ -133,8 +144,13 @@ struct GoalWeightSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(kg == nil).buttonStyle(.glassProminent).tint(Brand.green) }
             }
-            .onAppear { if let g = store.overview?.goalKg { text = Fmt.weight(g, unit: store.unit) } }
+            .onAppear {
+                guard original == nil else { return }
+                if let g = store.overview?.goalKg { text = Fmt.weight(g, unit: store.unit) }
+                original = text
+            }
         }
+        .keepsChanges(original != nil && text != original, canSave: kg != nil, save: save)
         .presentationDetents([.height(260)])
     }
     private var kg: Double? {

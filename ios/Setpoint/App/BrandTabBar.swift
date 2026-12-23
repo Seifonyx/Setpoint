@@ -259,8 +259,10 @@ private struct PlusPress: ButtonStyle {
 /// the full bar's room kept at the bottom whatever the bar's size, so pages never move as it shrinks, and bottom bars and
 /// banners on every screen in the tab sit above it.
 struct TabPage: ViewModifier {
+    let tab: AppTab
     func body(content: Content) -> some View {
         content
+            .environment(\.homeTab, tab)
             .background(TabRoom().frame(width: 0, height: 0).accessibilityHidden(true))
             .toolbar(.hidden, for: .tabBar)
     }
@@ -323,10 +325,12 @@ private struct ShrinksTabBar: ViewModifier {
     /// A box, not a value: the scroll handler below is made once, and a plain value would stay what it was then.
     @MainActor private final class Last { var down: CGFloat = 0; var up: CGFloat = 0 }
     @State private var last = Last()
+    /// A build-server screenshot holds it compact (asked once: this runs on every step of a scroll).
+    private static let held = UserDefaults.standard.string(forKey: "bar") == "compact"
     func body(content: Content) -> some View {
         content.onScrollGeometryChange(for: CGFloat.self) { g in g.contentOffset.y + g.contentInsets.top } action: { old, new in
             let bar = TabBarState.shared
-            if UserDefaults.standard.string(forKey: "bar") == "compact" { return } // build-server screenshot holds it compact
+            if Self.held { return }
             if new < 24 {
                 last.down = 0; last.up = 0
                 if old >= 24, bar.compact { bar.set(false, byScroll: true) } // scrolled up to the top: full again

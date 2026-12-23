@@ -70,6 +70,10 @@ extension View {
     func taskWhenShown(_ tab: AppTab, id: String, _ work: @escaping @MainActor @Sendable () async -> Void) -> some View {
         modifier(TaskWhenShown(tab: tab, key: id, work: work))
     }
+    /// The same for a screen that several tabs open, or a sheet on it: it waits while its own tab (homeTab) is away.
+    func taskWhenShown(id: String, _ work: @escaping @MainActor @Sendable () async -> Void) -> some View {
+        modifier(TaskWhenShown(tab: nil, key: id, work: work))
+    }
     /// Marks a tab's main screen, so tapping its tab again knows whether there's a screen to go back from.
     func tabRoot(_ tab: AppTab) -> some View {
         let g = TabMemory.shared.id(tab)
@@ -78,14 +82,20 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// The tab a screen is in, for the screens and sheets opened from it too (set in RootView).
+    @Entry var homeTab: AppTab? = nil
+}
+
 private struct TaskWhenShown: ViewModifier {
-    let tab: AppTab
+    let tab: AppTab?
+    @Environment(\.homeTab) private var home
     let key: String
     let work: @MainActor @Sendable () async -> Void
     @State private var done: String?          // the key last worked for
     @State private var tabs = TabMemory.shared
     func body(content: Content) -> some View {
-        let shown = tabs.current == tab
+        let shown = (tab ?? home).map { tabs.current == $0 } ?? true
         // in the background the id stays the last key worked for, so changes made meanwhile start nothing
         return content.task(id: shown ? key : (done ?? "")) {
             guard shown, done != key else { return }

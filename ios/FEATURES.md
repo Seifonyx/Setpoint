@@ -8,6 +8,7 @@ What the app does, and what's still to come. (The web-parity checklist is finish
 - ✅ Weight and water on the day, undo banner
 - ✅ Food details: amount, time, meal, note, delete
 - ✅ Share a day as text
+- ✅ Swiping a changed page down asks to save first (food and meal details, amounts, weigh-ins, and the editors in Foods and Plan)
 - ✅ Day score
 - ✅ Repeating foods (Repeat on a logged food; Settings › Repeating foods), log a day as a total (weigh-in sheet)
 - ✅ Select (Diary ⋯): move, copy, mark eaten or planned, save as a day, delete

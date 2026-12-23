@@ -44,7 +44,7 @@ struct DiaryView: View {
                 if day == Day.today, let build = UpdateCheck.shared.available {
                     Section { UpdateBanner(build: build, version: UpdateCheck.shared.availableVersion) }
                 }
-                if day == Day.today && (store.ramadanOn || Calendar(identifier: .islamicUmmAlQura).component(.month, from: Date()) == 9) {
+                if day == Day.today && (store.ramadanOn || RamadanBanner.isRamadan) {
                     Section { RamadanBanner() }
                 }
                 if day == Day.today, leftoverSeen != Day.today, Self.showLeftovers, let left = store.leftoverPlanned().first {
@@ -58,7 +58,7 @@ struct DiaryView: View {
                 }
                 Section {
                     HStack(spacing: 12) {
-                        WeightTile(entry: store.entry(day), unit: store.unit, recent: store.entries.filter { $0.date <= day && !$0.excluded }.suffix(14).map(\.kg)) { weightSheet = true }
+                        WeightTile(entry: store.entry(day), unit: store.unit, recent: store.recentWeights(to: day)) { weightSheet = true }
                         WaterTile(ml: store.waterOn(day), goal: store.waterGoal) { store.addWater(store.waterSizes[0], on: day) } open: { waterSheet = true }
                     }
                     .listRowInsets(EdgeInsets())
@@ -154,7 +154,7 @@ struct DiaryView: View {
             .onChange(of: TabMemory.shared.diaryToday) {
                 if day != Day.today { withAnimation(.snappy) { day = Day.today }; store.clearUndo() }
             }
-            .task(id: "\(day)|\(store.version)") {
+            .taskWhenShown(.diary, id: "\(day)|\(store.version)") {
                 // runs after every save: only what really changed is set, so an unchanged day isn't redrawn (a redraw
                 // landing just as you start the next drag or swipe is what made it hitch)
                 await store.refreshPlan(day)
@@ -575,7 +575,10 @@ struct MicrosCard: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 4)
-        .task(id: "\(day)|\(store.version)|\(store.foodsReady)") { data = await store.engineRef.nutrients(day) }
+        .taskWhenShown(.diary, id: "\(day)|\(store.version)|\(store.foodsReady)") {
+            let d = await store.engineRef.nutrients(day)
+            if d != data { data = d }
+        }
         .sheet(isPresented: $picking) { HighlightPicker() }
     }
 

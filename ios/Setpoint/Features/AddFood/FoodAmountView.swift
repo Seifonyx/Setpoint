@@ -159,6 +159,7 @@ struct QuickAddView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Add", action: add).disabled(total == nil).buttonStyle(.glassProminent).tint(Brand.green) }
             }
         }
+        .keepsChanges([name, kcal, protein, carbs, fat].contains { !$0.isEmpty }, canSave: total != nil, save: add)
         .presentationDetents([.medium, .large])
     }
 

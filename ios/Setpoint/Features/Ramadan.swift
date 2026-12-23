@@ -8,6 +8,8 @@ struct RamadanSheet: View {
     @State private var cities: [City] = []
     @State private var city: City?
     @State private var times: PrayerTimes?
+    @State private var original: [AnyHashable]?     // as it opened: a swipe down asks first once this has changed
+    private var fields: [AnyHashable] { [on, city] }
 
     var body: some View {
         NavigationStack {
@@ -39,9 +41,11 @@ struct RamadanSheet: View {
                     if !cities.contains(c) { cities.insert(c, at: 0) }
                     city = c
                 } else { city = cities.first }
+                original = fields
             }
             .task(id: city) { if let c = city { times = await store.engineRef.prayer(lat: c.lat, lon: c.lon, fa: c.fa) } }
         }
+        .keepsChanges(original != nil && fields != original, save: save)
     }
     private func save() {
         if on, let c = city {
@@ -57,7 +61,15 @@ struct RamadanBanner: View {
     @State private var times: PrayerTimes?
     @State private var sheet = false
 
-    private var isRamadan: Bool { Calendar(identifier: .islamicUmmAlQura).component(.month, from: Date()) == 9 }
+    /// Whether it's Ramadan today: worked out once a day (the Diary asks on every redraw).
+    static var isRamadan: Bool {
+        let today = Day.today
+        if let a = answer, a.day == today { return a.yes }
+        let yes = Calendar(identifier: .islamicUmmAlQura).component(.month, from: Date()) == 9
+        answer = (today, yes)
+        return yes
+    }
+    private static var answer: (day: String, yes: Bool)?
 
     var body: some View {
         Group {
@@ -82,7 +94,7 @@ struct RamadanBanner: View {
                         Button("Ramadan settings", systemImage: "gearshape") { sheet = true }.labelStyle(.iconOnly).foregroundStyle(.secondary)
                     }
                 }
-            } else if isRamadan && !store.ramadanOn {
+            } else if Self.isRamadan && !store.ramadanOn {
                 HStack(spacing: 12) {
                     Image(systemName: "moon.stars.fill").font(.brand(.title3)).foregroundStyle(.tint)
                     VStack(alignment: .leading, spacing: 4) {
@@ -93,11 +105,16 @@ struct RamadanBanner: View {
                 }
             }
         }
-        .task(id: store.version) {
-            let r = store.root["settings"]?["ramadan"]
-            if let lat = r?["lat"]?.number, let lon = r?["lon"]?.number { times = await store.engineRef.prayer(lat: lat, lon: lon, fa: r?["fa"]?.number ?? 18) }
+        .task(id: "\(Day.today)|\(city?.map { String($0) }.joined(separator: ",") ?? "")") { // the times change with the day and the city, not with your food
+            if let c = city { times = await store.engineRef.prayer(lat: c[0], lon: c[1], fa: c[2]) }
         }
         .sheet(isPresented: $sheet) { RamadanSheet() }
+    }
+    /// Your city: how far north and east it is, and the angle its Fajr goes by.
+    private var city: [Double]? {
+        let r = store.root["settings"]?["ramadan"]
+        guard let lat = r?["lat"]?.number, let lon = r?["lon"]?.number else { return nil }
+        return [lat, lon, r?["fa"]?.number ?? 18]
     }
     private func clock(_ ms: Double) -> String { Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.hour().minute()) }
     private func left(_ ms: Double) -> String {

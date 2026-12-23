@@ -117,6 +117,7 @@ final class Account {
         Keychain.save(s)
         store.signedIn = true
         store.setSync { $0["uid"] = .string(s.uid); $0["email"] = .string(s.email) }
+        store.startWatching()
         await pull(fresh: fresh)
         arrived += 1 // the account's data is here (or couldn't be fetched): now it's safe to judge whether it's new
     }
@@ -216,6 +217,8 @@ final class Account {
             return try await push()
         }
         let cAt = main.number("updatedAt") ?? 0
+        store.flushSave() // a change made a moment ago counts as not uploaded yet
+        let edits = store.edits
         let localAt = store.syncValue("updatedAt")?.number ?? 0, dirty = store.syncValue("dirty")?.bool == true
         if !fresh && !dirty && cAt <= localAt { done(); return }
         let months = try await fs.list("\(base)/food").map { $0.string("data") ?? "{}" }
@@ -227,15 +230,19 @@ final class Account {
             if !split { try await self.push() } else { self.done() }
         }
         if fresh || dirty {
-            let local = store.cloudDataText()
-            if !(await engine.syncHasData(local)) { store.applyCloud(cloud, updatedAt: cAt); return try await took() }
+            let local = await store.cloudDataText()
+            if !(await engine.syncHasData(local)) {
+                guard await store.applyCloud(cloud, updatedAt: cAt, edits: edits) else { return try await pullNow(fresh: fresh) }
+                return try await took()
+            }
             if !(await engine.syncHasData(cloud)) { if sentMonths == nil { sentMonths = [:] }; return try await push() }
             let merged = await engine.syncMerge(local: local, cloud: cloud, cloudNewer: cAt > localAt)
-            store.applyCloud(merged, updatedAt: (Date().timeIntervalSince1970 * 1000).rounded())
+            // you changed something while this was under way: start again with it included
+            guard await store.applyCloud(merged, updatedAt: (Date().timeIntervalSince1970 * 1000).rounded(), edits: edits) else { return try await pullNow(fresh: fresh) }
             if sentMonths == nil { sentMonths = [:] }
             return try await push()
         }
-        store.applyCloud(cloud, updatedAt: cAt)
+        guard await store.applyCloud(cloud, updatedAt: cAt, edits: edits) else { return try await pullNow(fresh: fresh) }
         try await took()
     }
 
@@ -283,7 +290,7 @@ final class Account {
 
     func photoSync() async {
         guard let s = try? await validSession() else { return }
-        let lib = PhotoLibrary.shared; lib.load()
+        let lib = PhotoLibrary.shared; await lib.load()
         let fs = Firestore(token: s.idToken), base = "users/\(s.uid)/setpoint/state", uid = s.uid
         do {
             var idx: [String: Firestore.Value] = [:]
@@ -310,7 +317,7 @@ final class Account {
                     lib.delete(p, remember: false) // deleted on another phone
                 } else {
                     let m = Self.meta(p)
-                    var f = m; f["id"] = .string(p.id); f["img"] = .string(PhotoLibrary.cloudCopy(p.full)); f["thumb"] = .string(p.thumb)
+                    var f = m; f["id"] = .string(p.id); f["img"] = .string(await PhotoLibrary.cloudCopy(p.full)); f["thumb"] = .string(p.thumb)
                     try await fs.run([.set("\(base)/photos/\(p.id)", f)])
                     idx[p.id] = .map(m); changed = true; lib.markSynced(p.id, uid: uid, u: lu)
                 }

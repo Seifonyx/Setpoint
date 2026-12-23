@@ -211,7 +211,7 @@
     if (piece && p.qty != null) return { qty: q, unit: piece.label, sure: p.unit == null };
     var ds = defaultServing(f); return { qty: ds.qty, unit: ds.unit.label, sure: false };
   }
-  return {
+  var api = {
     // Your data, in the web app's format (cleaned exactly as the web app cleans it).
     setState: function (txt) { var raw = JSON.parse(txt); state = keepIos(raw, migrate(raw)); setMeals(); dataVer++; return 'ok'; },
     getState: function () { return J(state); },
@@ -498,6 +498,12 @@
       var p = dayPlan(d); if (!p) return 'null';
       return J({ kcal: roundKcal(p.target), protein: p.protein, carbs: p.carbs, fat: p.fat, train: p.train == null ? null : p.train, flex: p.flex || 0, mode: p.mode || null });
     },
+    // Several days' targets in one go (the days the Diary has shown, redone after each change): { day: plan }.
+    dayPlans: function (txt) {
+      var o = {}, self = this;
+      JSON.parse(txt).forEach(function (d) { var p = JSON.parse(self.dayPlan(d)); if (p) o[d] = p; });
+      return J(o);
+    },
     trend: function (d) { var t = trendAt(dayNum(d)); return J(t == null ? null : t); },
     // Everything the Plan screens show.
     overview: function () {
@@ -648,8 +654,10 @@
         __today = d; dataVer++;
         // "today" goes back to the real today even if a week can't be worked out (otherwise every list stays stuck)
         try {
-          var m = measuredEnergyNow(), goalKey = Object.keys(state.goals).filter(function (x) { return x <= d; }).sort().pop();
-          out.push({ date: d, tdee: m.ready ? m.tdee : null, intake: m.ready ? m.intake : null, target: goalKey ? state.goals[goalKey].k : null, trend: trendAt(dayNum(d)) });
+          onePass(function () { // one pass per week: "today" is a different day in each
+            var m = measuredEnergyNow(), goalKey = Object.keys(state.goals).filter(function (x) { return x <= d; }).sort().pop();
+            out.push({ date: d, tdee: m.ready ? m.tdee : null, intake: m.ready ? m.intake : null, target: goalKey ? state.goals[goalKey].k : null, trend: trendAt(dayNum(d)) });
+          });
         } finally { __today = null; dataVer++; }
       }
       return J(out);
@@ -695,6 +703,24 @@
     tick: function () { var t = autoTune(); recordGoal(); return J(t || null); },
     // Today's target written down straight after a change to your plan (not only when the app next opens), so the
     // Diary never shows yesterday's numbers for a moment. 'changed' when it wrote a new one.
-    recordGoal: function () { var before = JSON.stringify(state.goals); recordGoal(); return JSON.stringify(state.goals) === before ? 'same' : 'changed'; },
+    recordGoal: function () {
+      var before = JSON.stringify(state.goals); readPass(recordGoal);
+      if (JSON.stringify(state.goals) === before) return 'same';
+      dataVer++; return 'changed';
+    },
     undoTune: function () { var t = state.ui.tune; if (t) undoTune(t); return 'ok'; }
   };
+  // The questions that only read your data: they share one pass (readPass in 04) until something changes. Every other
+  // call may change something, so it starts a new one. When adding a call: list it here only if it changes nothing.
+  var READS = ['search', 'searchSorted', 'searchIn', 'listSorted', 'recents', 'mealList', 'frequent', 'favorites', 'myFoods', 'recipes', 'mineAll', 'savedMeals',
+    'dayPlan', 'dayPlans', 'trend', 'overview', 'targets', 'highIn', 'nutrients', 'weekReview', 'achievements', 'insights', 'dayScore',
+    'repeatKinds', 'itemKinds', 'itemNutrientRows', 'kindsOf', 'nutrientSources', 'progress', 'nutrition'];
+  // These change nothing either, and need none of it: they leave the shared pass as it is.
+  var NEITHER = ['recordGoal', 'getState', 'part', 'food', 'macros', 'item', 'reamount', 'fmtAmt', 'tr', 'validBarcode', 'barcodeLocal', 'paceValue', 'cities', 'prayer'];
+  Object.keys(api).forEach(function (k) {
+    var f = api[k]; if (typeof f !== 'function' || NEITHER.indexOf(k) >= 0) return;
+    api[k] = READS.indexOf(k) >= 0
+      ? function () { var self = this, a = arguments; return readPass(function () { return f.apply(self, a); }); }
+      : function () { dropPass(); try { return f.apply(this, arguments); } finally { dropPass(); } };
+  });
+  return api;

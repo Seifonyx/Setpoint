@@ -48,7 +48,7 @@ struct GuestPlanView: View {
         return g
     }
     private var key: String {
-        (try? JSONEncoder().encode(JSONValue.object(guest))).map { String(decoding: $0, as: UTF8.self) } ?? ""
+        JSONValue.object(guest).encoded(sorted: true).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
 
     var body: some View {

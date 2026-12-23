@@ -99,7 +99,10 @@ struct InsightsView: View {
         }
         .brandList()
         .navigationTitle("Weight factors")
-        .task(id: "\(store.version)|\(store.foodsReady)") { data = await store.engineRef.insights() }
+        .taskWhenShown(id: "\(store.version)|\(store.foodsReady)") {
+            let d = await store.engineRef.insights()
+            if d != data { data = d }
+        }
     }
 }
 

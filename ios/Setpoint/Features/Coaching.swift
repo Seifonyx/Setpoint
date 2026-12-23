@@ -37,7 +37,10 @@ struct ExpenditureChart: View {
             }
         }
         .padding(.vertical, 6)
-        .task(id: store.version) { points = await store.engineRef.expenditureHistory(weeks: 12) }
+        .taskWhenShown(id: "\(store.version)") {
+            let p = await store.engineRef.expenditureHistory(weeks: 12)
+            if p != points { points = p }
+        }
     }
     private func legend(_ c: Color, _ t: LocalizedStringKey) -> some View {
         HStack(spacing: 5) { Capsule().fill(c).frame(width: 14, height: 4); Text(t).font(.brand(.caption)).foregroundStyle(Brand.ink2) }
@@ -97,7 +100,10 @@ struct NutrientSourcesView: View {
         }
         .brandList()
         .navigationTitle(data?.label ?? "")
-        .task(id: "\(days)|\(store.version)") { data = await store.engineRef.nutrientSources(key, day: day, days: days) }
+        .taskWhenShown(id: "\(days)|\(store.version)") {
+            let d = await store.engineRef.nutrientSources(key, day: day, days: days)
+            if d != data { data = d }
+        }
         .navigationDestination(isPresented: $showHigh) { FoodsHighInView(key: key, label: data?.label ?? "", unit: data?.unit ?? "", day: day) }
     }
     private func amount(_ v: Double, _ unit: String) -> String {
@@ -162,9 +168,10 @@ struct CheckInView: View {
                 story = true
             }
         }
-        .task(id: store.version) {
-            review = await store.engineRef.weekReview()
-            history = await store.engineRef.expenditureHistory(weeks: 3)
+        .taskWhenShown(id: "\(store.version)") {
+            let r = await store.engineRef.weekReview(), h = await store.engineRef.expenditureHistory(weeks: 3)
+            if r != review { review = r }
+            if h != history { history = h }
         }
         .onAppear { UserDefaults.standard.set(Self.weekKey, forKey: "checkInSeen") }
     }
