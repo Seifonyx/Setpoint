@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.3.0",
+          "buildVersion": "446",
+          "date": "2026-12-23T14:16:03Z",
+          "localizedDescription": "Faster everywhere, and swiping a page down never loses your changes.\n\n• Swipe a page down with something changed on it (a meal, a recipe, a food's amount, a saved day, your plan…) and Setpoint asks whether to save it, instead of throwing it away. Nothing changed? It closes as before.\n• The app does much less work behind each food, weigh-in and water you log, so scrolling and typing stay smooth, most of all with months of food in your diary.\n• Search answers sooner, your lists in Add food update in one go, and Weight factors and Nutrition open quicker.\n• Reading a day off the weight chart follows your finger more smoothly, and progress photos scroll without waiting for each picture.\n• An ingredient added to a saved recipe stays when you come back to the recipe. It used to disappear before you could save it.\n• A food added while the app was still syncing can't be overwritten by the older copy.\n• Days are saved right on iPhones set to the Islamic, Buddhist or Japanese calendar.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.3.0/Setpoint.ipa",
+          "size": 12241079,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.2.1",
           "buildVersion": "443",
           "date": "2026-12-17T13:09:14Z",
