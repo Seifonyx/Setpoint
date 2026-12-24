@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.4.0",
+          "buildVersion": "451",
+          "date": "2026-12-24T19:03:37Z",
+          "localizedDescription": "Snap your plate is all new: it knows what's on the plate, and how much.\n\n• Take a photo of your meal, or choose one, and Google's Gemini names each food and judges its weight, Egyptian dishes too. If the food is on a kitchen scale, it uses the weight on the display.\n• The calories and macros come from Setpoint's own food list, as when you log it yourself.\n• Check it before it's added: each food has its number on the photo, its amount to change in a tap, and what else it could be.\n• Tell it what a photo can't show, like \"fried in ghee\" or \"I ate half\", and it looks again.\n• It's off until you turn it on, with a free key from Google. The app shows you where the photos go first, and the Privacy Policy is updated.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.4.0/Setpoint.ipa",
+          "size": 12499678,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.3.1",
           "buildVersion": "449",
           "date": "2026-12-24T18:24:48Z",
