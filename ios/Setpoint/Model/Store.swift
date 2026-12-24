@@ -442,6 +442,7 @@ final class Store {
         clearUndo()
         try? FileManager.default.removeItem(at: Self.photosURL)
         PhotoLibrary.shared.reload()
+        PlateAI.turnOff()
         save()
     }
 

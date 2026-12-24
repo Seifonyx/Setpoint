@@ -176,6 +176,9 @@ struct DeviceSettingsView: View {
                 Text(healthNote ?? String(localized: "Weigh-ins from your smart scale, and your average steps."))
             } }
             Section {
+                NavigationLink { PlateSetup() } label: { TileLabel("Plate photos", "camera.fill", Brand.green) }
+            } header: { Text("Snap your plate") } footer: { Text("Where your plate photos go, and the key they use.") }
+            Section {
                 Toggle(isOn: $live) { TileLabel("Calories on the Lock Screen", "lock.iphone", Brand.ink2) }
             } header: { Text("Lock Screen") } footer: { Text("Today's calories left, on the Lock Screen and in the Dynamic Island.") }
             Section {

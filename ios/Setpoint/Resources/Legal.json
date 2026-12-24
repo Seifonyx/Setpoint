@@ -3,7 +3,7 @@
   {
    "id": "privacy",
    "title": "Privacy Policy",
-   "meta": "Setpoint for iPhone · Effective 18 November 2026 · Setpoint, Egypt",
+   "meta": "Setpoint for iPhone · Effective 24 December 2026 · Setpoint, Egypt",
    "sections": [
     {
      "heading": "Who we are",
@@ -22,7 +22,8 @@
       {
        "list": [
         "Setpoint needs an account. What you log is kept on your iPhone and in your account, so it's safe if you change phones. We use it only to run the app for you.",
-        "Photo recognition, label reading, barcode scanning and \"describe your meal\" all happen **on your iPhone**. Your photos aren't sent anywhere to be analysed.",
+        "Label reading, barcode scanning and \"describe your meal\" happen **on your iPhone**.",
+        "\"Snap your plate\" is off until you turn it on. Then each plate photo you take for it is sent to **Google's Gemini**, which says what the food is. Google may use those photos to improve its products.",
         "If you speak what you ate, Apple's speech recognition turns it into text, on your iPhone where it can.",
         "We don't show ads, don't use analytics or tracking, and don't sell or rent your data.",
         "You can download everything (You → Back up, or You → Export to a spreadsheet) and delete your account and its data at any time (You → Account → Delete account)."
@@ -46,19 +47,22 @@
        "p": "**4. Apple Health.** Only if you turn it on (You → Settings → Apple Health): Setpoint reads your **weight** and **steps** from Apple Health to fill in your weigh-ins and estimate what you burn, and, if you choose \"Save weigh-ins to Apple Health\", saves your weigh-ins there. What it reads is treated like anything else you log (kept on your iPhone and in your account). Health data is never used for advertising or shared with anyone else. You can change what Setpoint may read or save at any time in the Health app."
       },
       {
-       "p": "**5. Camera and photos.** Used only when you choose to: scan a barcode, photograph a nutrition label or your plate, or add a progress photo. Barcodes, labels and food photos are read on your iPhone by Apple's built-in tools. A food photo isn't stored. Progress photos are kept on your iPhone and in your account."
+       "p": "**5. Camera and photos.** Used only when you choose to: scan a barcode, photograph a nutrition label or your plate, or add a progress photo. Barcodes and labels are read on your iPhone by Apple's built-in tools. Plate photos are different: see the next point. Setpoint doesn't keep photos of labels or plates. Progress photos are kept on your iPhone and in your account."
       },
       {
-       "p": "**6. Describe or say your meal.** You can type what you ate, or tap the microphone and say it, and the app splits it into foods. Splitting it happens on your iPhone (with Apple's on-device model on iPhones with Apple Intelligence). To turn your voice into text, Setpoint uses Apple's speech recognition, which runs on your iPhone where Apple supports it for your language; otherwise Apple processes the recording under its own privacy terms. The microphone is used only while you're speaking to the app, and Setpoint doesn't keep the recording."
+       "p": "**6. Snap your plate.** Off until you turn it on, after the app tells you where the photos go. It works with a key you get from Google for its **Gemini** service, under your own Google account and Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms), which ask that you're 18 or over. When you then photograph your plate or choose a photo of it, the app sends Google that photo and anything you write about it, to learn which foods are in it and how much of each. The app takes out the place and time stored in the photo first, and never sends your diary, weight or Setpoint account details. On Google's free service, Google may use the photos and its answers to improve its products, and people working for Google may look at them, so don't include faces, documents or anything private. If your key belongs to a Google project you pay for, Google's terms for paid services apply instead. The key is kept only in this iPhone's Keychain and is sent only to Google. Turn this off and remove the key at any time in You → Settings → Plate photos; for photos already sent, see [Google's privacy policy](https://policies.google.com/privacy)."
       },
       {
-       "p": "**7. Recipe links.** When you import a recipe from a link, the app downloads that page from its website to read the recipe, the way your browser would. That website can see your IP address; it doesn't receive your diary or account details."
+       "p": "**7. Describe or say your meal.** You can type what you ate, or tap the microphone and say it, and the app splits it into foods. Splitting it happens on your iPhone (with Apple's on-device model on iPhones with Apple Intelligence). To turn your voice into text, Setpoint uses Apple's speech recognition, which runs on your iPhone where Apple supports it for your language; otherwise Apple processes the recording under its own privacy terms. The microphone is used only while you're speaking to the app, and Setpoint doesn't keep the recording."
       },
       {
-       "p": "**8. Food lookups.** When you scan a barcode that isn't in the app's own food list, the barcode number is sent to **Open Food Facts**, a public food database, to find the product. Like any online service, they can see your IP address. They don't receive your diary or account details."
+       "p": "**8. Recipe links.** When you import a recipe from a link, the app downloads that page from its website to read the recipe, the way your browser would. That website can see your IP address; it doesn't receive your diary or account details."
       },
       {
-       "p": "**9. On your iPhone only.** Reminders, the app lock (Face ID or your passcode), widgets and the Lock Screen calories are handled by your iPhone. Face ID is checked by iOS; Setpoint never gets your face data."
+       "p": "**9. Food lookups.** When you scan a barcode that isn't in the app's own food list, the barcode number is sent to **Open Food Facts**, a public food database, to find the product. Like any online service, they can see your IP address. They don't receive your diary or account details."
+      },
+      {
+       "p": "**10. On your iPhone only.** Reminders, the app lock (Face ID or your passcode), widgets and the Lock Screen calories are handled by your iPhone. Face ID is checked by iOS; Setpoint never gets your face data."
       }
      ]
     },
@@ -66,7 +70,7 @@
      "heading": "Legal bases",
      "blocks": [
       {
-       "p": "We rely on your **explicit consent** for storing your health data in your account; on **providing the service you asked for** for your account and app features; and on our **legitimate interest** in keeping the app secure. This follows Egypt's Personal Data Protection Law (Law No. 151 of 2020) and, for people in the European Economic Area or the UK, the GDPR."
+       "p": "We rely on your **explicit consent** for storing your health data in your account and for sending plate photos to Google (you can withdraw it by turning Plate photos off); on **providing the service you asked for** for your account and app features; and on our **legitimate interest** in keeping the app secure. This follows Egypt's Personal Data Protection Law (Law No. 151 of 2020) and, for people in the European Economic Area or the UK, the GDPR."
       }
      ]
     },
@@ -87,6 +91,7 @@
       {
        "list": [
         "Google (Firebase Authentication and Firestore), only to run your account. If you choose Google sign-in, Google also handles that sign-in.",
+        "Google (Gemini), only if you turn on Snap your plate: the plate photos you take for it and what you write about them.",
         "Open Food Facts, only the barcodes you look up.",
         "Apple, when its speech recognition can't run on your iPhone: only what you say to the app, to turn it into text.",
         "Authorities, only if the law requires it."

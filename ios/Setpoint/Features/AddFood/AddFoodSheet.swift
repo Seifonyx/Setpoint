@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// Add food. Three tabs: All (recent, or search everything), Favorites, and My foods (your own foods, recipes and
@@ -16,6 +17,9 @@ struct AddFoodSheet: View {
     var title: LocalizedStringKey = ""
     /// Saved meals can be chosen too (not for a recipe's ingredients).
     var withMeals = true
+    /// Words to start the search with (the food being changed).
+    var find = ""
+    @State private var foundFirst = false
     @State private var picked: [[String: JSONValue]] = []   // what was handed back, for the tray
     @State private var opening: Opening?
     struct Opening: Identifiable, Hashable { let id: String }
@@ -57,6 +61,11 @@ struct AddFoodSheet: View {
     @AppStorage("searchSort") private var sort = "best"
     @AppStorage("verifiedOnly") private var verifiedOnly = false
     @State private var plateCam = false
+    @State private var plateSetup = false       // plate photos aren't on yet: that first
+    @State private var plateNext: PlateFrom?    // then on to the camera, or your photos
+    @State private var choosingPlate = false
+    @State private var chosenPlate: PhotosPickerItem?
+    enum PlateFrom { case camera, photos }
     @State private var logging: SavedMeal?
     @State private var plate: PlateBox?
     @AppStorage("favSort") private var favSort = "recent"
@@ -97,7 +106,30 @@ struct AddFoodSheet: View {
         else { withAnimation { store.add(items, to: day, label: label) } }
     }
 
+    /// The page, with everything Snap your plate opens (apart from the rest: one long chain is slow to compile).
     private var page: some View {
+        listPage
+            .fullScreenCover(isPresented: $plateCam, onDismiss: { if let i = shotPlate { shotPlate = nil; plate = PlateBox(image: i) } }) {
+                PhotoCamera { shotPlate = $0; plateCam = false }.ignoresSafeArea()
+            }
+            .sheet(item: $plate) { p in PlateSheet(image: p.image, meal: meal, day: day) }
+            .sheet(isPresented: $plateSetup, onDismiss: { let n = plateNext; plateNext = nil; if let n, PlateAI.isOn { snap(n) } }) {
+                NavigationStack { PlateSetup { plateSetup = false } }
+            }
+            .photosPicker(isPresented: $choosingPlate, selection: $chosenPlate, matching: .images)
+            .onChange(of: chosenPlate) { _, item in
+                guard let item else { return }
+                Task {
+                    let image = (try? await item.loadTransferable(type: Data.self)).flatMap { UIImage(data: $0) }
+                    chosenPlate = nil
+                    try? await Task.sleep(for: .milliseconds(500)) // your photos close first
+                    if let image { plate = PlateBox(image: image) }
+                }
+            }
+            .task { if !find.isEmpty && !foundFirst { foundFirst = true; query = find } }
+    }
+
+    private var listPage: some View {
             List {
                 SwiftUI.Section {
                     PillTabs(selection: $tab, options: Tab.allCases.map { ($0, $0.title) })
@@ -148,11 +180,7 @@ struct AddFoodSheet: View {
             .fullScreenCover(isPresented: $labelCam, onDismiss: { if let i = shotLabel { shotLabel = nil; labelPhoto = PhotoBox(image: i) } else { labelCode = nil } }) {
                 PhotoCamera { shotLabel = $0; labelCam = false }.ignoresSafeArea()
             }
-            .fullScreenCover(isPresented: $plateCam, onDismiss: { if let i = shotPlate { shotPlate = nil; plate = PlateBox(image: i) } }) {
-                PhotoCamera { shotPlate = $0; plateCam = false }.ignoresSafeArea()
-            }
             .sheet(item: $logging) { m in MealLogSheet(mealID: m.id, mealKey: meal, day: day) }
-            .sheet(item: $plate) { p in PlateSheet(image: p.image, meal: meal, day: day) }
             .sheet(item: $labelPhoto, onDismiss: { labelCode = nil; if let id = labelSaved { labelSaved = nil; open(id) } }) { b in
                 LabelSheet(photo: b.image, name: query, code: labelCode) { labelSaved = $0 }
             }
@@ -171,7 +199,7 @@ struct AddFoodSheet: View {
             }
             .animation(.snappy, value: lookingUp)
             .task { if startScan && !startedScan { startedScan = true; scanning = true } }
-            .task { if labelPhoto == nil, !triedTest { triedTest = true; labelPhoto = PhotoBox.test("labelphoto") } }
+            .task { if labelPhoto == nil, !triedTest { triedTest = true; labelPhoto = PhotoBox.test("labelphoto"); if pick == nil, let p = PhotoBox.test("platephoto") { plate = PlateBox(image: p.image) } } }
             .alert("Product not found", isPresented: $notFound) {
                 Button("Scan the label") { labelCam = true }
                 Button("Quick add") { labelCode = nil; quickAdd = true }
@@ -510,7 +538,10 @@ struct AddFoodSheet: View {
                 HStack(spacing: 4) {
                     // the camera: every way in that uses it (your plate, a barcode, a nutrition label)
                     Menu {
-                        if pick == nil { Button("Snap your plate", systemImage: "fork.knife") { plateCam = true } }
+                        if pick == nil {
+                            Button("Snap your plate", systemImage: "fork.knife") { snap(.camera) }
+                            Button("Plate from your photos", systemImage: "photo") { snap(.photos) }
+                        }
                         Button("Scan barcode", systemImage: "barcode.viewfinder") { scanning = true }
                         Button("Scan a nutrition label", systemImage: "text.viewfinder") { labelCam = true }
                     } label: { BarIcon("camera") }
@@ -570,6 +601,11 @@ struct AddFoodSheet: View {
 
     // MARK: Actions
 
+    /// Your plate, from the camera or your photos (the first time: where photos go, and turning it on).
+    private func snap(_ from: PlateFrom) {
+        guard PlateAI.isOn else { plateNext = from; plateSetup = true; return }
+        switch from { case .camera: plateCam = true; case .photos: choosingPlate = true }
+    }
     private func loadLists() async {
         let e = store.engineRef
         let rec = await e.list("recents", meal: meal), freq = await e.list("frequent", meal: meal)

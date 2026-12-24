@@ -478,6 +478,15 @@
     toggleFav: function (id) { if (isFav(id)) state.favs = state.favs.filter(function (x) { return x !== id; }); else state.favs.unshift(id); return J(state.favs); },
     // Barcodes: your foods and the built-in packaged list first (offline), else the app asks Open Food Facts and hands the answer here.
     // A nutrition label from its photo's text (engine/src/15-label.js): one or more readings of it, each a list of lines.
+    // Snap your plate (15-plate.js): what to ask Gemini about the photo, and the foods in its answer.
+    plateAsk: function (note) { return J(plateAsk(note)); },
+    plateRead: function (answer) { return J(plateRead(answer)); },
+    // A food chosen by hand on the plate's page, at the amount chosen.
+    plateHit: function (id, qty, label) {
+      var f = getFood(id), u = f && unitsFor(f).find(function (x) { return x.label === label; }); if (!u) return 'null';
+      var k = function (key) { var v = per100(f, key); return v == null ? 0 : v * u.g / 100; };
+      return J({ id: f.id, name: L(f.name), kind: ftKind(f), qty: qty, unit: label, step: label === 'g' || label === 'ml' ? (qty <= 30 ? 5 : qty <= 150 ? 10 : 25) : 0.5, per: [k('kcal'), k('p'), k('c'), k('f')] });
+    },
     readLabel: function (t) { return J(readLabel(JSON.parse(t))); },
     validBarcode: function (c) { return validBarcode(c); },
     barcodeLocal: function (code) {
@@ -714,11 +723,11 @@
   };
   // The questions that only read your data: they share one pass (readPass in 04) until something changes. Every other
   // call may change something, so it starts a new one. When adding a call: list it here only if it changes nothing.
-  var READS = ['search', 'searchSorted', 'searchIn', 'listSorted', 'recents', 'mealList', 'frequent', 'favorites', 'myFoods', 'recipes', 'mineAll', 'savedMeals',
+  var READS = ['search', 'plateRead', 'searchSorted', 'searchIn', 'listSorted', 'recents', 'mealList', 'frequent', 'favorites', 'myFoods', 'recipes', 'mineAll', 'savedMeals',
     'dayPlan', 'dayPlans', 'trend', 'overview', 'targets', 'highIn', 'nutrients', 'weekReview', 'achievements', 'insights', 'dayScore',
     'repeatKinds', 'itemKinds', 'itemNutrientRows', 'kindsOf', 'nutrientSources', 'progress', 'nutrition'];
   // These change nothing either, and need none of it: they leave the shared pass as it is.
-  var NEITHER = ['readLabel', 'recordGoal', 'getState', 'part', 'food', 'macros', 'item', 'reamount', 'fmtAmt', 'tr', 'validBarcode', 'barcodeLocal', 'paceValue', 'cities', 'prayer'];
+  var NEITHER = ['readLabel', 'plateAsk', 'plateHit', 'recordGoal', 'getState', 'part', 'food', 'macros', 'item', 'reamount', 'fmtAmt', 'tr', 'validBarcode', 'barcodeLocal', 'paceValue', 'cities', 'prayer'];
   Object.keys(api).forEach(function (k) {
     var f = api[k]; if (typeof f !== 'function' || NEITHER.indexOf(k) >= 0) return;
     api[k] = READS.indexOf(k) >= 0

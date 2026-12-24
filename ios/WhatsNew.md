@@ -8,6 +8,15 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.4.0
+Snap your plate is all new: it knows what's on the plate, and how much.
+
+- Take a photo of your meal, or choose one, and Google's Gemini names each food and judges its weight, Egyptian dishes too. If the food is on a kitchen scale, it uses the weight on the display.
+- The calories and macros come from Setpoint's own food list, as when you log it yourself.
+- Check it before it's added: each food has its number on the photo, its amount to change in a tap, and what else it could be.
+- Tell it what a photo can't show, like "fried in ghee" or "I ate half", and it looks again.
+- It's off until you turn it on, with a free key from Google. The app shows you where the photos go first, and the Privacy Policy is updated.
+
 ## 1.3.1
 Scanning a nutrition label works now, instead of crashing.
 

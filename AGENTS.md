@@ -50,7 +50,7 @@ ios/                      the iPhone app
   Setpoint/Model/         Store (all data, saving, undo), Engine (JavaScriptCore bridge), Account (sign-in + sync),
                           Models (FoodItem, WeighIn, DayPlan…), Format (Day dates, Fmt numbers), JSONValue
   Setpoint/Features/      screens: Diary/ (DiaryView, MealSection, FoodDetailSheet, Sheets), AddFood/ (AddFoodSheet,
-                          FoodAmountView, UnitPicker, barcode, label scan, plate photo, voice), Plan/ (PlanView,
+                          FoodAmountView, UnitPicker, barcode, label scan, PlateAI + PlatePhoto, voice), Plan/ (PlanView,
                           PlanSheets, PlanOptions, GuestPlanView), FoodsView, DayPlanner (Plan my day, Saved days),
                           DayEditor (build a saved day), LogSheets (log from Foods' lists), MealsAndRepeats, MealEditor, RecipeEditor, ImportRecipe,
                           ProgressScreen, BodyFasting, PhotosView, YouView, AccountView, AuthFlow, Onboarding, Coaching,
@@ -61,7 +61,7 @@ ios/                      the iPhone app
                           engine.js and foods.json here are build outputs (gitignored)
   Widgets/                widgets and the Live Activity
   UITests/                the UI tests: UITest.swift (checks), DiaryTests, FoodsTests, AddFoodTests, TabBarTests,
-                          KeepChangesTests, JSONTests (JSONValue and Day on their own, no app), LabelTests (photos of
+                          KeepChangesTests, JSONTests (JSONValue and Day on their own, no app), PlateTests (Snap your plate, with answers written out), LabelTests (photos of
                           labels in Labels/ through the reader, no app; and the page in the app)
   legal/                  legal pages; `node ios/legal/build.js` writes Resources/Legal.json
 engine/
@@ -70,6 +70,8 @@ engine/
   build.js                writes ios/Setpoint/Resources/engine.js and copies foods.json into the app
   search-check.js         common searches must put the right food first
   pass-check.js           answers kept between questions are never old ones (readPass)
+  plate-check.js          the foods named on a plate photo become the right foods and amounts (plateRead)
+  plate-photo.js          a real photo through Gemini and the food list (needs GEMINI_API_KEY; not part of a run)
   label-check.js          a nutrition label's text, in every layout, gives the right numbers (readLabel)
   uses-check.js           a changed food or recipe reaches every place it's used (refreshItems)
   check-recipe-import.js  recipe import against real recipe sites (needs internet)
@@ -145,7 +147,7 @@ today hold planned food only. Planned food counts toward a day only on days stil
 - Modules: 01 storage defaults, 02 date helpers, 03 migrate (old formats), 04 weight trend, 05 energy (expenditure,
   targets, adaptive tuning), 06 food database (and restaurant/Egyptian dishes), 07 language (Arabic), 08 sync merge,
   09 cycle/Ramadan/insights, 10 nutrients, 11 water, 12 diary maths (streaks), 13 week review, 14 achievements,
-  15 day planner (Plan my day) and nutrition labels (15-label), 16 the API the app calls (last: it returns the API).
+  15 day planner (Plan my day) nutrition labels (15-label) and plate photos (15-plate), 16 the API the app calls (last: it returns the API).
 - To add an engine call: add it to `engine/src/16-api.js`, wrap it in `Engine.swift`, run
   `node engine/build.js && node engine/search-check.js`.
 - Questions share their work through `readPass` (04): the day-by-day sums are kept until the data (`dataVer`) or the day
@@ -239,6 +241,14 @@ today hold planned food only. Planned food counts toward a day only on days stil
 - AltStore refuses an app whose permissions aren't all listed in the source (`appPermissions`); the workflow reads them
   from the built .ipa and the `.entitlements` files (`ci/sidestore.py`), so a new permission is picked up by itself. The in-app Update
   button (`App/UpdateCheck.swift`) opens `altstore://install?url=…`.
+- Snap your plate: `PlateAI.swift` sends the photo (made smaller, its place and time removed) to Gemini over REST with the
+  person's own free key (Keychain; `PlateSetup` says where photos go and turns it on, also in You › Settings). Gemini only
+  names the foods and judges their weight; the engine (`15-plate.js`: `plateAsk` the question, `plateRead` the answer)
+  finds each one in the food list, using Gemini's rough numbers per 100 g only to choose between foods with the same name.
+  A food the list doesn't have stays empty for the person to choose: Gemini's calories are never logged. Two models in
+  turn (`PlateAI.models`), as each has its own free daily limit. Not through Firebase AI Logic: it only answers apps
+  that pass App Check, which one installed with AltStore can't. Never put a key in the repo or the app.
+  UI tests: `-platephoto <file> -plateanswer <file, offline, limit or key>`.
 - Nutrition labels: `AddFood/LabelOCR.swift` reads the photo's text with places (up to six tries: plain, Arabic, enlarged and
   sharpened, turned), stopping when the engine's `readLabel` (`15-label.js`) is `sure`: it puts each number beside its name
   and in its column (serving, 100 g; `lbPass` tries the tilts a photo could have and keeps the one that adds up), puts right a misread only when the calories or the % prove it, and names in `check`
@@ -248,13 +258,13 @@ today hold planned food only. Planned food counts toward a day only on days stil
   `DispatchQueue` of their own (`LabelOCR.atDesk`; never inside `Task.detached`: Swift's few shared threads filled up with
   two readings and Vision waited for one of them forever, stuck on "Reading the label…"), or
   build the closure in a `nonisolated` function (`VoiceInput`).
-- Barcodes and online search use Open Food Facts. Describe-what-you-ate and plate photos use on-device models.
+- Barcodes and online search use Open Food Facts. Describe-what-you-ate uses the on-device model.
 
 ## Build, test and release
 
 What you can run locally (Windows, Node):
 ```
-node engine/build.js && node engine/search-check.js && node engine/uses-check.js && node engine/pass-check.js && node engine/label-check.js && node ci/strings-check.js
+node engine/build.js && node engine/search-check.js && node engine/uses-check.js && node engine/pass-check.js && node engine/label-check.js && node engine/plate-check.js && node ci/strings-check.js
 node engine/check-recipe-import.js        # needs internet; some sites block scripts
 ```
 

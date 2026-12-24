@@ -144,6 +144,11 @@ actor Engine {
         guard let d = try? JSONEncoder().encode(passes) else { return nil }
         return decode(LabelRead.self, "readLabel", [String(decoding: d, as: UTF8.self)])
     }
+    /// Snap your plate (engine/src/15-plate.js): what to ask about the photo (it goes where the text says @PHOTO@), the
+    /// foods in the answer, matched to the food list, and a food chosen by hand.
+    func plateAsk(_ note: String) -> String? { call("plateAsk", [note]) }
+    func plateRead(_ answer: String) -> PlateAnswer? { decode(PlateAnswer.self, "plateRead", [answer]) }
+    func plateHit(_ id: String, qty: Double, unit: String) -> PlateHit? { decode(PlateHit.self, "plateHit", [id, qty, unit]) }
     func barcodeLocal(_ code: String) -> String? { decode(String.self, "barcodeLocal", [code]) }
     func validBarcode(_ code: String) -> Bool { sp.invokeMethod("validBarcode", withArguments: [code])?.toBool() ?? false }
     /// An Open Food Facts answer, read the way the web app reads it. Returns the food's id, or nil if it isn't usable.
