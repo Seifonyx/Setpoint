@@ -20,6 +20,7 @@ struct AddFoodSheet: View {
     @State private var opening: Opening?
     struct Opening: Identifiable, Hashable { let id: String }
     @State private var startedScan = false
+    @State private var triedTest = false
     @State private var query = UserDefaults.standard.string(forKey: "search") ?? "" // build-server screenshots can open with a search
     @State private var tab = Tab(rawValue: UserDefaults.standard.string(forKey: "addtab") ?? "") ?? .all // -addtab: build-server screenshots
     @State private var hits: [FoodHit] = []
@@ -41,7 +42,11 @@ struct AddFoodSheet: View {
     @State private var newMeal = false
     @State private var creating: String?
     @State private var labelCam = false
-    @State private var labelValues: LabelValuesBox?
+    @State private var labelPhoto: PhotoBox?   // a photographed label, being read
+    @State private var shotLabel: UIImage?     // from the camera, shown once the camera has closed
+    @State private var shotPlate: UIImage?
+    @State private var labelCode: String?      // the barcode that wasn't found, for the food its label makes
+    @State private var labelSaved: String?     // the food made from the label: its amount next
     @State private var scanMessage: String?
     @State private var notFound = false
     @State private var lookingUp = false   // a scanned barcode is being looked up
@@ -139,21 +144,18 @@ struct AddFoodSheet: View {
                 }
             }
             .sheet(item: Binding(get: { creating.map(Prefill.init) }, set: { creating = $0?.name })) { p in CustomFoodSheet(food: nil, prefill: p.name) }
-            .fullScreenCover(isPresented: $labelCam) {
-                LabelCamera { img in
-                    labelCam = false
-                    guard let img else { return }
-                    Task { labelValues = LabelValuesBox(values: await LabelReader.read(img)) }
-                }
-                .ignoresSafeArea()
+            // (the photo's page opens once the camera has closed: opened while it's closing, it sometimes didn't)
+            .fullScreenCover(isPresented: $labelCam, onDismiss: { if let i = shotLabel { shotLabel = nil; labelPhoto = PhotoBox(image: i) } else { labelCode = nil } }) {
+                PhotoCamera { shotLabel = $0; labelCam = false }.ignoresSafeArea()
             }
-            .fullScreenCover(isPresented: $plateCam) {
-                LabelCamera { img in plateCam = false; if let img { plate = PlateBox(image: img) } }
-                    .ignoresSafeArea()
+            .fullScreenCover(isPresented: $plateCam, onDismiss: { if let i = shotPlate { shotPlate = nil; plate = PlateBox(image: i) } }) {
+                PhotoCamera { shotPlate = $0; plateCam = false }.ignoresSafeArea()
             }
             .sheet(item: $logging) { m in MealLogSheet(mealID: m.id, mealKey: meal, day: day) }
             .sheet(item: $plate) { p in PlateSheet(image: p.image, meal: meal, day: day) }
-            .sheet(item: $labelValues) { b in CustomFoodSheet(food: nil, prefill: query, values: b.values) }
+            .sheet(item: $labelPhoto, onDismiss: { labelCode = nil; if let id = labelSaved { labelSaved = nil; open(id) } }) { b in
+                LabelSheet(photo: b.image, name: query, code: labelCode) { labelSaved = $0 }
+            }
             .fullScreenCover(isPresented: $scanning) { BarcodeScreen { code in scanning = false; Task { await lookUp(code) } } }
             .overlay {
                 if lookingUp {
@@ -169,10 +171,11 @@ struct AddFoodSheet: View {
             }
             .animation(.snappy, value: lookingUp)
             .task { if startScan && !startedScan { startedScan = true; scanning = true } }
+            .task { if labelPhoto == nil, !triedTest { triedTest = true; labelPhoto = PhotoBox.test("labelphoto") } }
             .alert("Product not found", isPresented: $notFound) {
                 Button("Scan the label") { labelCam = true }
-                Button("Quick add") { quickAdd = true }
-                Button("Cancel", role: .cancel) {}
+                Button("Quick add") { labelCode = nil; quickAdd = true }
+                Button("Cancel", role: .cancel) { labelCode = nil }
             } message: { Text("This product isn't in Open Food Facts yet. Photograph its nutrition label and Setpoint fills in the numbers.") }
             .alert(scanMessage ?? "", isPresented: Binding(get: { scanMessage != nil }, set: { if !$0 { scanMessage = nil } })) { Button("OK", role: .cancel) {} }
             .task(id: "\(meal)|\(store.version)|\(store.foodsReady)|\(favSort)|\(favVerified)|\(mineSort)") { await loadLists() }
@@ -203,7 +206,6 @@ struct AddFoodSheet: View {
     }
 
     struct Prefill: Identifiable { let name: String; var id: String { name } }
-    struct LabelValuesBox: Identifiable { let id = UUID(); let values: LabelReader.Values }
 
     // MARK: Tabs
 
@@ -667,6 +669,7 @@ struct AddFoodSheet: View {
             if let off = await e.part("offFoods") { store.setRoot("offFoods", off) }
             open(id)
         } else {
+            labelCode = code
             notFound = true
         }
     }

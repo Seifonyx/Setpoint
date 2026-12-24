@@ -8,6 +8,15 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.3.1
+Scanning a nutrition label works now, instead of crashing.
+
+- Photographing a nutrition label no longer closes the app. That was a bug in how the text was read, on every label.
+- It reads far more of the label: calories, protein, carbs and fat, plus saturated fat, sugars, fiber, sodium, vitamins and minerals, from English, Arabic and European labels, tilted, dim or far away.
+- When a label has both a serving and 100 g, pick the one you want.
+- It checks that the numbers agree with each other. Anything it couldn't read or that doesn't add up is outlined, beside the label's photo, instead of being saved wrong.
+- Saving a scanned label goes straight on to its amount, and if you came from a barcode that wasn't found, scanning it next time finds your food.
+
 ## 1.3.0
 Faster everywhere, and swiping a page down never loses your changes.
 

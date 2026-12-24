@@ -216,8 +216,13 @@ struct CustomFoodSheet: View {
     @Environment(\.dismiss) private var dismiss
     let food: [String: JSONValue]?
     var prefill: String = ""
-    /// Numbers read from a nutrition label (per serving), for you to check.
-    var values: LabelReader.Values? = nil
+    /// What a photographed nutrition label said, for you to check against its photo.
+    var label: LabelRead? = nil
+    var photo: UIImage? = nil
+    /// The barcode it was scanned for, so the next scan finds this food.
+    var code: String? = nil
+    /// Called with the new food's id once it's saved.
+    var saved: ((String) -> Void)? = nil
     @State private var name = ""
     @State private var unit = ""
     @State private var grams = ""
@@ -230,6 +235,10 @@ struct CustomFoodSheet: View {
     @State private var error: String?
     @State private var uses: UsePlan?                  // after a change: where it's still used with the old numbers
     @State private var busy = false
+    @State private var basis = "serving"           // the label's column in use: a serving, or 100 g
+    @State private var other: [String: [String]]?  // the other column's boxes as you left them
+    @State private var otherNuts: [String: String] = [:]
+    @State private var bigPhoto = false
 
     /// All the nutrients you can add, grouped like a full nutrition label.
     static var groups: [(LocalizedStringKey, [(String, LocalizedStringKey, String)])] { [
@@ -250,6 +259,7 @@ struct CustomFoodSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                if let label { labelSection(label) }
                 Section {
                     WordsField(label: "Name", text: $name, placeholder: "e.g. Protein shake")
                 } header: { Text("Food") }
@@ -258,10 +268,10 @@ struct CustomFoodSheet: View {
                     NumberField(label: "Weight of one serving", text: $grams, unit: "g", placeholder: "–")
                 } header: { Text("Serving") } footer: { Text("Add the weight if you'd like to log it in grams too.") }
                 Section {
-                    NumberField(label: "Calories", text: $kcal, unit: "kcal", big: true)
-                    NumberField(label: "Protein", text: $p, unit: "g")
-                    NumberField(label: "Carbs", text: $c, unit: "g")
-                    NumberField(label: "Fat", text: $f, unit: "g")
+                    NumberField(label: "Calories", text: $kcal, unit: "kcal", big: true, look: doubt("kcal", kcal))
+                    NumberField(label: "Protein", text: $p, unit: "g", look: doubt("p", p))
+                    NumberField(label: "Carbs", text: $c, unit: "g", look: doubt("c", c))
+                    NumberField(label: "Fat", text: $f, unit: "g", look: doubt("f", f))
                 } header: { Text("Nutrition facts") } footer: {
                     if let error { Text(error).foregroundStyle(Brand.danger) }
                     else if let k = estimate { Text("Per serving. About \(Fmt.kcal(k)) kcal from the macros.") }
@@ -300,10 +310,10 @@ struct CustomFoodSheet: View {
                 defer { if original == nil { original = fields } }
                 guard let x = food else {
                     if name.isEmpty { name = prefill }
-                    if let v = values {
+                    if let label {
                         original = fields // what the label's photo filled in isn't saved anywhere yet: that's a change
-                        func t(_ d: Double?) -> String { d.map { $0.formatted(.number.grouping(.never).locale(Locale(identifier: "en_US_POSIX"))) } ?? "" }
-                        kcal = t(v.kcal); p = t(v.protein); c = t(v.carbs); f = t(v.fat); grams = t(v.grams)
+                        basis = label.use ?? "serving"
+                        if let col = label.main { fill(col) }
                     }
                     return
                 }
@@ -318,6 +328,67 @@ struct CustomFoodSheet: View {
         }
         .keepsChanges(original != nil && fields != original, canSave: !busy && !name.trimmingCharacters(in: .whitespaces).isEmpty && (num(kcal) ?? estimate) != nil, save: save)
     }
+
+    // MARK: From a label's photo
+
+    /// The label's photo to check against, which of its columns to use, and whether the numbers agree.
+    private func labelSection(_ l: LabelRead) -> some View {
+        Section {
+            if let photo {
+                Button { bigPhoto = true } label: {
+                    Image(uiImage: photo).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 220)
+                        .clipShape(.rect(cornerRadius: Radius.chip))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("The label's photo"))
+                .fullScreenCover(isPresented: $bigPhoto) { LabelPhoto(image: photo) }
+            }
+            if let s = l.serving, l.hundred != nil {
+                PillTabs(selection: Binding(get: { basis }, set: { use($0, l) }),
+                         options: [("serving", servingTitle(s)), ("hundred", LocalizedStringKey(l.hundred?.unit == "100 ml" ? "100 ml" : "100 g"))])
+            }
+            Label {
+                Text(verdict(l)).font(.brand(.subheadline)).foregroundStyle(Brand.ink)
+            } icon: {
+                Image(systemName: l.sure ? "checkmark.seal.fill" : "exclamationmark.triangle.fill").foregroundStyle(l.sure ? Brand.green : Brand.over)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(l.sure ? "label-sure" : "label-check")
+        }
+    }
+    private func servingTitle(_ s: LabelRead.Column) -> LocalizedStringKey {
+        if let g = s.g { return "Serving (\(Fmt.amount(g, "g")))" }
+        return "Serving"
+    }
+    private func verdict(_ l: LabelRead) -> LocalizedStringKey {
+        if l.found < 4 { return "Couldn't read every number. Fill in the marked ones from the label." }
+        if !(column(l)?.check.isEmpty ?? true) { return "Something doesn't add up. Check the marked numbers against the label." }
+        if l.known != true { return "The label doesn't say if this is a serving or 100 g. Set the serving's weight below." }
+        return "Read from the label, and the numbers add up."
+    }
+    private func column(_ l: LabelRead) -> LabelRead.Column? { basis == "hundred" ? l.hundred : l.serving }
+    /// A box to look at again: empty, or its number doesn't agree with the others, and you haven't changed it.
+    private func doubt(_ k: String, _ now: String) -> Bool {
+        guard let label, let col = column(label) else { return false }
+        let was = ["kcal": col.kcal, "p": col.p, "c": col.c, "f": col.f][k] ?? nil
+        return now.isEmpty || (col.check.contains(k) && num(now) == was)
+    }
+    private func fill(_ col: LabelRead.Column) {
+        func t(_ d: Double?) -> String { d.map { $0.formatted(.number.grouping(.never).precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US_POSIX"))) } ?? "" }
+        kcal = t(col.kcal); p = t(col.p); c = t(col.c); f = t(col.f); grams = t(col.g); unit = col.unit
+        nuts = col.n.mapValues { t($0) }
+    }
+    /// The label's other column; what you typed in this one is there when you come back.
+    private func use(_ b: String, _ l: LabelRead) {
+        guard b != basis else { return }
+        let mine = [kcal, p, c, f, grams, unit], mineNuts = nuts
+        basis = b
+        if let o = other?[b], o.count == 6 {
+            kcal = o[0]; p = o[1]; c = o[2]; f = o[3]; grams = o[4]; unit = o[5]; nuts = otherNuts
+        } else if let col = column(l) { fill(col) }
+        other = [b == "hundred" ? "serving" : "hundred": mine]; otherNuts = mineNuts
+    }
+
     private var estimate: Double? {
         let pp = num(p) ?? 0, cc = num(c) ?? 0, ff = num(f) ?? 0
         return pp + cc + ff > 0 ? 4 * pp + 4 * cc + 9 * ff : nil
@@ -341,6 +412,7 @@ struct CustomFoodSheet: View {
         v["g"] = num(grams).map { .number(($0 * 10).rounded() / 10) } ?? .null
         v["kcal"] = .number(k.rounded())
         v["p"] = .number(num(p) ?? 0); v["c"] = .number(num(c) ?? 0); v["f"] = .number(num(f) ?? 0)
+        if food == nil, let code { v["code"] = .string(code) }
         var n: [String: JSONValue] = [:]
         for (k, t) in nuts { if let d = num(t), d >= 0 { n[k] = .number(d) } }
         v["n"] = .object(n)
@@ -350,7 +422,10 @@ struct CustomFoodSheet: View {
         store.setRoot("myFoods", .array(all.map { .object($0) }))
         original = fields
         // changed, not new: offer to carry it to where it's used
-        guard let old, let id = v["id"]?.string else { dismiss(); return }
+        guard let old, let id = v["id"]?.string else {
+            if let id = v["id"]?.string { saved?(id) }
+            dismiss(); return
+        }
         busy = true
         let change = UseChange(kind: .food, id: id, name: v["name"]?.string ?? "", oldName: old["name"]?.string ?? "",
                                before: old["kcal"]?.number, after: v["kcal"]?.number)
@@ -358,6 +433,31 @@ struct CustomFoodSheet: View {
             let p = await Uses.find(change, store)
             busy = false
             if p.isEmpty { dismiss() } else { uses = p }
+        }
+    }
+}
+
+/// The label's photo, full screen: pinch or double-tap to read the small print.
+struct LabelPhoto: View {
+    let image: UIImage
+    @Environment(\.dismiss) private var dismiss
+    @State private var zoom: CGFloat = 1
+    @State private var from: CGFloat = 1
+    var body: some View {
+        NavigationStack {
+            GeometryReader { g in
+                ScrollView([.horizontal, .vertical]) {
+                    Image(uiImage: image).resizable().scaledToFit().frame(width: g.size.width * zoom)
+                        .frame(minWidth: g.size.width, minHeight: g.size.height)
+                        .onTapGesture(count: 2) { withAnimation(.snappy) { zoom = zoom > 1 ? 1 : 2.5; from = zoom } }
+                }
+                .defaultScrollAnchor(.center)
+                .simultaneousGesture(MagnifyGesture().onChanged { zoom = min(5, max(1, from * $0.magnification)) }.onEnded { _ in from = zoom })
+            }
+            .paperPage()
+            .navigationTitle("Nutrition label")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }
 }
