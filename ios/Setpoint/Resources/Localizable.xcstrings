@@ -991,6 +991,16 @@
         }
       }
     },
+    "A different key": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفتاح تاني"
+          }
+        }
+      }
+    },
     "A few more weigh-ins and your trend shows here.": {
       "localizations": {
         "ar": {
@@ -1057,6 +1067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "يوم رائع"
+          }
+        }
+      }
+    },
+    "A guess: check what it is": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تخمين: اتأكد هو إيه"
           }
         }
       }
@@ -1257,6 +1277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "أضف %lld أطعمة · %@ سعرة"
+          }
+        }
+      }
+    },
+    "Add 1 food · %@ kcal": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضيف صنف واحد · %@ سعرة"
           }
         }
       }
@@ -2261,12 +2291,52 @@
         }
       }
     },
+    "Change": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غيّر"
+          }
+        }
+      }
+    },
+    "Change food": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غيّر الأكلة"
+          }
+        }
+      }
+    },
     "Change since your first measurement.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "التغيير من أول قياس."
+          }
+        }
+      }
+    },
+    "Change the key": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غيّر المفتاح"
+          }
+        }
+      }
+    },
+    "Changes the amount": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بيغيّر الكمية"
           }
         }
       }
@@ -2297,16 +2367,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "راجع الكمية"
-          }
-        }
-      }
-    },
-    "Check the amounts: a photo can't weigh food.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "راجع الكميات: الصورة مش بتوزن الأكل."
           }
         }
       }
@@ -2407,6 +2467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اختار English أو العربية لـ Setpoint من تطبيق الإعدادات."
+          }
+        }
+      }
+    },
+    "Choose a food": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختار أكلة"
           }
         }
       }
@@ -2751,6 +2821,16 @@
         }
       }
     },
+    "Couldn't check the key. Try again in a minute.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معرفناش نتأكد من المفتاح. جرّب تاني بعد دقيقة."
+          }
+        }
+      }
+    },
     "Couldn't find those foods. Try simpler words.": {
       "localizations": {
         "ar": {
@@ -2867,16 +2947,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "مقدرناش نزامن. إنت مش متصل؟"
-          }
-        }
-      }
-    },
-    "Couldn't tell what's on the plate": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم نتعرّف على ما في الطبق"
           }
         }
       }
@@ -4431,6 +4501,16 @@
         }
       }
     },
+    "Get a free key from Google": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هات مفتاح مجاني من جوجل"
+          }
+        }
+      }
+    },
     "Get started": {
       "localizations": {
         "ar": {
@@ -4561,6 +4641,76 @@
         }
       }
     },
+    "Google asks that you're 18 or over.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جوجل بتطلب إن سنك يكون 18 سنة أو أكتر."
+          }
+        }
+      }
+    },
+    "Google didn't accept this key. A new one can take a minute to start working.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جوجل مقبلتش المفتاح ده. المفتاح الجديد ممكن ياخد دقيقة لحد ما يشتغل."
+          }
+        }
+      }
+    },
+    "Google didn't accept your key": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جوجل مقبلتش مفتاحك"
+          }
+        }
+      }
+    },
+    "Google doesn't offer Gemini for free in this country.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جوجل مش بتوفر Gemini مجانًا في البلد دي."
+          }
+        }
+      }
+    },
+    "Google is busy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جوجل عليها ضغط"
+          }
+        }
+      }
+    },
+    "Google's Gemini names the foods in your photo and judges how much there is. The calories come from Setpoint's own food list.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini من جوجل بيقول إيه الأكل اللي في الصورة وبيقدّر كميته. السعرات بتيجي من قايمة أكل Setpoint نفسها."
+          }
+        }
+      }
+    },
+    "Google's free limit is used up. It starts again tomorrow.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحد المجاني من جوجل خلص. بيبدأ من جديد بكرة."
+          }
+        }
+      }
+    },
     "Graphite": {
       "localizations": {
         "ar": {
@@ -4677,6 +4827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "نشاطك قد إيه؟"
+          }
+        }
+      }
+    },
+    "How it works": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بتشتغل إزاي"
           }
         }
       }
@@ -4971,6 +5131,16 @@
         }
       }
     },
+    "It may have been deleted. Get a new one, it's free.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ممكن يكون اتمسح. هات واحد جديد، ببلاش."
+          }
+        }
+      }
+    },
     "It stays in your history.": {
       "localizations": {
         "ar": {
@@ -4987,6 +5157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "كان عند %@ مما تحتاجه مؤخرًا. «خطّط يومي» يقدّم الأطعمة الغنية به أولًا."
+          }
+        }
+      }
+    },
+    "It's free, and in return Google may use your photos to improve its products. People there may see them, so keep faces and papers out.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ببلاش، وفي المقابل جوجل ممكن تستخدم صورك في تحسين منتجاتها. ممكن ناس هناك يشوفوها، فخلّي الوشوش والأوراق بره الصورة."
           }
         }
       }
@@ -5217,6 +5397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "المدة"
+          }
+        }
+      }
+    },
+    "Less": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أقل"
           }
         }
       }
@@ -5517,6 +5707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اتسجّلت مرة واحدة"
+          }
+        }
+      }
+    },
+    "Look again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بص تاني"
           }
         }
       }
@@ -6431,6 +6631,16 @@
         }
       }
     },
+    "No food in this photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفيش أكل في الصورة دي"
+          }
+        }
+      }
+    },
     "No foods in the list have data for this.": {
       "localizations": {
         "ar": {
@@ -6601,6 +6811,16 @@
         }
       }
     },
+    "Not available where you are": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مش متاحة في مكانك"
+          }
+        }
+      }
+    },
     "Not fasting": {
       "localizations": {
         "ar": {
@@ -6621,12 +6841,32 @@
         }
       }
     },
+    "Not in the food list": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مش موجودة في قايمة الأكل"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "مش دلوقتي"
+          }
+        }
+      }
+    },
+    "Not picked": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مش مختار"
           }
         }
       }
@@ -6667,6 +6907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "مش مسجل دخول"
+          }
+        }
+      }
+    },
+    "Not sure about this one": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مش متأكد من دي"
           }
         }
       }
@@ -7101,6 +7351,16 @@
         }
       }
     },
+    "Only the photo is sent, with anything you write about it. Never your diary, or where the photo was taken.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصورة بس هي اللي بتتبعت، مع أي حاجة تكتبها عنها. يومياتك ومكان التصوير عمرهم ما بيتبعتوا."
+          }
+        }
+      }
+    },
     "Open Setpoint once to set up this widget.": {
       "localizations": {
         "ar": {
@@ -7281,6 +7541,16 @@
         }
       }
     },
+    "Paste your key": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصق مفتاحك"
+          }
+        }
+      }
+    },
     "Pause": {
       "localizations": {
         "ar": {
@@ -7421,12 +7691,12 @@
         }
       }
     },
-    "Pick what you ate": {
+    "Picked": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اختر ما أكلته"
+            "value": "مختار"
           }
         }
       }
@@ -7533,6 +7803,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "بتخطّط"
+          }
+        }
+      }
+    },
+    "Plate from your photos": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طبق من صورك"
+          }
+        }
+      }
+    },
+    "Plate photos": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صور الأطباق"
+          }
+        }
+      }
+    },
+    "Plate photos are on": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صور الأطباق شغالة"
+          }
+        }
+      }
+    },
+    "Plate photos need the internet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صور الأطباق محتاجة إنترنت."
           }
         }
       }
@@ -8517,6 +8827,16 @@
         }
       }
     },
+    "Search for the food": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوّر على الأكلة"
+          }
+        }
+      }
+    },
     "Search my foods": {
       "localizations": {
         "ar": {
@@ -8917,6 +9237,16 @@
         }
       }
     },
+    "Sign in with Google, choose Create API key and copy it. It's kept on this iPhone only.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سجّل دخول بحساب جوجل، واختار Create API key وانسخه. بيتحفظ على الآيفون ده بس."
+          }
+        }
+      }
+    },
     "Sign out": {
       "localizations": {
         "ar": {
@@ -9083,6 +9413,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "فيه حاجة مش راكبة. راجع الأرقام المتعلّم عليها مع الملصق."
+          }
+        }
+      }
+    },
+    "Something else…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حاجة تانية…"
           }
         }
       }
@@ -9527,6 +9867,16 @@
         }
       }
     },
+    "Tell it more: fried in ghee, I ate half…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قوله أكتر: متحمر في سمنة، أكلت نصه…"
+          }
+        }
+      }
+    },
     "Terms of Use": {
       "localizations": {
         "ar": {
@@ -9543,6 +9893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "طوبي"
+          }
+        }
+      }
+    },
+    "That didn't work": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مانفعتش"
           }
         }
       }
@@ -9583,6 +9943,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "الوزن ده شكله مش مظبوط."
+          }
+        }
+      }
+    },
+    "That's all for today": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كفاية كده النهارده"
+          }
+        }
+      }
+    },
+    "The amounts are judged from the photo. Calories come from Setpoint's food list.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكميات متقدّرة من الصورة. السعرات من قايمة أكل Setpoint."
+          }
+        }
+      }
+    },
+    "The answer made no sense. Try again, or another photo.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرد مكانش مفهوم. جرّب تاني، أو صورة تانية."
           }
         }
       }
@@ -10107,12 +10497,12 @@
         }
       }
     },
-    "Try a closer photo from above, in good light. Or search for it below.": {
+    "Try a closer photo from above, in good light.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "جرّب صورة أقرب من الأعلى وفي إضاءة جيدة. أو ابحث عنه بالأسفل."
+            "value": "جرّب صورة أقرب من فوق، في نور كويس."
           }
         }
       }
@@ -10123,6 +10513,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "جرّب تاني"
+          }
+        }
+      }
+    },
+    "Try again in a minute.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جرّب تاني بعد دقيقة."
           }
         }
       }
@@ -10143,6 +10543,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "أوقف «الموثّقة فقط» لترى كل أطعمتك."
+          }
+        }
+      }
+    },
+    "Turn off and remove the key": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اقفلها وامسح المفتاح"
           }
         }
       }
@@ -10777,6 +11187,16 @@
         }
       }
     },
+    "Weight read from the scale": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوزن مقري من الميزان"
+          }
+        }
+      }
+    },
     "Weight saved": {
       "localizations": {
         "ar": {
@@ -10883,6 +11303,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "جه منين النهارده"
+          }
+        }
+      }
+    },
+    "Where your plate photos go, and the key they use.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صور أطباقك بتروح فين، والمفتاح اللي بتستخدمه."
           }
         }
       }
@@ -11007,6 +11437,26 @@
         }
       }
     },
+    "You're offline": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفيش إنترنت"
+          }
+        }
+      }
+    },
+    "You're offline. The key has to be checked first.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفيش إنترنت. لازم نتأكد من المفتاح الأول."
+          }
+        }
+      }
+    },
     "You're there": {
       "localizations": {
         "ar": {
@@ -11123,6 +11573,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "هدفك"
+          }
+        }
+      }
+    },
+    "Your key": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفتاحك"
           }
         }
       }

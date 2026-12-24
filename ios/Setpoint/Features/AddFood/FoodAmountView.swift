@@ -9,6 +9,8 @@ struct FoodAmountView: View {
     let done: () -> Void
     /// Set when picking an ingredient for a recipe: hands the item back instead of logging it.
     var pick: (([String: JSONValue]) -> Void)? = nil
+    /// Changing an amount already chosen (a food on your plate): it opens with that amount, and the button says Done.
+    var start: (qty: Double, unit: String)? = nil
     @State private var info: FoodInfo?
     @State private var qtyText = "1"
     @State private var unit = ""
@@ -88,12 +90,12 @@ struct FoodAmountView: View {
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Add") { add() }.disabled(qty == nil || info == nil).buttonStyle(.glassProminent).tint(Brand.green)
+                Button(start == nil ? "Add" : "Done") { add() }.disabled(qty == nil || info == nil).buttonStyle(.glassProminent).tint(Brand.green)
             }
         }
         .task {
             info = await store.engineRef.food(foodID, meal: meal)
-            if let d = info?.def { qtyText = d.qty.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(Locale(identifier: "en_US_POSIX"))); unit = d.unit }
+            if let d = start ?? info.map({ (qty: $0.def.qty, unit: $0.def.unit) }) { qtyText = d.qty.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(Locale(identifier: "en_US_POSIX"))); unit = d.unit }
             fav = info?.fav ?? false
         }
         .task(id: "\(qtyText)|\(unit)") {

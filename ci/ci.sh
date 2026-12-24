@@ -55,6 +55,8 @@ if [ "$MODE" != shots ]; then
     cat "$RES/pass.txt"; grep -E "checks: " "$RES/pass.txt" | tail -1 >> "$RES/summary.txt" || say "pass checks: no result -- FAIL"
     limit 90 node engine/label-check.js > "$RES/label.txt" 2>&1
     cat "$RES/label.txt"; grep -E "checks: " "$RES/label.txt" | tail -1 >> "$RES/summary.txt" || say "label checks: no result -- FAIL"
+    limit 90 node engine/plate-check.js > "$RES/plate.txt" 2>&1
+    cat "$RES/plate.txt"; grep -E "checks: " "$RES/plate.txt" | tail -1 >> "$RES/summary.txt" || say "plate checks: no result -- FAIL"
     limit 90 node ci/strings-check.js > "$RES/strings.txt" 2>&1
     cat "$RES/strings.txt"; grep -E "checks: " "$RES/strings.txt" | tail -1 >> "$RES/summary.txt" || say "strings checks: no result -- FAIL"
 fi
