@@ -61,7 +61,8 @@ ios/                      the iPhone app
                           engine.js and foods.json here are build outputs (gitignored)
   Widgets/                widgets and the Live Activity
   UITests/                the UI tests: UITest.swift (checks), DiaryTests, FoodsTests, AddFoodTests, TabBarTests,
-                          KeepChangesTests, JSONTests (JSONValue and Day on their own, no app)
+                          KeepChangesTests, JSONTests (JSONValue and Day on their own, no app), LabelTests (photos of
+                          labels in Labels/ through the reader, no app; and the page in the app)
   legal/                  legal pages; `node ios/legal/build.js` writes Resources/Legal.json
 engine/
   src/01…16-*.js          search and maths, concatenated in order by build.js
@@ -69,9 +70,11 @@ engine/
   build.js                writes ios/Setpoint/Resources/engine.js and copies foods.json into the app
   search-check.js         common searches must put the right food first
   pass-check.js           answers kept between questions are never old ones (readPass)
+  label-check.js          a nutrition label's text, in every layout, gives the right numbers (readLabel)
   uses-check.js           a changed food or recipe reaches every place it's used (refreshItems)
   check-recipe-import.js  recipe import against real recipe sites (needs internet)
 foods.json                the built-in food list
+tools/labels/make.py      draws the label photos for LabelTests (needs Pillow, and Edge or Chrome)
 tools/foods/              Python pipeline that rebuilds foods.json (build.py, off_fetch.py, egypt_dishes.py…)
 .github/workflows/        ios.yml (every push: build, test, release), keeper.yml (a Mac kept for pushes)
 ci/                       ci.sh (build and test), run.sh (check runs, release), publish.sh, version.sh, sidestore.py,
@@ -142,7 +145,7 @@ today hold planned food only. Planned food counts toward a day only on days stil
 - Modules: 01 storage defaults, 02 date helpers, 03 migrate (old formats), 04 weight trend, 05 energy (expenditure,
   targets, adaptive tuning), 06 food database (and restaurant/Egyptian dishes), 07 language (Arabic), 08 sync merge,
   09 cycle/Ramadan/insights, 10 nutrients, 11 water, 12 diary maths (streaks), 13 week review, 14 achievements,
-  15 day planner (Plan my day), 16 the API the app calls.
+  15 day planner (Plan my day) and nutrition labels (15-label), 16 the API the app calls (last: it returns the API).
 - To add an engine call: add it to `engine/src/16-api.js`, wrap it in `Engine.swift`, run
   `node engine/build.js && node engine/search-check.js`.
 - Questions share their work through `readPass` (04): the day-by-day sums are kept until the data (`dataVer`) or the day
@@ -236,13 +239,22 @@ today hold planned food only. Planned food counts toward a day only on days stil
 - AltStore refuses an app whose permissions aren't all listed in the source (`appPermissions`); the workflow reads them
   from the built .ipa and the `.entitlements` files (`ci/sidestore.py`), so a new permission is picked up by itself. The in-app Update
   button (`App/UpdateCheck.swift`) opens `altstore://install?url=…`.
+- Nutrition labels: `AddFood/LabelOCR.swift` reads the photo's text with places (up to six tries: plain, Arabic, enlarged and
+  sharpened, turned), stopping when the engine's `readLabel` (`15-label.js`) is `sure`: it puts each number beside its name
+  and in its column (serving, 100 g; `lbPass` tries the tilts a photo could have and keeps the one that adds up), puts right a misread only when the calories or the % prove it, and names in `check`
+  what doesn't add up. `LabelSheet` (`LabelScan.swift`) shows it; `CustomFoodSheet(label:)` is the form.
+- iOS calls Vision's, Speech's and AVFoundation's callbacks on its own threads, and Swift stops the app if the closure was
+  written in `@MainActor` code (the label crash of 1.3.0). Use calls that wait for the answer on a
+  `DispatchQueue` of their own (`LabelOCR.atDesk`; never inside `Task.detached`: Swift's few shared threads filled up with
+  two readings and Vision waited for one of them forever, stuck on "Reading the label…"), or
+  build the closure in a `nonisolated` function (`VoiceInput`).
 - Barcodes and online search use Open Food Facts. Describe-what-you-ate and plate photos use on-device models.
 
 ## Build, test and release
 
 What you can run locally (Windows, Node):
 ```
-node engine/build.js && node engine/search-check.js && node engine/uses-check.js && node engine/pass-check.js && node ci/strings-check.js
+node engine/build.js && node engine/search-check.js && node engine/uses-check.js && node engine/pass-check.js && node engine/label-check.js && node ci/strings-check.js
 node engine/check-recipe-import.js        # needs internet; some sites block scripts
 ```
 
@@ -261,6 +273,8 @@ Everything Apple-side runs on GitHub Actions (`.github/workflows/ios.yml`, scrip
   Pushing straight to `main` also works: it tests, then releases only if everything passed.
 - `[quick]` in the message on `main`: builds and publishes without waiting for tests (small, low-risk changes); push
   the same commit to a test branch so it's tested meanwhile.
+- `[only LabelInApp LabelPhotos]` in the message on a `test/` branch: just those UI tests and no iPhone build, about 8
+  minutes instead of 40. Use it to try a fix, then push without it: it ends `neutral` and never counts as tested.
 - A newer push to a `test/` branch cancels its older run; `main` never cancels. Pushes that only change `*.md` don't
   run. A push that changes only the food list runs the engine checks, not the UI tests.
 - Each UI test has 90 s (Xcode rounds up to 2 min) and is run once more if it fails, so a simulator hiccup doesn't
@@ -278,7 +292,7 @@ while it booted made booting take 5½ minutes), then every UI test class one aft
 and Xcode's own parallel testing took 7 minutes to start; one runs a test in 20 to 60 s). Every `final class …: UITest`
 must end with its PASS line, or it fails as "no result" (one with no result gets one more run of its own at the end:
 Xcode doesn't re-run a test that ran out of time, and on GitHub's Mac about one a run did, a different one each time). Then crash reports (any crash fails) and the iPhone build's
-result. A run has 40 minutes; one out of time stops what it started and still writes its check run. On `main`
+result. A run has 52 minutes (the UI tests 45); one out of time stops what it started and still writes its check run. On `main`
 it then publishes (`ci/publish.sh`) like an app store release: the version (`ci/version.sh`: the top heading of
 `ios/WhatsNew.md`) gets its own release `v<version>` with both .ipa files and its What's New as notes, `ios-latest` gets the
 newest .ipa files too, and `sidestore.json` (`ci/sidestore.py`, committed by `ci/source.sh`) lists the version with its

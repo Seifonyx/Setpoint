@@ -53,6 +53,8 @@ if [ "$MODE" != shots ]; then
     cat "$RES/uses.txt"; grep -E "checks: " "$RES/uses.txt" | tail -1 >> "$RES/summary.txt" || say "uses checks: no result -- FAIL"
     limit 90 node engine/pass-check.js > "$RES/pass.txt" 2>&1
     cat "$RES/pass.txt"; grep -E "checks: " "$RES/pass.txt" | tail -1 >> "$RES/summary.txt" || say "pass checks: no result -- FAIL"
+    limit 90 node engine/label-check.js > "$RES/label.txt" 2>&1
+    cat "$RES/label.txt"; grep -E "checks: " "$RES/label.txt" | tail -1 >> "$RES/summary.txt" || say "label checks: no result -- FAIL"
     limit 90 node ci/strings-check.js > "$RES/strings.txt" 2>&1
     cat "$RES/strings.txt"; grep -E "checks: " "$RES/strings.txt" | tail -1 >> "$RES/summary.txt" || say "strings checks: no result -- FAIL"
 fi
@@ -181,7 +183,7 @@ limit 30 xcrun simctl uninstall "$SIM" app.setpoint.ios.uitests.xctrunner 2>/dev
 step "app installed"
 limit 60 xcrun simctl launch "$SIM" $BUNDLE -demo YES >/dev/null 2>&1; sleep 5; limit 30 xcrun simctl terminate "$SIM" $BUNDLE 2>/dev/null
 step "simulator $SIM ready ($DEVTYPE, $RUNTIME)"
-[ "$MODE" = yes ] && start_device
+[ "$MODE" = yes ] && [ -z "${ONLY:-}" ] && start_device
 
 # The screenshots of every screen (after a release, from ci/run.sh): opened by launch arguments, the picture taken
 # after the line's wait.
@@ -209,9 +211,19 @@ fi
 date > "$RES/crash-marker"
 # recipe import from real recipe sites: needs the internet and some sites block scripts, so it's for reading, not a check
 ( cd .. && limit 120 node engine/check-recipe-import.js > "$OUT/recipe-import.txt" 2>&1 ) < /dev/null &
+# An app that hangs says nothing, so a short run ([only ...]) keeps its screen every few seconds (results/doing-*.jpg)
+# and, twice, what it was doing (results/doing-*.txt; naming the functions takes a minute or two).
+( n=10; k=0; while [ -n "${ONLY:-}" ] && [ $n -lt 40 ] && sleep 3; do
+    p=$(pgrep -f "/Setpoint.app/Setpoint" | head -1); [ -n "$p" ] || continue
+    n=$((n + 1)); limit 30 xcrun simctl io "$SIM" screenshot --type=jpeg "$RES/doing-$n.jpg" >/dev/null 2>&1
+    { date -u +%H:%M:%S; ps -o pid,%cpu,rss,etime -p "$p" | tail -1; } | tr '\n' ' ' >> "$RES/doing.txt"; echo "$n" >> "$RES/doing.txt"
+    if [ $k -lt 2 ] && [ $((n % 5)) = 0 ]; then k=$((k + 1)); limit 300 sample "$p" 1 -mayDie -file "$RES/doing-$n.txt" >/dev/null 2>&1 & fi
+done; wait ) < /dev/null &
+BUSY_PID=$!
 step "UI tests running"
 t0=$(date +%s)
-TEST_RUNNER_SHOTS="$OUT" limit 2100 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
+only=""; for c in ${ONLY:-}; do only="$only -only-testing:SetpointUITests/$c"; done   # [only ...], see ci/run.sh
+TEST_RUNNER_SHOTS="$OUT" limit 2700 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" $only \
     -resultBundlePath "$RES/tests.xcresult" -parallel-testing-enabled NO \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 120 \
     -retry-tests-on-failure -test-iterations 2 -collect-test-diagnostics never > "$RES/uitest-log.txt" 2>&1 < /dev/null &
@@ -226,6 +238,7 @@ head -5 "$RES/timing.txt" | sed 's/^/  slowest: /'
 # that ran out of time, and on this Mac about one a run did, a different one each time: those get one more run of
 # their own (a real hang hangs twice and fails).
 CLASSES=$(grep -hoE "^final class [A-Za-z0-9_]+: UITest" UITests/*.swift | awk '{print $3}' | tr -d ':')
+[ -n "${ONLY:-}" ] && CLASSES=$ONLY
 again=""
 for c in $CLASSES; do tail -1 "$RES/$c.txt" 2>/dev/null | grep -qE "checks: .* -- (PASS|FAIL)$" || again="$again $c"; done
 n_again=$(echo $again | wc -w | tr -d ' ')
@@ -239,6 +252,8 @@ if [ "$n_again" -gt 0 ] && [ "$n_again" -le 5 ]; then
     wait $!
     step "second run done"
 fi
+if [ -n "${ONLY:-}" ]; then for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do pgrep -x sample >/dev/null || break; sleep 8; done; fi
+kill $BUSY_PID 2>/dev/null
 for c in $CLASSES; do
     l=$(tail -1 "$RES/$c.txt" 2>/dev/null)
     case $l in *"checks: "*" -- PASS"|*"checks: "*" -- FAIL") say "$l" ;; *) say "$c checks: no result (hung, crashed or never ran) -- FAIL" ;; esac

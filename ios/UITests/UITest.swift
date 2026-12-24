@@ -14,6 +14,15 @@ class UITest: XCTestCase {
     @MainActor func checks(_ body: () -> Void) {
         lines = []; right = 0; total = 0
         body()
+        result()
+    }
+    /// The same, for a test that waits for things.
+    @MainActor func checks(_ body: @MainActor () async -> Void) async {
+        lines = []; right = 0; total = 0
+        await body()
+        result()
+    }
+    @MainActor private func result() {
         let pass = total > 0 && right == total
         let last = "\(testName) checks: \(right) of \(total) right -- \(pass ? "PASS" : "FAIL")"
         lines.append(last); write(); print(last)

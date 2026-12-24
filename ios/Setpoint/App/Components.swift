@@ -169,6 +169,7 @@ struct NumberField: View {
     var unit: LocalizedStringKey? = nil
     var placeholder: LocalizedStringKey = "0"
     var big = false
+    var look = false   // worth another look: a warm outline
     @FocusState private var focused
     var body: some View {
         HStack(spacing: 10) {
@@ -181,6 +182,8 @@ struct NumberField: View {
                 .padding(.horizontal, 10).padding(.vertical, big ? 7 : 5)
                 .frame(width: big ? 110 : 92)
                 .background(Brand.card2, in: .rect(cornerRadius: Radius.chip))
+                .overlay { if look { RoundedRectangle(cornerRadius: Radius.chip).strokeBorder(Brand.over, lineWidth: 1.5) } }
+                .accessibilityHint(look ? Text("Check this against the label") : Text(verbatim: ""))
             Text(unit ?? "").font(.brand(.subheadline)).foregroundStyle(Brand.ink2).frame(width: 40, alignment: .leading)
         }
         .contentShape(.rect)

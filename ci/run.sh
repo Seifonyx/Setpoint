@@ -66,16 +66,24 @@ if [ $TESTS = yes ] && [ -n "$base" ] && git cat-file -e "$base" 2>/dev/null && 
         TESTS=engine; why="only the food list changed since $base"
     fi
 fi
+# [only LabelInApp LabelPhotos] on a test branch: just those UI tests and no iPhone build, for trying a fix in minutes.
+# It never counts as tested (the check run ends "neutral"), so a release still needs a full run.
+ONLY=""
+if [ "$KIND" = tests ] && [ $TESTS = yes ]; then
+    ONLY=$(git log -1 --format=%B | sed -n 's/.*\[only \([A-Za-z0-9_ ]*\)\].*/\1/p' | head -1)
+    [ -n "$ONLY" ] && why="only $ONLY"
+fi
+export ONLY
 echo "$KIND at $SHA: tests $TESTS ($why)"
 
 cid=$(new_check "$KIND") || { echo "could not make the check run"; cid=""; }
 echo "$cid" > "$TMP/current-check"
 t0=$(date +%s)
 # each line with the time it came (UTC), so a slow part shows in the check run's text
-# 40 minutes at most, so a hang still ends with its check run and log (the job itself has 60); anything it left
+# 52 minutes at most, so a hang still ends with its check run and log (the job itself has 60); anything it left
 # running is stopped, or it would hold the log open
 {
-    perl -e 'alarm shift; exec @ARGV or exit 127' 2400 bash ci/ci.sh $TESTS 2>&1; echo $? > "$TMP/ci-status"
+    perl -e 'alarm shift; exec @ARGV or exit 127' 3120 bash ci/ci.sh $TESTS 2>&1; echo $? > "$TMP/ci-status"
     pkill -f xcodebuild 2>/dev/null; pkill -f "xcrun simctl" 2>/dev/null
 } | perl -MPOSIX -pe '$| = 1; print strftime("%H:%M:%S ", gmtime)' | tee "$LOG"
 st=$(cat "$TMP/ci-status" 2>/dev/null || echo 1)
@@ -91,7 +99,7 @@ if [ $TESTS = yes ]; then
     (cd ios/out && zip -qr "$TMP/results.zip" results recipe-import.txt 2>/dev/null)
     cp "$LOG" ios/out/results/log.txt
     gh release delete ios-preview -y --cleanup-tag -R "$R" >/dev/null 2>&1
-    gh release create ios-preview ios/out/*.png "$TMP/results.zip" --prerelease --target "$SHA" -R "$R" \
+    gh release create ios-preview $(ls ios/out/*.png 2>/dev/null) "$TMP/results.zip" --prerelease --target "$SHA" -R "$R" \
         --title "Setpoint for iPhone (preview, not released)" \
         --notes "Screenshots and checks of $branch at $SHA ($VERSION build $BUILD_NO), run $URL." >/dev/null 2>&1 ||
         echo "could not update ios-preview"
@@ -99,7 +107,7 @@ if [ $TESTS = yes ]; then
 fi
 
 secs=$(( $(date +%s) - t0 ))
-conclusion=success; [ "$st" = 0 ] || conclusion=failure
+conclusion=success; [ -n "$ONLY" ] && conclusion=neutral; [ "$st" = 0 ] || conclusion=failure
 {
     echo "$branch at $SHA: $conclusion in $secs s, tests $TESTS ($why), run $URL"
     echo

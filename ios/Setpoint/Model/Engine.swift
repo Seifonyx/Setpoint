@@ -139,6 +139,11 @@ actor Engine {
     func amountText(_ qty: Double, _ unit: String) -> String { call("fmtAmt", [qty, unit]) ?? "" }
     func logMeal(_ id: String, meal: String, factor: Double = 1, separate: Bool = UserDefaults.standard.bool(forKey: "mealsSeparate")) -> [[String: JSONValue]] { (json("logMeal", [id, meal, factor, separate])?.array ?? []).compactMap { $0.object } }
     func toggleFavorite(_ id: String) -> JSONValue? { json("toggleFav", [id]) }
+    /// What a photographed nutrition label says, from one or more readings of its text (engine/src/15-label.js).
+    func readLabel(_ passes: [[LabelLine]]) -> LabelRead? {
+        guard let d = try? JSONEncoder().encode(passes) else { return nil }
+        return decode(LabelRead.self, "readLabel", [String(decoding: d, as: UTF8.self)])
+    }
     func barcodeLocal(_ code: String) -> String? { decode(String.self, "barcodeLocal", [code]) }
     func validBarcode(_ code: String) -> Bool { sp.invokeMethod("validBarcode", withArguments: [code])?.toBool() ?? false }
     /// An Open Food Facts answer, read the way the web app reads it. Returns the food's id, or nil if it isn't usable.

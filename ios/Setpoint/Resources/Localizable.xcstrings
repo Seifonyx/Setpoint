@@ -851,6 +851,26 @@
         }
       }
     },
+    "100 g": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "١٠٠ جم"
+          }
+        }
+      }
+    },
+    "100 ml": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "١٠٠ مل"
+          }
+        }
+      }
+    },
     "1M": {
       "localizations": {
         "ar": {
@@ -2331,6 +2351,16 @@
         }
       }
     },
+    "Check this against the label": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "راجع الرقم ده مع الملصق"
+          }
+        }
+      }
+    },
     "Chest": {
       "localizations": {
         "ar": {
@@ -2377,6 +2407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اختار English أو العربية لـ Setpoint من تطبيق الإعدادات."
+          }
+        }
+      }
+    },
+    "Choose a photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختار صورة"
           }
         }
       }
@@ -2761,12 +2801,32 @@
         }
       }
     },
+    "Couldn't read every number. Fill in the marked ones from the label.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معرفناش نقرا كل الأرقام. كمّل المتعلّم عليها من الملصق."
+          }
+        }
+      }
+    },
     "Couldn't read that. Try again in simpler words.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "مقدرناش نفهمها. جرب تاني بكلام أبسط."
+          }
+        }
+      }
+    },
+    "Couldn't read this label": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معرفناش نقرا الملصق ده"
           }
         }
       }
@@ -4007,6 +4067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "املا واحد على الأقل"
+          }
+        }
+      }
+    },
+    "Fill the photo with the nutrition table, held flat and in good light.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلّي جدول القيمة الغذائية مالي الصورة، مفرود وفي نور كويس."
           }
         }
       }
@@ -6781,6 +6851,16 @@
         }
       }
     },
+    "Nutrition label": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملصق القيمة الغذائية"
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "ar": {
@@ -7737,6 +7817,26 @@
         }
       }
     },
+    "Read from the label, and the numbers add up.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتقرا من الملصق، والأرقام راكبة على بعضها."
+          }
+        }
+      }
+    },
+    "Reading the label…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بنقرا الملصق…"
+          }
+        }
+      }
+    },
     "Reading the recipe…": {
       "localizations": {
         "ar": {
@@ -8537,6 +8637,16 @@
         }
       }
     },
+    "Serving (%@)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حصة (%@)"
+          }
+        }
+      }
+    },
     "Serving (e.g. scoop, slice)": {
       "localizations": {
         "ar": {
@@ -8967,6 +9077,16 @@
         }
       }
     },
+    "Something doesn't add up. Check the marked numbers against the label.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فيه حاجة مش راكبة. راجع الأرقام المتعلّم عليها مع الملصق."
+          }
+        }
+      }
+    },
     "Something missing? Add it": {
       "localizations": {
         "ar": {
@@ -9287,6 +9407,16 @@
         }
       }
     },
+    "Take another photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صوّر تاني"
+          }
+        }
+      }
+    },
     "Tap a food in your Diary and choose Repeat to have it added for you, like your morning coffee.": {
       "localizations": {
         "ar": {
@@ -9453,6 +9583,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "الوزن ده شكله مش مظبوط."
+          }
+        }
+      }
+    },
+    "The label doesn't say if this is a serving or 100 g. Set the serving's weight below.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملصق مش قايل ده للحصة ولا لـ١٠٠ جم. حدّد وزن الحصة تحت."
+          }
+        }
+      }
+    },
+    "The label's photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صورة الملصق"
           }
         }
       }
@@ -10023,6 +10173,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "النوع"
+          }
+        }
+      }
+    },
+    "Type it in": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتبها بنفسك"
           }
         }
       }

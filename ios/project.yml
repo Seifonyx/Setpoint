@@ -98,6 +98,9 @@ targets:
       - path: UITests
       - path: Setpoint/Model/JSONValue.swift # checked on their own by UITests/JSONTests.swift
       - path: Setpoint/Model/Format.swift
+      - path: Setpoint/Features/AddFood/LabelOCR.swift # the label reader and the engine, for UITests/LabelTests.swift
+      - path: Setpoint/Resources/engine.js
+        buildPhase: resources
       - path: Setpoint/Resources/Demo.json
         buildPhase: resources
     dependencies:

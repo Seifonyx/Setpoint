@@ -477,6 +477,8 @@
     },
     toggleFav: function (id) { if (isFav(id)) state.favs = state.favs.filter(function (x) { return x !== id; }); else state.favs.unshift(id); return J(state.favs); },
     // Barcodes: your foods and the built-in packaged list first (offline), else the app asks Open Food Facts and hands the answer here.
+    // A nutrition label from its photo's text (engine/src/15-label.js): one or more readings of it, each a list of lines.
+    readLabel: function (t) { return J(readLabel(JSON.parse(t))); },
     validBarcode: function (c) { return validBarcode(c); },
     barcodeLocal: function (code) {
       var mine = state.myFoods.find(function (c) { return c.code === code; }), local = state.offFoods.find(function (o) { return o.code === code; });
@@ -716,7 +718,7 @@
     'dayPlan', 'dayPlans', 'trend', 'overview', 'targets', 'highIn', 'nutrients', 'weekReview', 'achievements', 'insights', 'dayScore',
     'repeatKinds', 'itemKinds', 'itemNutrientRows', 'kindsOf', 'nutrientSources', 'progress', 'nutrition'];
   // These change nothing either, and need none of it: they leave the shared pass as it is.
-  var NEITHER = ['recordGoal', 'getState', 'part', 'food', 'macros', 'item', 'reamount', 'fmtAmt', 'tr', 'validBarcode', 'barcodeLocal', 'paceValue', 'cities', 'prayer'];
+  var NEITHER = ['readLabel', 'recordGoal', 'getState', 'part', 'food', 'macros', 'item', 'reamount', 'fmtAmt', 'tr', 'validBarcode', 'barcodeLocal', 'paceValue', 'cities', 'prayer'];
   Object.keys(api).forEach(function (k) {
     var f = api[k]; if (typeof f !== 'function' || NEITHER.indexOf(k) >= 0) return;
     api[k] = READS.indexOf(k) >= 0
