@@ -26,6 +26,7 @@ final class CameraMenu: UITest {
         cam.tap(); _ = cm.buttons["Snap your plate"].firstMatch.waitForExistence(timeout: 8)
         let ways = ["Snap your plate", "Scan barcode", "Scan a nutrition label"].filter { cm.buttons[$0].firstMatch.exists }
         check(ways.count == 3, "the camera menu offers its three ways in", ways.joined(separator: ", "))
+        check(!cm.buttons["Plate from your photos"].firstMatch.exists, "your photos are inside each camera, not in the menu")
         shot(cm, "camera-menu")
         cm.terminate()
     } }

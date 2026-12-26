@@ -1,23 +1,31 @@
 import SwiftUI
 import VisionKit
 
-/// Apple's live scanner (the one the Camera app uses): point at a barcode and it's read straight away.
+/// Apple's live scanner (the one the Camera app uses): point at a barcode and it's read straight away. Or choose a photo
+/// of one, or type its number.
 struct BarcodeScreen: View {
     @Environment(\.dismiss) private var dismiss
     let found: (String) -> Void
     @State private var typed = ""
     @State private var typing = false
+    @State private var choosing = false
+    @State private var reading = false   // the chosen photo
+    @State private var none = false      // no barcode in it
 
     var body: some View {
         NavigationStack {
             Group {
                 if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-                    Scanner { code in found(code) }.ignoresSafeArea()
+                    Scanner(paused: choosing || reading || none || typing) { code in found(code) }.ignoresSafeArea()
                 } else {
-                    ContentUnavailableView("Camera not available", systemImage: "camera", description: Text("Allow camera access in Settings, or type the number."))
+                    ContentUnavailableView("Camera not available", systemImage: "camera", description: Text("Allow camera access in Settings, choose a photo, or type the number."))
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .brandList()
+            .overlay(alignment: .bottom) { ChooseButton { choosing = true }.padding(.bottom, 16).disabled(reading) }
+            .overlay { if reading { WaitNote("Looking for the barcode…") } }
+            .choosesPhoto($choosing) { read($0) }
             .navigationTitle("Scan barcode")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -29,11 +37,27 @@ struct BarcodeScreen: View {
                 Button("Look up") { let d = typed.filter(\.isNumber); if d.count >= 8 { found(d) } }
                 Button("Cancel", role: .cancel) {}
             }
+            .alert("No barcode in this photo", isPresented: $none) {
+                Button("Choose another photo") { choosing = true }
+                Button("Type the number") { typing = true }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("Try one that's closer and sharp, with the whole barcode in it.") }
+        }
+    }
+
+    private func read(_ photo: UIImage) {
+        reading = true
+        Task {
+            let code = await LabelOCR.barcode(photo)
+            reading = false
+            if let code { UINotificationFeedbackGenerator().notificationOccurred(.success); found(code) } else { none = true }
         }
     }
 }
 
 private struct Scanner: UIViewControllerRepresentable {
+    /// While you choose a photo or type: it doesn't read what the phone happens to point at.
+    let paused: Bool
     let found: (String) -> Void
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
@@ -43,12 +67,14 @@ private struct Scanner: UIViewControllerRepresentable {
         try? vc.startScanning()
         return vc
     }
-    func updateUIViewController(_ vc: DataScannerViewController, context: Context) {}
+    func updateUIViewController(_ vc: DataScannerViewController, context: Context) {
+        if paused, vc.isScanning { vc.stopScanning() } else if !paused, !vc.isScanning, !context.coordinator.done { try? vc.startScanning() }
+    }
     func makeCoordinator() -> Coordinator { Coordinator(found: found) }
 
     @MainActor final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         let found: (String) -> Void
-        private var done = false
+        private(set) var done = false
         init(found: @escaping (String) -> Void) { self.found = found }
         func dataScanner(_ s: DataScannerViewController, didAdd items: [RecognizedItem], allItems: [RecognizedItem]) {
             guard !done else { return }

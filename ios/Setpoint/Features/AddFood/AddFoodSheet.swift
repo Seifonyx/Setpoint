@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 
 /// Add food. Three tabs: All (recent, or search everything), Favorites, and My foods (your own foods, recipes and
@@ -62,10 +61,7 @@ struct AddFoodSheet: View {
     @AppStorage("verifiedOnly") private var verifiedOnly = false
     @State private var plateCam = false
     @State private var plateSetup = false       // plate photos aren't on yet: that first
-    @State private var plateNext: PlateFrom?    // then on to the camera, or your photos
-    @State private var choosingPlate = false
-    @State private var chosenPlate: PhotosPickerItem?
-    enum PlateFrom { case camera, photos }
+    @State private var plateNext = false        // then on to the camera
     @State private var logging: SavedMeal?
     @State private var plate: PlateBox?
     @AppStorage("favSort") private var favSort = "recent"
@@ -83,14 +79,28 @@ struct AddFoodSheet: View {
 
     var body: some View {
         if pick != nil {
-            page.navigationDestination(item: $opening) { o in amount(o.id) }
+            cameras(page.navigationDestination(item: $opening) { o in amount(o.id) })
         } else {
-            NavigationStack(path: $path) {
+            cameras(NavigationStack(path: $path) {
                 page.navigationDestination(for: String.self) { id in amount(id) }
             }
             // foods picked with "select several" and not added yet
-            .keepsChanges(!selected.isEmpty) { addSelected(close: true) }
+            .keepsChanges(!selected.isEmpty) { addSelected(close: true) })
         }
+    }
+
+    /// The three cameras, over the whole page. Not inside its NavigationStack: opened from there, iOS 26 makes the camera
+    /// anew as soon as anything opens over it, so your photos opened and closed at once.
+    /// (A photo's page opens once the camera has closed: opened while it's closing, it sometimes didn't.)
+    private func cameras(_ page: some View) -> some View {
+        page
+            .fullScreenCover(isPresented: $plateCam, onDismiss: { if let i = shotPlate { shotPlate = nil; plate = PlateBox(image: i) } }) {
+                PhotoCamera(title: "Your plate") { shotPlate = $0; plateCam = false }
+            }
+            .fullScreenCover(isPresented: $labelCam, onDismiss: { if let i = shotLabel { shotLabel = nil; labelPhoto = PhotoBox(image: i) } else { labelCode = nil } }) {
+                PhotoCamera(title: "Nutrition label") { shotLabel = $0; labelCam = false }
+            }
+            .fullScreenCover(isPresented: $scanning) { BarcodeScreen { code in scanning = false; Task { await lookUp(code) } } }
     }
 
     /// A food's amount screen; adding goes back to the search.
@@ -109,22 +119,9 @@ struct AddFoodSheet: View {
     /// The page, with everything Snap your plate opens (apart from the rest: one long chain is slow to compile).
     private var page: some View {
         listPage
-            .fullScreenCover(isPresented: $plateCam, onDismiss: { if let i = shotPlate { shotPlate = nil; plate = PlateBox(image: i) } }) {
-                PhotoCamera { shotPlate = $0; plateCam = false }.ignoresSafeArea()
-            }
             .sheet(item: $plate) { p in PlateSheet(image: p.image, meal: meal, day: day) }
-            .sheet(isPresented: $plateSetup, onDismiss: { let n = plateNext; plateNext = nil; if let n, PlateAI.isOn { snap(n) } }) {
+            .sheet(isPresented: $plateSetup, onDismiss: { let n = plateNext; plateNext = false; if n, PlateAI.isOn { snap() } }) {
                 NavigationStack { PlateSetup { plateSetup = false } }
-            }
-            .photosPicker(isPresented: $choosingPlate, selection: $chosenPlate, matching: .images)
-            .onChange(of: chosenPlate) { _, item in
-                guard let item else { return }
-                Task {
-                    let image = (try? await item.loadTransferable(type: Data.self)).flatMap { UIImage(data: $0) }
-                    chosenPlate = nil
-                    try? await Task.sleep(for: .milliseconds(500)) // your photos close first
-                    if let image { plate = PlateBox(image: image) }
-                }
             }
             .task { if !find.isEmpty && !foundFirst { foundFirst = true; query = find } }
     }
@@ -176,15 +173,10 @@ struct AddFoodSheet: View {
                 }
             }
             .sheet(item: Binding(get: { creating.map(Prefill.init) }, set: { creating = $0?.name })) { p in CustomFoodSheet(food: nil, prefill: p.name) }
-            // (the photo's page opens once the camera has closed: opened while it's closing, it sometimes didn't)
-            .fullScreenCover(isPresented: $labelCam, onDismiss: { if let i = shotLabel { shotLabel = nil; labelPhoto = PhotoBox(image: i) } else { labelCode = nil } }) {
-                PhotoCamera { shotLabel = $0; labelCam = false }.ignoresSafeArea()
-            }
             .sheet(item: $logging) { m in MealLogSheet(mealID: m.id, mealKey: meal, day: day) }
             .sheet(item: $labelPhoto, onDismiss: { labelCode = nil; if let id = labelSaved { labelSaved = nil; open(id) } }) { b in
                 LabelSheet(photo: b.image, name: query, code: labelCode) { labelSaved = $0 }
             }
-            .fullScreenCover(isPresented: $scanning) { BarcodeScreen { code in scanning = false; Task { await lookUp(code) } } }
             .overlay {
                 if lookingUp {
                     VStack(spacing: 12) {
@@ -538,10 +530,7 @@ struct AddFoodSheet: View {
                 HStack(spacing: 4) {
                     // the camera: every way in that uses it (your plate, a barcode, a nutrition label)
                     Menu {
-                        if pick == nil {
-                            Button("Snap your plate", systemImage: "fork.knife") { snap(.camera) }
-                            Button("Plate from your photos", systemImage: "photo") { snap(.photos) }
-                        }
+                        if pick == nil { Button("Snap your plate", systemImage: "fork.knife") { snap() } }
                         Button("Scan barcode", systemImage: "barcode.viewfinder") { scanning = true }
                         Button("Scan a nutrition label", systemImage: "text.viewfinder") { labelCam = true }
                     } label: { BarIcon("camera") }
@@ -602,9 +591,8 @@ struct AddFoodSheet: View {
     // MARK: Actions
 
     /// Your plate, from the camera or your photos (the first time: where photos go, and turning it on).
-    private func snap(_ from: PlateFrom) {
-        guard PlateAI.isOn else { plateNext = from; plateSetup = true; return }
-        switch from { case .camera: plateCam = true; case .photos: choosingPlate = true }
+    private func snap() {
+        if PlateAI.isOn { plateCam = true } else { plateNext = true; plateSetup = true }
     }
     private func loadLists() async {
         let e = store.engineRef

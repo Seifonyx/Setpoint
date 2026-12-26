@@ -3,7 +3,7 @@
   {
    "id": "privacy",
    "title": "Privacy Policy",
-   "meta": "Setpoint for iPhone · Effective 24 December 2026 · Setpoint, Egypt",
+   "meta": "Setpoint for iPhone · Effective 26 December 2026 · Setpoint, Egypt",
    "sections": [
     {
      "heading": "Who we are",
@@ -47,7 +47,7 @@
        "p": "**4. Apple Health.** Only if you turn it on (You → Settings → Apple Health): Setpoint reads your **weight** and **steps** from Apple Health to fill in your weigh-ins and estimate what you burn, and, if you choose \"Save weigh-ins to Apple Health\", saves your weigh-ins there. What it reads is treated like anything else you log (kept on your iPhone and in your account). Health data is never used for advertising or shared with anyone else. You can change what Setpoint may read or save at any time in the Health app."
       },
       {
-       "p": "**5. Camera and photos.** Used only when you choose to: scan a barcode, photograph a nutrition label or your plate, or add a progress photo. Barcodes and labels are read on your iPhone by Apple's built-in tools. Plate photos are different: see the next point. Setpoint doesn't keep photos of labels or plates. Progress photos are kept on your iPhone and in your account."
+       "p": "**5. Camera and photos.** Used only when you choose to: scan a barcode, photograph a nutrition label or your plate (or choose a photo you have of one), or add a progress photo. Barcodes and labels are read on your iPhone by Apple's built-in tools. Plate photos are different: see the next point. Setpoint doesn't keep photos of labels or plates. Progress photos are kept on your iPhone and in your account."
       },
       {
        "p": "**6. Snap your plate.** Off until you turn it on, after the app tells you where the photos go. It works with a key you get from Google for its **Gemini** service, under your own Google account and Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms), which ask that you're 18 or over. When you then photograph your plate or choose a photo of it, the app sends Google that photo and anything you write about it, to learn which foods are in it and how much of each. The app takes out the place and time stored in the photo first, and never sends your diary, weight or Setpoint account details. On Google's free service, Google may use the photos and its answers to improve its products, and people working for Google may look at them, so don't include faces, documents or anything private. If your key belongs to a Google project you pay for, Google's terms for paid services apply instead. The key is kept only in this iPhone's Keychain and is sent only to Google. Turn this off and remove the key at any time in You → Settings → Plate photos; for photos already sent, see [Google's privacy policy](https://policies.google.com/privacy)."

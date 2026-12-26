@@ -1,4 +1,4 @@
-# a drawn plate for the UI test's screenshots: rice, chicken and salad on a table
+# draws the plate for the UI tests (ios/UITests/PlateTests.swift). Run: python tools/labels/plate.py ios/UITests/Labels/plate.jpg
 import sys, random
 from PIL import Image, ImageDraw, ImageFilter
 random.seed(4); W,H=1200,900

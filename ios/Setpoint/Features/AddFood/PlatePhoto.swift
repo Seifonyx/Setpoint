@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 
 struct PlateBox: Identifiable { let id = UUID(); let image: UIImage }
@@ -22,7 +21,6 @@ struct PlateSheet: View {
     @State private var adding = false
     @State private var camera = false
     @State private var choosing = false
-    @State private var chosen: PhotosPickerItem?
     @State private var newKey = false
     @FocusState private var telling: Bool
 
@@ -84,16 +82,9 @@ struct PlateSheet: View {
         }
         .keepsChanges(!foods.isEmpty, canSave: false) // the photo isn't kept, so a stray swipe would lose what it found
         .fullScreenCover(isPresented: $camera) {
-            PhotoCamera { i in camera = false; if let i { again(i) } }.ignoresSafeArea()
+            PhotoCamera(title: "Your plate") { i in camera = false; if let i { again(i) } }
         }
-        .photosPicker(isPresented: $choosing, selection: $chosen, matching: .images)
-        .onChange(of: chosen) { _, item in
-            guard let item else { return }
-            Task {
-                if let d = try? await item.loadTransferable(type: Data.self), let i = UIImage(data: d) { again(i) }
-                chosen = nil
-            }
-        }
+        .choosesPhoto($choosing) { again($0) }
         .sheet(isPresented: $newKey) { NavigationStack { PlateSetup { newKey = false; retry() } } }
     }
 

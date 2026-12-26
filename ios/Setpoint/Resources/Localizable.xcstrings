@@ -1661,12 +1661,22 @@
         }
       }
     },
-    "Allow camera access in Settings, or type the number.": {
+    "Allow camera access in Settings, choose a photo, or type the number.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اسمح بالكاميرا من الإعدادات، أو اكتب الرقم."
+            "value": "اسمح بالكاميرا من الإعدادات، أو اختار صورة، أو اكتب الرقم."
+          }
+        }
+      }
+    },
+    "Allow camera access in Settings, or choose a photo.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسمح بالكاميرا من الإعدادات، أو اختار صورة."
           }
         }
       }
@@ -1837,6 +1847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "أكلت في اليوم"
+          }
+        }
+      }
+    },
+    "Auto": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلقائي"
           }
         }
       }
@@ -2491,6 +2511,16 @@
         }
       }
     },
+    "Choose another photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختار صورة تانية"
+          }
+        }
+      }
+    },
     "Choose day": {
       "localizations": {
         "ar": {
@@ -2857,6 +2887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "مقدرناش نفتح المنتج ده."
+          }
+        }
+      }
+    },
+    "Couldn't open this photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معرفناش نفتح الصورة دي"
           }
         }
       }
@@ -4201,6 +4241,16 @@
         }
       }
     },
+    "Flash": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفلاش"
+          }
+        }
+      }
+    },
     "Flexible week": {
       "localizations": {
         "ar": {
@@ -4907,6 +4957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ما أكلتهمش"
+          }
+        }
+      }
+    },
+    "If it's kept in iCloud, check your connection.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لو محفوظة على iCloud، اتأكد من النت."
           }
         }
       }
@@ -5737,6 +5797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "نفحص طبقك…"
+          }
+        }
+      }
+    },
+    "Looking for the barcode…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بندوّر على الباركود…"
           }
         }
       }
@@ -6581,6 +6651,16 @@
         }
       }
     },
+    "No barcode in this photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفيش باركود في الصورة دي"
+          }
+        }
+      }
+    },
     "No change lately: your target still fits how your weight is moving.": {
       "localizations": {
         "ar": {
@@ -7371,12 +7451,32 @@
         }
       }
     },
+    "Open Settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح الإعدادات"
+          }
+        }
+      }
+    },
     "Open in Setpoint": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "افتح في Setpoint"
+          }
+        }
+      }
+    },
+    "Opening the photo…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بنفتح الصورة…"
           }
         }
       }
@@ -7681,6 +7781,16 @@
         }
       }
     },
+    "Photos": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصور"
+          }
+        }
+      }
+    },
     "Photos stay on this iPhone and go into your backups.": {
       "localizations": {
         "ar": {
@@ -7803,16 +7913,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "بتخطّط"
-          }
-        }
-      }
-    },
-    "Plate from your photos": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "طبق من صورك"
           }
         }
       }
@@ -8473,6 +8573,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "استئناف"
+          }
+        }
+      }
+    },
+    "Retake": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صوّر تاني"
           }
         }
       }
@@ -9757,6 +9867,16 @@
         }
       }
     },
+    "Take the photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صوّر"
+          }
+        }
+      }
+    },
     "Tap a food in your Diary and choose Repeat to have it added for you, like your morning coffee.": {
       "localizations": {
         "ar": {
@@ -10003,6 +10123,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "الحد الأدنى جاي من خطتك."
+          }
+        }
+      }
+    },
+    "The photo you took": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصورة اللي صوّرتها"
           }
         }
       }
@@ -10527,6 +10657,16 @@
         }
       }
     },
+    "Try one that's closer and sharp, with the whole barcode in it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جرّب صورة أقرب وواضحة، والباركود كله باين فيها."
+          }
+        }
+      }
+    },
     "Turn off Verified only to see all your favorites.": {
       "localizations": {
         "ar": {
@@ -10743,6 +10883,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "استخدم ٦ حروف على الأقل في كلمة السر."
+          }
+        }
+      }
+    },
+    "Use photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدم الصورة"
           }
         }
       }

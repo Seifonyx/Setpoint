@@ -16,9 +16,9 @@ What the app does, and what's still to come. (The web-parity checklist is finish
 
 ## Adding food
 - ✅ Search (Setpoint's own ranking, plus Open Food Facts online), recents, favorites, my foods, meals, recipes
-- ✅ Amounts and units, quick add, barcode with Open Food Facts
+- ✅ Amounts and units, quick add, barcode with Open Food Facts (scanned, from a photo, or typed)
 - ✅ Snap your plate: a photo (camera or your photos) to Google's Gemini with your own free key, each food matched to the food list with its amount (pieces, grams, or a kitchen scale's reading), numbered on the photo; change the amount, the food, add what's missing, or tell it more and look again; off until turned on
-- ✅ Nutrition label scanning (on this iPhone): English, Arabic and European labels, serving or 100 g, all the nutrients on it; numbers that don't add up are outlined beside the photo; kept with its barcode; goes on to the amount
+- ✅ Nutrition label scanning (camera or your photos, on this iPhone): English, Arabic and European labels, serving or 100 g, all the nutrients on it; numbers that don't add up are outlined beside the photo; kept with its barcode; goes on to the amount
 - ✅ Describe what you ate (on-device model)
 - ✅ Making recipes (Foods) and saving a meal (Diary › meal ⋯ › Save as meal)
 

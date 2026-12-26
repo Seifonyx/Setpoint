@@ -67,11 +67,31 @@ enum LabelOCR {
         var orientation: CGImagePropertyOrientation { switch self { case .left: .left; case .right: .right; default: .up } }
     }
 
+    /// The number of the barcode in a photo: the kinds food has, at any angle. Tried smaller too, which reads a blurry one,
+    /// then with iOS's older readers (the newest doesn't run everywhere: not on the build server's simulator).
+    static func barcode(_ photo: UIImage) async -> String? {
+        await atDesk {
+            let images = [4000.0, 1400].compactMap { Self.upright(photo, most: $0) }
+            for revision in VNDetectBarcodesRequest.supportedRevisions.sorted(by: >) {
+                for image in images {
+                    let request = VNDetectBarcodesRequest()
+                    request.revision = revision
+                    request.symbologies = [.ean13, .ean8, .upce, .code128]
+                    do { try VNImageRequestHandler(cgImage: image).perform([request]) } catch { break }
+                    // the biggest, if there's more than one: a shelf behind the product has barcodes too
+                    let all = (request.results ?? []).sorted { $0.boundingBox.width * $0.boundingBox.height > $1.boundingBox.width * $1.boundingBox.height }
+                    if let code = all.compactMap(\.payloadStringValue).first(where: { $0.count >= 8 && $0.allSatisfy(\.isNumber) }) { return code }
+                }
+            }
+            return nil
+        }
+    }
+
     /// The photo the right way up, at most 4000 pixels a side.
-    static func upright(_ photo: UIImage) -> CGImage? {
+    static func upright(_ photo: UIImage, most: CGFloat = 4000) -> CGImage? {
         let w = photo.size.width * photo.scale, h = photo.size.height * photo.scale
         guard w >= 1, h >= 1 else { return nil }
-        let k = min(1, 4000 / max(w, h))
+        let k = min(1, most / max(w, h))
         if k == 1, photo.imageOrientation == .up, let cg = photo.cgImage { return cg }
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; f.preferredRange = .standard
         let size = CGSize(width: max(1, (w * k).rounded()), height: max(1, (h * k).rounded()))

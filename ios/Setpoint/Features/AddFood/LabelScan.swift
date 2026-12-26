@@ -1,39 +1,5 @@
-import AVFoundation
-import PhotosUI
 import SwiftUI
 import UIKit
-
-/// The camera, for one photo (a nutrition label, your plate). With no camera (or none allowed) it's your photos instead.
-struct PhotoCamera: UIViewControllerRepresentable {
-    let done: (UIImage?) -> Void
-    /// The camera was turned off for Setpoint: iOS would show a black screen.
-    static var blocked: Bool { [.denied, .restricted].contains(AVCaptureDevice.authorizationStatus(for: .video)) }
-    func makeUIViewController(context: Context) -> UIImagePickerController {
-        let p = UIImagePickerController()
-        p.sourceType = UIImagePickerController.isSourceTypeAvailable(.camera) && !Self.blocked ? .camera : .photoLibrary
-        p.delegate = context.coordinator
-        return p
-    }
-    func updateUIViewController(_ vc: UIImagePickerController, context: Context) {}
-    func makeCoordinator() -> Coordinator { Coordinator(done: done) }
-    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
-        let done: (UIImage?) -> Void
-        init(done: @escaping (UIImage?) -> Void) { self.done = done }
-        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-            done(info[.originalImage] as? UIImage)
-        }
-        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { done(nil) }
-    }
-}
-
-struct PhotoBox: Identifiable {
-    let id = UUID(); let image: UIImage
-    /// The UI tests have no camera: they open the page with a photo of their own (-labelphoto /path/to/photo.jpg).
-    static func test(_ key: String) -> PhotoBox? {
-        guard ProcessInfo.processInfo.arguments.contains("-uitest"), let f = UserDefaults.standard.string(forKey: key), let i = UIImage(contentsOfFile: f) else { return nil }
-        return PhotoBox(image: i)
-    }
-}
 
 /// A photographed nutrition label: read on this iPhone, then a new food filled in from it for you to check. If it can't
 /// be read it says so, with another try one tap away.
@@ -52,7 +18,6 @@ struct LabelSheet: View {
     @State private var byHand = false
     @State private var camera = false
     @State private var choosing = false
-    @State private var chosen: PhotosPickerItem?
 
     var body: some View {
         Group {
@@ -105,16 +70,9 @@ struct LabelSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
         }
         .fullScreenCover(isPresented: $camera) {
-            PhotoCamera { i in camera = false; if let i { again(i) } }.ignoresSafeArea()
+            PhotoCamera(title: "Nutrition label") { i in camera = false; if let i { again(i) } }
         }
-        .photosPicker(isPresented: $choosing, selection: $chosen, matching: .images)
-        .onChange(of: chosen) { _, item in
-            guard let item else { return }
-            Task {
-                if let d = try? await item.loadTransferable(type: Data.self), let i = UIImage(data: d) { again(i) }
-                chosen = nil
-            }
-        }
+        .choosesPhoto($choosing) { again($0) }
     }
 
     private func again(_ i: UIImage) { photo = i; cut = nil; read = nil; reading = true; turn += 1 }

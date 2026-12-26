@@ -8,6 +8,13 @@ the next one: a new feature bumps the middle number (1.1.0), fixes only bump the
 bumps the first (2.0.0). Each release still gets its own build number (the commit count), so two releases of the same
 version are told apart.
 
+## 1.5.0
+Your photos are now inside every camera: your plate, a nutrition label and a barcode.
+
+- Snap your plate, Scan a nutrition label and Scan barcode each have a button to choose a photo you already have, so the separate "Plate from your photos" is gone from the menu.
+- A barcode can be read from a photo, at any angle.
+- The camera for plates and labels is Setpoint's own now, with the flash one tap away.
+
 ## 1.4.0
 Snap your plate is all new: it knows what's on the plate, and how much.
 

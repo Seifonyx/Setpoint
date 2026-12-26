@@ -50,7 +50,7 @@ ios/                      the iPhone app
   Setpoint/Model/         Store (all data, saving, undo), Engine (JavaScriptCore bridge), Account (sign-in + sync),
                           Models (FoodItem, WeighIn, DayPlan…), Format (Day dates, Fmt numbers), JSONValue
   Setpoint/Features/      screens: Diary/ (DiaryView, MealSection, FoodDetailSheet, Sheets), AddFood/ (AddFoodSheet,
-                          FoodAmountView, UnitPicker, barcode, label scan, PlateAI + PlatePhoto, voice), Plan/ (PlanView,
+                          FoodAmountView, UnitPicker, barcode, label scan, PhotoCamera, PlateAI + PlatePhoto, voice), Plan/ (PlanView,
                           PlanSheets, PlanOptions, GuestPlanView), FoodsView, DayPlanner (Plan my day, Saved days),
                           DayEditor (build a saved day), LogSheets (log from Foods' lists), MealsAndRepeats, MealEditor, RecipeEditor, ImportRecipe,
                           ProgressScreen, BodyFasting, PhotosView, YouView, AccountView, AuthFlow, Onboarding, Coaching,
@@ -61,7 +61,7 @@ ios/                      the iPhone app
                           engine.js and foods.json here are build outputs (gitignored)
   Widgets/                widgets and the Live Activity
   UITests/                the UI tests: UITest.swift (checks), DiaryTests, FoodsTests, AddFoodTests, TabBarTests,
-                          KeepChangesTests, JSONTests (JSONValue and Day on their own, no app), PlateTests (Snap your plate, with answers written out), LabelTests (photos of
+                          KeepChangesTests, JSONTests (JSONValue and Day on their own, no app), PlateTests (Snap your plate, with answers written out), CameraTests (your photos in each camera, barcodes in photos), LabelTests (photos of
                           labels in Labels/ through the reader, no app; and the page in the app)
   legal/                  legal pages; `node ios/legal/build.js` writes Resources/Legal.json
 engine/
@@ -76,7 +76,7 @@ engine/
   uses-check.js           a changed food or recipe reaches every place it's used (refreshItems)
   check-recipe-import.js  recipe import against real recipe sites (needs internet)
 foods.json                the built-in food list
-tools/labels/make.py      draws the label photos for LabelTests (needs Pillow, and Edge or Chrome)
+tools/labels/make.py      draws the label photos for LabelTests (needs Pillow, and Edge or Chrome); plate.py and barcode.py the others
 tools/foods/              Python pipeline that rebuilds foods.json (build.py, off_fetch.py, egypt_dishes.py…)
 .github/workflows/        ios.yml (every push: build, test, release), keeper.yml (a Mac kept for pushes)
 ci/                       ci.sh (build and test), run.sh (check runs, release), publish.sh, version.sh, sidestore.py,
@@ -249,6 +249,11 @@ today hold planned food only. Planned food counts toward a day only on days stil
   turn (`PlateAI.models`), as each has its own free daily limit. Not through Firebase AI Logic: it only answers apps
   that pass App Check, which one installed with AltStore can't. Never put a key in the repo or the app.
   UI tests: `-platephoto <file> -plateanswer <file, offline, limit or key>`.
+- Cameras: plates and labels use `PhotoCamera` (iOS's camera with its own buttons left out, as they have no place for your
+  photos; Setpoint's shutter, photos and flash around it), barcodes `BarcodeScreen` (Apple's live scanner). Your photos are
+  a button inside each, never a separate menu item; `.choosesPhoto($open) { image in }` is the one way to choose a photo.
+  `LabelOCR.barcode` reads a barcode in a photo. The simulator has no camera: UI tests put a photo in front of it with
+  `-camera <file>` and choose one with `-choosephoto <file>`; the live picture only shows on a real iPhone.
 - Nutrition labels: `AddFood/LabelOCR.swift` reads the photo's text with places (up to six tries: plain, Arabic, enlarged and
   sharpened, turned), stopping when the engine's `readLabel` (`15-label.js`) is `sure`: it puts each number beside its name
   and in its column (serving, 100 g; `lbPass` tries the tilts a photo could have and keeps the one that adds up), puts right a misread only when the calories or the % prove it, and names in `check`
@@ -355,6 +360,9 @@ test screenshots and `results.zip` (each test's lines, the logs, crash reports) 
   `en_US_POSIX` so they read back the same.
 
 ## Things that bite
+- A `fullScreenCover` put inside a sheet's NavigationStack is made anew by iOS 26 as soon as anything opens over it, which
+  closes that at once and forgets what the page held. Put it on the NavigationStack itself, from outside
+  (`AddFoodSheet.cameras`). Only a test that opens the real thing (`LibraryOpens`) shows it, not one with a stand-in.
 - A saved food's unit can be a shorter name than the food list's ("medium" vs "medium (7" to 7-7/8" long)"); match
   by weight, never fall back to the first unit.
 - A meal logged as one entry keeps its foods (`mi`) only if it has a meal id (`mid`).
