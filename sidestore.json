@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.5.0",
+          "buildVersion": "454",
+          "date": "2026-12-26T11:49:35Z",
+          "localizedDescription": "Your photos are now inside every camera: your plate, a nutrition label and a barcode.\n\n• Snap your plate, Scan a nutrition label and Scan barcode each have a button to choose a photo you already have, so the separate \"Plate from your photos\" is gone from the menu.\n• A barcode can be read from a photo, at any angle.\n• The camera for plates and labels is Setpoint's own now, with the flash one tap away.",
+          "downloadURL": "https://github.com/Seifonyx/Setpoint/releases/download/v1.5.0/Setpoint.ipa",
+          "size": 12572462,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.4.0",
           "buildVersion": "451",
           "date": "2026-12-24T19:03:37Z",
